@@ -1,0 +1,10 @@
+.DS_Store
+*.pyc
+*.egg-info
+*.swp
+tags
+__pycache__
+node_modules
+greendot/public/dist
+greendot/docs/current
+dev/.env

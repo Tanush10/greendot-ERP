@@ -1,0 +1,410 @@
+# Copyright (c) 2026, Green Dot International School
+# For license information, please see license.txt
+"""Phase 1 prototype data: one class (Grade 5-A) walked through admission, fees and attendance.
+
+Run on a fresh dev site:
+	bench --site greendot.localhost execute greendot.demo.setup_demo
+
+Everything here is dummy data (example.com emails, fake phone numbers). Never run it on production.
+"""
+
+import random
+from unittest.mock import patch
+
+import frappe
+from frappe.utils import add_days, flt, getdate, today
+
+COMPANY = "Green Dot International School"
+ABBR = "GDIS"
+ACADEMIC_YEAR = "2026-27"
+YEAR_START, YEAR_END = "2026-04-01", "2027-03-31"
+TERMS = [("Term 1", "2026-04-01", "2026-09-30"), ("Term 2", "2026-10-01", "2027-03-31")]
+PROGRAM = "Grade 5"
+BATCH = "A"
+GROUP = "Grade 5-A"
+COURSES = ["English", "Hindi", "Mathematics", "Science", "Social Studies", "Computer Science"]
+# Per-term fee components for Grade 5 (dummy amounts in INR).
+FEES = [("Tuition Fee", 36000), ("Annual Charges", 8000), ("Computer Lab Fee", 3000)]
+CLASS_SIZE = 20
+ENROLLED = 18  # the other applicants stay in the admission pipeline
+
+FIRST_NAMES = [
+	("Aarav", "Male"),
+	("Vihaan", "Male"),
+	("Arjun", "Male"),
+	("Reyansh", "Male"),
+	("Sai", "Male"),
+	("Ishaan", "Male"),
+	("Kabir", "Male"),
+	("Advik", "Male"),
+	("Rudra", "Male"),
+	("Dhruv", "Male"),
+	("Aadhya", "Female"),
+	("Ananya", "Female"),
+	("Diya", "Female"),
+	("Saanvi", "Female"),
+	("Myra", "Female"),
+	("Kiara", "Female"),
+	("Navya", "Female"),
+	("Ira", "Female"),
+	("Meera", "Female"),
+	("Tara", "Female"),
+]
+LAST_NAMES = ["Reddy", "Rao", "Sharma", "Iyer", "Naidu", "Kumar", "Patel", "Menon", "Gupta", "Varma"]
+FATHER_NAMES = [
+	"Suresh",
+	"Ramesh",
+	"Vikram",
+	"Anil",
+	"Prakash",
+	"Rajesh",
+	"Kiran",
+	"Mahesh",
+	"Srinivas",
+	"Ravi",
+]
+MOTHER_NAMES = ["Lakshmi", "Priya", "Kavya", "Sunita", "Anjali", "Deepa", "Swathi", "Padma", "Radha", "Neha"]
+
+
+def setup_demo():
+	if frappe.db.exists("Student Group", GROUP):
+		print(f"Demo data already loaded ({GROUP} exists). Reinstall the site to start over.")
+		return
+
+	random.seed(42)
+	ensure_company()
+	make_holiday_list()
+	configure_education_settings()
+	make_academic_calendar()
+	make_program()
+	applicants = make_applicants()
+	students = [admit(a) for a in applicants[:ENROLLED]]
+	make_student_group(students)
+	fee_structure = make_fee_structure()
+	invoices = make_term_fee_schedule(fee_structure)
+	paid = collect_payments(invoices)
+	days = mark_attendance(students)
+	frappe.db.commit()
+
+	print(f"Loaded demo for {GROUP}:")
+	print(f"  {len(applicants)} applicants, {len(students)} admitted and enrolled")
+	print(f"  {len(invoices)} Term 1 fee invoices, {paid} with payments recorded")
+	print(f"  attendance for {days} school days")
+
+
+# --- company and settings ---------------------------------------------------------------------
+
+
+def ensure_company():
+	if frappe.db.exists("Company", COMPANY):
+		return
+	if frappe.is_setup_complete():
+		frappe.throw(f"Setup is already complete but company '{COMPANY}' does not exist.")
+
+	from frappe.desk.page.setup_wizard.setup_wizard import setup_complete
+
+	result = setup_complete(
+		{
+			"language": "English",
+			"country": "India",
+			"timezone": "Asia/Kolkata",
+			"currency": "INR",
+			"company_name": COMPANY,
+			"company_abbr": ABBR,
+			"chart_of_accounts": "Standard",
+			"fy_start_date": YEAR_START,
+			"fy_end_date": YEAR_END,
+		}
+	)
+	if (result or {}).get("status") != "ok":
+		frappe.throw(f"Setup wizard failed: {result}")
+	frappe.db.commit()
+
+
+def make_holiday_list():
+	"""Weekends plus national holidays. The real list (festivals, breaks) comes from the school in Phase 0."""
+	name = f"Green Dot {ACADEMIC_YEAR}"
+	if not frappe.db.exists("Holiday List", name):
+		holidays = [
+			("2026-08-15", "Independence Day"),
+			("2026-10-02", "Gandhi Jayanti"),
+			("2027-01-26", "Republic Day"),
+		]
+		day, end = getdate(YEAR_START), getdate(YEAR_END)
+		while day <= end:
+			if day.weekday() >= 5 and day not in {getdate(d) for d, _ in holidays}:
+				holidays.append((day, day.strftime("%A")))
+			day = add_days(day, 1)
+		frappe.get_doc(
+			{
+				"doctype": "Holiday List",
+				"holiday_list_name": name,
+				"from_date": YEAR_START,
+				"to_date": YEAR_END,
+				"holidays": [
+					{"holiday_date": d, "description": desc, "weekly_off": desc in ("Saturday", "Sunday")}
+					for d, desc in holidays
+				],
+			}
+		).insert()
+	frappe.db.set_value("Company", COMPANY, "default_holiday_list", name)
+	return name
+
+
+def configure_education_settings():
+	settings = frappe.get_single("Education Settings")
+	# Students are children: no portal logins for them; parents get access via Guardian later.
+	settings.user_creation_skip = 1
+	settings.auto_submit_sales_invoice = 1
+	settings.school_college_name_abbreviation = ABBR
+	settings.save()
+
+
+# --- academics --------------------------------------------------------------------------------
+
+
+def make_academic_calendar():
+	get_or_insert(
+		"Academic Year",
+		ACADEMIC_YEAR,
+		year_start_date=YEAR_START,
+		year_end_date=YEAR_END,
+		academic_year_name=ACADEMIC_YEAR,
+	)
+	for term, start, end in TERMS:
+		get_or_insert(
+			"Academic Term",
+			f"{ACADEMIC_YEAR} ({term})",
+			academic_year=ACADEMIC_YEAR,
+			term_name=term,
+			term_start_date=start,
+			term_end_date=end,
+		)
+	settings = frappe.get_single("Education Settings")
+	settings.current_academic_year = ACADEMIC_YEAR
+	settings.current_academic_term = current_term()
+	settings.save()
+
+
+def current_term():
+	d = getdate(today())
+	for term, start, end in TERMS:
+		if getdate(start) <= d <= getdate(end):
+			return f"{ACADEMIC_YEAR} ({term})"
+	return f"{ACADEMIC_YEAR} ({TERMS[0][0]})"
+
+
+def make_program():
+	for course in COURSES:
+		get_or_insert("Course", course, course_name=course)
+	get_or_insert(
+		"Program",
+		PROGRAM,
+		program_name=PROGRAM,
+		program_abbreviation="G5",
+		courses=[{"course": c, "course_name": c, "required": 1} for c in COURSES],
+	)
+	get_or_insert("Student Batch Name", BATCH, batch_name=BATCH)
+
+
+# --- admission --------------------------------------------------------------------------------
+
+
+def make_applicants():
+	applicants = []
+	for i, (first, gender) in enumerate(FIRST_NAMES[:CLASS_SIZE]):
+		family = i % len(LAST_NAMES)
+		last = LAST_NAMES[family]
+		father = make_guardian(f"{FATHER_NAMES[family]} {last}", "Male", i * 2)
+		mother = make_guardian(f"{MOTHER_NAMES[family]} {last}", "Female", i * 2 + 1)
+		applicant = frappe.get_doc(
+			{
+				"doctype": "Student Applicant",
+				"first_name": first,
+				"last_name": last,
+				"gender": gender,
+				"date_of_birth": f"2016-{(i % 12) + 1:02d}-{(i % 27) + 1:02d}",
+				"program": PROGRAM,
+				"academic_year": ACADEMIC_YEAR,
+				"academic_term": f"{ACADEMIC_YEAR} ({TERMS[0][0]})",
+				"application_date": "2026-03-01",
+				"student_email_id": f"{first.lower()}.{last.lower()}{i}@example.com",
+				"nationality": "Indian",
+				"city": "Hyderabad",
+				"state": "Telangana",
+				"country": "India",
+				"guardians": [
+					{"guardian": father.name, "guardian_name": father.guardian_name, "relation": "Father"},
+					{"guardian": mother.name, "guardian_name": mother.guardian_name, "relation": "Mother"},
+				],
+			}
+		).insert()
+		applicants.append(applicant)
+	return applicants
+
+
+def make_guardian(name, gender, n):
+	return frappe.get_doc(
+		{
+			"doctype": "Guardian",
+			"guardian_name": name,
+			"gender": gender,
+			"email_address": f"guardian{n}@example.com",
+			"mobile_number": f"+91 90000 {n:05d}",
+		}
+	).insert()
+
+
+def admit(applicant):
+	"""Approve an applicant and enrol them the way the office would from the Applicant form."""
+	from education.education.api import enroll_student
+
+	applicant.reload()
+	applicant.application_status = "Approved"
+	applicant.save()
+
+	enrollment = enroll_student(applicant.name)
+	enrollment.enrollment_date = "2026-04-01"
+	enrollment.student_batch_name = BATCH
+	enrollment.submit()
+	return enrollment.student
+
+
+def make_student_group(students):
+	frappe.get_doc(
+		{
+			"doctype": "Student Group",
+			"student_group_name": GROUP,
+			"group_based_on": "Batch",
+			"academic_year": ACADEMIC_YEAR,
+			"program": PROGRAM,
+			"batch": BATCH,
+			"max_strength": 40,
+			"students": [{"student": s, "group_roll_number": i + 1} for i, s in enumerate(students)],
+		}
+	).insert()
+
+
+# --- fees -------------------------------------------------------------------------------------
+
+
+def make_fee_structure():
+	income_account = get_or_insert(
+		"Account",
+		f"Fee Income - {ABBR}",
+		account_name="Fee Income",
+		parent_account=f"Direct Income - {ABBR}",
+		company=COMPANY,
+		account_type="Income Account",
+	).name
+	for category, _amount in FEES:
+		get_or_insert(
+			"Fee Category",
+			category,
+			category_name=category,
+			item_defaults=[{"company": COMPANY, "income_account": income_account}],
+		)
+
+	structure = frappe.get_doc(
+		{
+			"doctype": "Fee Structure",
+			"program": PROGRAM,
+			"academic_year": ACADEMIC_YEAR,
+			"academic_term": f"{ACADEMIC_YEAR} ({TERMS[0][0]})",
+			"company": COMPANY,
+			"receivable_account": f"Debtors - {ABBR}",
+			"cost_center": f"Main - {ABBR}",
+			"components": [{"fees_category": c, "amount": a} for c, a in FEES],
+		}
+	).insert()
+	structure.submit()
+	return structure
+
+
+def make_term_fee_schedule(structure):
+	from education.education.doctype.fee_schedule import fee_schedule as fee_schedule_module
+	from education.education.doctype.fee_structure.fee_structure import make_term_wise_fee_schedule
+
+	# Same mapping the office gets from "Create Fee Schedule" on the Fee Structure.
+	schedule = make_term_wise_fee_schedule(structure.name)
+	schedule.naming_series = "EDU-FSH-.YYYY.-"
+	schedule.posting_date = "2026-04-01"
+	schedule.due_date = "2026-04-15"
+	schedule.append("student_groups", {"student_group": GROUP})
+	schedule.insert()
+	schedule.submit()  # status: Invoice Pending
+
+	# "Create Sales Invoice" button. Over 10 students it normally runs as a background job; run that
+	# job inline here so the demo is complete in one command, even without a worker running.
+	def run_now(method, **kwargs):
+		kwargs = {k: v for k, v in kwargs.items() if k not in ("queue", "timeout", "event")}
+		return method(**kwargs)
+
+	with patch.object(fee_schedule_module, "enqueue", run_now):
+		schedule.create_fees()
+
+	schedule.reload()
+	if schedule.status != "Invoice Created":
+		frappe.throw(f"Fee schedule {schedule.name} failed: {schedule.status} {schedule.error_log or ''}")
+	return frappe.get_all(
+		"Sales Invoice", filters={"fee_schedule": schedule.name, "docstatus": 1}, pluck="name"
+	)
+
+
+def collect_payments(invoices):
+	"""Most families pay in full, a few pay part, a few have not paid yet."""
+	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
+	paid = 0
+	for i, invoice in enumerate(invoices):
+		share = 1.0 if i % 6 not in (4, 5) else (0.5 if i % 6 == 4 else 0)
+		if not share:
+			continue
+		pe = get_payment_entry("Sales Invoice", invoice)
+		pe.posting_date = add_days("2026-04-01", i % 14)
+		pe.mode_of_payment = "Cash"
+		amount = flt(pe.paid_amount * share)
+		pe.paid_amount = pe.received_amount = amount
+		pe.references[0].allocated_amount = amount
+		pe.reference_no = f"DEMO-{i + 1:03d}"
+		pe.reference_date = pe.posting_date
+		pe.insert()
+		pe.submit()
+		paid += 1
+	return paid
+
+
+# --- attendance -------------------------------------------------------------------------------
+
+
+def mark_attendance(students, school_days=10):
+	"""Mark the last `school_days` working days, about 92% present."""
+	holiday_list = frappe.db.get_value("Company", COMPANY, "default_holiday_list")
+	holidays = set(frappe.get_all("Holiday", filters={"parent": holiday_list}, pluck="holiday_date"))
+	day, marked = getdate(today()), 0
+	while marked < school_days:
+		if day not in holidays:
+			for student in students:
+				roll = random.random()
+				status = "Present" if roll < 0.92 else ("Absent" if roll < 0.98 else "Leave")
+				frappe.get_doc(
+					{
+						"doctype": "Student Attendance",
+						"student": student,
+						"student_group": GROUP,
+						"date": day,
+						"status": status,
+					}
+				).submit()
+			marked += 1
+		day = add_days(day, -1)
+	return marked
+
+
+# --- helpers ----------------------------------------------------------------------------------
+
+
+def get_or_insert(doctype, name, **fields):
+	if frappe.db.exists(doctype, name):
+		return frappe.get_doc(doctype, name)
+	return frappe.get_doc({"doctype": doctype, **fields}).insert()

@@ -1,0 +1,52 @@
+# Local development bench for the greendot app.
+# Frappe / ERPNext / Education / HRMS version-16, MariaDB 11.8, Redis 7.
+# Usage: see ../README.md  (docker compose up -d && docker compose exec frappe bash /workspace/greendot/dev/setup.sh)
+name: greendot-dev
+
+services:
+  mariadb:
+    image: mariadb:11.8
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-123}
+    volumes:
+      - mariadb-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+
+  redis-cache:
+    image: redis:7-alpine
+
+  redis-queue:
+    image: redis:7-alpine
+    volumes:
+      - redis-queue-data:/data
+
+  frappe:
+    image: frappe/bench:latest
+    command: sleep infinity
+    working_dir: /home/frappe
+    environment:
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-123}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin}
+      SITE_NAME: ${SITE_NAME:-greendot.localhost}
+      FRAPPE_BRANCH: ${FRAPPE_BRANCH:-version-16}
+    volumes:
+      - bench:/home/frappe/frappe-bench   # bench lives in a volume (fast, survives restarts)
+      - ..:/workspace/greendot            # this repo, symlinked into the bench as apps/greendot
+    ports:
+      - "8000:8000"   # web
+      - "9000:9000"   # socketio
+    depends_on:
+      mariadb:
+        condition: service_healthy
+
+volumes:
+  mariadb-data:
+  redis-queue-data:
+  bench:
