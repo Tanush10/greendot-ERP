@@ -45,10 +45,26 @@ To start over: `bench --site greendot.localhost reinstall --yes` and then run `s
 
 All names, emails (`@example.com`) and phone numbers are fake. Never run the demo on a production site.
 
-### Deploying
+### Frappe Cloud
 
-Frappe Cloud installs this app straight from its Git repository. Add the repo as a private app on the
-bench group that also has erpnext, hrms and education on version-16.
+Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not
+shared hosting.
+
+1. Create a bench group on version 16, in the Mumbai region, with ERPNext, HRMS and Education.
+2. In the bench group's **Apps** tab, choose **Add App → Add from GitHub**, connect GitHub, and pick
+   this repo on branch `main`. Then deploy the bench group.
+3. Create a site on that bench group with all four apps, and finish the setup wizard (country India,
+   currency INR, financial year April–March 2026-27).
+
+There is no terminal on Frappe Cloud, so load the demo from the browser instead. Log in as a System
+Manager, open any `/desk` page, open the browser console and run:
+
+```js
+frappe.call("greendot.demo.load_demo")
+```
+
+It runs in the background and shows a message when it is done. It refuses to run on a site that
+already has students.
 
 ### License
 

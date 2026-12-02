@@ -5,7 +5,12 @@
 Run on a fresh dev site:
 	bench --site greendot.localhost execute greendot.demo.setup_demo
 
-Everything here is dummy data (example.com emails, fake phone numbers). Never run it on production.
+On a site without a terminal (Frappe Cloud), log in as a System Manager, open the browser console
+on any /desk page and run:
+	frappe.call("greendot.demo.load_demo")
+
+Everything here is dummy data (example.com emails, fake phone numbers). It refuses to run on a site
+that already has students, so it cannot mix into real records. Never run it on production.
 """
 
 import random
@@ -66,9 +71,34 @@ FATHER_NAMES = [
 MOTHER_NAMES = ["Lakshmi", "Priya", "Kavya", "Sunita", "Anjali", "Deepa", "Swathi", "Padma", "Radha", "Neha"]
 
 
-def setup_demo():
+@frappe.whitelist(methods=["POST"])
+def load_demo():
+	"""Queue the demo from the browser, for sites with no terminal. System Managers only."""
+	frappe.only_for("System Manager")
+	check_site_is_empty()
+	frappe.enqueue(
+		"greendot.demo.setup_demo",
+		queue="long",
+		timeout=1800,
+		job_id="greendot-demo",
+		deduplicate=True,
+		notify_user=frappe.session.user,
+	)
+	return "Loading demo data in the background. You'll get a message when it is done (about a minute)."
+
+
+def check_site_is_empty():
 	if frappe.db.exists("Student Group", GROUP):
-		print(f"Demo data already loaded ({GROUP} exists). Reinstall the site to start over.")
+		frappe.throw(f"Demo data is already loaded ({GROUP} exists).")
+	if frappe.db.count("Student"):
+		frappe.throw("This site already has students. The demo only runs on an empty site.")
+
+
+def setup_demo(notify_user=None):
+	try:
+		check_site_is_empty()
+	except frappe.ValidationError as e:
+		print(e)
 		return
 
 	random.seed(42)
@@ -86,20 +116,34 @@ def setup_demo():
 	days = mark_attendance(students)
 	frappe.db.commit()
 
-	print(f"Loaded demo for {GROUP}:")
-	print(f"  {len(applicants)} applicants, {len(students)} admitted and enrolled")
-	print(f"  {len(invoices)} Term 1 fee invoices, {paid} with payments recorded")
-	print(f"  attendance for {days} school days")
+	summary = (
+		f"Loaded demo for {GROUP} ({COMPANY}):\n"
+		f"  {len(applicants)} applicants, {len(students)} admitted and enrolled\n"
+		f"  {len(invoices)} Term 1 fee invoices, {paid} with payments recorded\n"
+		f"  attendance for {days} school days"
+	)
+	print(summary)
+	if notify_user:
+		frappe.publish_realtime(
+			"msgprint",
+			{"title": "Demo data loaded", "message": summary.replace("\n", "<br>")},
+			user=notify_user,
+		)
 
 
 # --- company and settings ---------------------------------------------------------------------
 
 
 def ensure_company():
-	if frappe.db.exists("Company", COMPANY):
-		return
+	"""Use the site's company if the setup wizard was already done in the browser; else run it."""
+	global COMPANY, ABBR
+
 	if frappe.is_setup_complete():
-		frappe.throw(f"Setup is already complete but company '{COMPANY}' does not exist.")
+		company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {})
+		if not company:
+			frappe.throw("Setup is complete but no company exists.")
+		COMPANY, ABBR = company, frappe.db.get_value("Company", company, "abbr")
+		return
 
 	from frappe.desk.page.setup_wizard.setup_wizard import setup_complete
 
@@ -289,14 +333,24 @@ def make_student_group(students):
 
 
 def make_fee_structure():
-	income_account = get_or_insert(
-		"Account",
-		f"Fee Income - {ABBR}",
-		account_name="Fee Income",
-		parent_account=f"Direct Income - {ABBR}",
-		company=COMPANY,
-		account_type="Income Account",
-	).name
+	# Look accounts up rather than build their names: a numbered chart of accounts prefixes them.
+	company = frappe.get_cached_doc("Company", COMPANY)
+	direct_income = frappe.db.get_value(
+		"Account", {"company": COMPANY, "account_name": "Direct Income", "is_group": 1}
+	)
+	income_account = frappe.db.get_value("Account", {"company": COMPANY, "account_name": "Fee Income"}) or (
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"account_name": "Fee Income",
+				"parent_account": direct_income,
+				"company": COMPANY,
+				"account_type": "Income Account",
+			}
+		)
+		.insert()
+		.name
+	)
 	for category, _amount in FEES:
 		get_or_insert(
 			"Fee Category",
@@ -312,8 +366,8 @@ def make_fee_structure():
 			"academic_year": ACADEMIC_YEAR,
 			"academic_term": f"{ACADEMIC_YEAR} ({TERMS[0][0]})",
 			"company": COMPANY,
-			"receivable_account": f"Debtors - {ABBR}",
-			"cost_center": f"Main - {ABBR}",
+			"receivable_account": company.default_receivable_account,
+			"cost_center": company.cost_center,
 			"components": [{"fees_category": c, "amount": a} for c, a in FEES],
 		}
 	).insert()
