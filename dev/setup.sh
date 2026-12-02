@@ -45,6 +45,7 @@ fi
 if [ ! -d "sites/$SITE" ]; then
   echo ">> creating site $SITE"
   bench new-site "$SITE" \
+    --db-root-username root \
     --db-root-password "${DB_ROOT_PASSWORD:-123}" \
     --admin-password "${ADMIN_PASSWORD:-admin}" \
     --mariadb-user-host-login-scope='%'
