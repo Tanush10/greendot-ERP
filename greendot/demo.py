@@ -19,14 +19,17 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, flt, getdate, today
 
+from greendot.school_structure import create_school_structure, group_name, program_name
+
 COMPANY = "Green Dot International School"
 ABBR = "GDIS"
 ACADEMIC_YEAR = "2026-27"
 YEAR_START, YEAR_END = "2026-04-01", "2027-03-31"
 TERMS = [("Term 1", "2026-04-01", "2026-09-30"), ("Term 2", "2026-10-01", "2027-03-31")]
-PROGRAM = "Grade 5"
+# The demo class sits inside Green Dot's real structure (see school_structure.py).
+PROGRAM = program_name(5)
 BATCH = "A"
-GROUP = "Grade 5-A"
+GROUP = group_name(5, BATCH, ACADEMIC_YEAR)
 COURSES = ["English", "Hindi", "Mathematics", "Science", "Social Studies", "Computer Science"]
 # Per-term fee components for Grade 5 (dummy amounts in INR).
 FEES = [("Tuition Fee", 36000), ("Annual Charges", 8000), ("Computer Lab Fee", 3000)]
@@ -88,10 +91,11 @@ def load_demo():
 
 
 def check_site_is_empty():
-	if frappe.db.exists("Student Group", GROUP):
-		frappe.throw(f"Demo data is already loaded ({GROUP} exists).")
 	if frappe.db.count("Student"):
-		frappe.throw("This site already has students. The demo only runs on an empty site.")
+		frappe.throw(
+			"This site already has students (the demo is loaded, or this is real data). "
+			"The demo only runs on a site with no students."
+		)
 
 
 def setup_demo(notify_user=None):
@@ -239,16 +243,15 @@ def current_term():
 
 
 def make_program():
+	"""All grades and sections, plus dummy subjects for the demo grade (real subjects come later)."""
+	create_school_structure(ACADEMIC_YEAR)
 	for course in COURSES:
 		get_or_insert("Course", course, course_name=course)
-	get_or_insert(
-		"Program",
-		PROGRAM,
-		program_name=PROGRAM,
-		program_abbreviation="G5",
-		courses=[{"course": c, "course_name": c, "required": 1} for c in COURSES],
-	)
-	get_or_insert("Student Batch Name", BATCH, batch_name=BATCH)
+	program = frappe.get_doc("Program", PROGRAM)
+	if not program.courses:
+		for c in COURSES:
+			program.append("courses", {"course": c, "course_name": c, "required": 1})
+		program.save()
 
 
 # --- admission --------------------------------------------------------------------------------
@@ -315,18 +318,10 @@ def admit(applicant):
 
 
 def make_student_group(students):
-	frappe.get_doc(
-		{
-			"doctype": "Student Group",
-			"student_group_name": GROUP,
-			"group_based_on": "Batch",
-			"academic_year": ACADEMIC_YEAR,
-			"program": PROGRAM,
-			"batch": BATCH,
-			"max_strength": 40,
-			"students": [{"student": s, "group_roll_number": i + 1} for i, s in enumerate(students)],
-		}
-	).insert()
+	group = frappe.get_doc("Student Group", GROUP)  # created by create_school_structure
+	for i, student in enumerate(students):
+		group.append("students", {"student": student, "group_roll_number": i + 1})
+	group.save()
 
 
 # --- fees -------------------------------------------------------------------------------------

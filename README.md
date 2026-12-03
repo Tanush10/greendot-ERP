@@ -32,16 +32,33 @@ Open http://greendot.localhost:8000 (or http://localhost:8000) and log in as `Ad
 This repo is mounted into the bench as `apps/greendot`, so edits on your machine show up immediately.
 To get a shell in the bench: `docker compose exec frappe bash`, then `cd frappe-bench`.
 
+### School structure
+
+Green Dot's grades and sections live in `greendot/school_structure.py` (Grade 1 A–E down to Grade 10 A,
+28 sections). Grades are Programs, sections are Student Batch Names, and each section gets one Student
+Group per academic year, named like `Grade 5-A (2026-27)`. After creating a new Academic Year, run:
+
+```bash
+bench --site greendot.localhost execute greendot.school_structure.create_school_structure --kwargs '{"academic_year": "2027-28"}'
+```
+
+It only adds what is missing. On Frappe Cloud, as a System Manager, in the browser console:
+`frappe.call("greendot.school_structure.setup_school_structure", {academic_year: "2027-28"})`.
+
 ### Demo data (Phase 1 prototype)
 
-On a fresh site, load one dummy class, Grade 5-A. The loader runs the setup wizard for the school, admits
+On a fresh site, load one dummy class, Grade 5-A (2026-27), inside the full school structure. The loader runs the setup wizard for the school, admits
 applicants, generates Term 1 fee invoices, records payments, and marks two weeks of attendance:
 
 ```bash
 bench --site greendot.localhost execute greendot.demo.setup_demo
 ```
 
-To start over: `bench --site greendot.localhost reinstall --yes` and then run `setup.sh` again.
+To start over, drop the site and run `setup.sh` again, which recreates it:
+
+```bash
+bench drop-site greendot.localhost --db-root-username root --db-root-password 123 --no-backup --force
+```
 
 All names, emails (`@example.com`) and phone numbers are fake. Never run the demo on a production site.
 
