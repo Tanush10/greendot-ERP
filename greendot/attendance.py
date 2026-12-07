@@ -250,7 +250,7 @@ def student_group_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if is_teacher_only(user):
 		return doc.get(CLASS_TEACHER_FIELD) == user
-	return None  # no opinion: the usual role permissions decide
+	return True  # no objection: the usual role permissions decide (these hooks can only deny)
 
 
 def student_group_query(user=None, doctype=None):

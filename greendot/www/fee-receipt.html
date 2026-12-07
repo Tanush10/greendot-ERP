@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Receipt {{ receipt | e }} · Green Dot</title>
+<style>
+	:root { --green-800: #0f5132; --green-700: #146c43; --green-50: #eef7f1; --ink: #14201a; --muted: #5d6b63;
+		--line: #dfe6e2; --red: #b42318; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: #f3f6f4; color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto,
+		"Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+	.bar { max-width: 640px; margin: 0 auto; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+	.bar a, .bar button { font: inherit; font-size: 15px; font-weight: 600; color: var(--green-700); text-decoration: none;
+		background: none; border: 0; cursor: pointer; padding: 6px 0; }
+	.bar button { background: var(--green-700); color: #fff; padding: 9px 18px; border-radius: 999px; }
+	.receipt { position: relative; max-width: 640px; margin: 0 auto 32px; background: #fff; padding: 28px 28px 22px;
+		box-shadow: 0 1px 2px rgba(11, 61, 38, .05), 0 8px 24px rgba(11, 61, 38, .07); border-radius: 16px; overflow: hidden; }
+	.receipt::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--green-700); }
+	.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding-bottom: 16px;
+		border-bottom: 1px solid var(--line); }
+	.school { display: flex; gap: 12px; align-items: center; }
+	.mark { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--green-700); display: grid; place-items: center; flex: none; }
+	.mark::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--green-700); }
+	.school b { display: block; font-size: 18px; color: var(--green-800); letter-spacing: -.01em; }
+	.school span { font-size: 13px; color: var(--muted); }
+	.no { text-align: right; font-size: 13px; color: var(--muted); }
+	.no h1 { margin: 0 0 4px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+	.no b { color: var(--ink); font-weight: 600; }
+	.who { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin: 18px 0; }
+	.who div span { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+	.who div b { font-weight: 600; overflow-wrap: anywhere; }
+	table { width: 100%; border-collapse: collapse; }
+	th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em;
+		padding: 8px 0; border-bottom: 1px solid var(--line); }
+	th:last-child, td:last-child { text-align: right; }
+	td { padding: 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+	td small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+	tfoot td { border-bottom: 0; font-size: 18px; font-weight: 700; padding-top: 12px; }
+	.words { margin: 2px 0 16px; font-size: 14px; }
+	.words b { font-weight: 600; }
+	.how { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+	.how div span { display: block; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+	.how div b { font-weight: 600; }
+	.balance { padding: 10px 14px; border-radius: 10px; background: var(--green-50); font-size: 14px; }
+	.small { font-size: 12.5px; color: var(--muted); margin: 14px 0 0; }
+	.void { position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) rotate(-14deg); font-size: 64px;
+		font-weight: 800; letter-spacing: .1em; color: rgba(180, 35, 24, .16); border: 6px solid rgba(180, 35, 24, .16);
+		padding: 0 18px; border-radius: 12px; pointer-events: none; }
+	@media (max-width: 520px) {
+		.receipt { padding: 22px 18px 18px; border-radius: 0; }
+		.top { flex-direction: column; }
+		.no { text-align: left; }
+		.who, .how { grid-template-columns: 1fr; }
+	}
+	@media print {
+		@page { margin: 12mm; }
+		body { background: #fff; }
+		.bar { display: none; }
+		.receipt { box-shadow: none; margin: 0; max-width: none; padding: 8px 0 0; border-radius: 0; }
+		.receipt::before { height: 4px; }
+		.who, .how { grid-template-columns: 1fr 1fr; }
+		.top { flex-direction: row; }
+		.no { text-align: right; }
+		.balance { border: 1px solid var(--line); }
+		* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+</style>
+</head>
+<body>
+<nav class="bar">
+	{% if staff %}<a href="/fee-counter">← Fee counter</a>{% else %}<a href="/parent">← Back</a>{% endif %}
+	<button type="button" onclick="window.print()">Print</button>
+</nav>
+<article class="receipt">
+	{% if cancelled %}<div class="void" aria-label="This receipt was cancelled">CANCELLED</div>{% endif %}
+	<div class="top">
+		<div class="school">
+			<span class="mark" aria-hidden="true"></span>
+			<div><b>{{ school | e }}</b><span>Bengaluru, Karnataka</span></div>
+		</div>
+		<div class="no">
+			<h1>Fee receipt</h1>
+			No. <b>{{ receipt | e }}</b><br>{{ date }}
+		</div>
+	</div>
+
+	<div class="who">
+		<div><span>Student</span><b>{{ student | e }}</b></div>
+		<div><span>Class</span><b>{{ (class_label or "—") | e }}</b></div>
+		{% if admission_number %}<div><span>Admission no.</span><b>{{ admission_number | e }}</b></div>{% endif %}
+		{% if parent %}<div><span>Parent</span><b>{{ parent | e }}</b></div>{% endif %}
+	</div>
+
+	<table>
+		<thead><tr><th>For</th><th>Amount</th></tr></thead>
+		<tbody>
+		{% for r in rows %}
+			<tr><td>{{ r.title | e }}{% if r.year %} {{ r.year | e }}{% endif %}
+				<small>{% for l in r["lines"] %}{{ l.name | e }} {{ l.amount }}{% if not loop.last %} · {% endif %}{% endfor %}</small>
+				<small>Bill {{ r.invoice | e }}, total {{ r.bill_total }}</small></td>
+				<td>{{ r.amount }}</td></tr>
+		{% endfor %}
+		</tbody>
+		<tfoot><tr><td>Total received</td><td>{{ total }}</td></tr></tfoot>
+	</table>
+	<p class="words"><b>{{ words | e }} only.</b></p>
+
+	<div class="how">
+		<div><span>Paid by</span><b>{{ paid_by | e }}</b></div>
+		<div><span>Received by</span><b>{{ received_by | e }}</b></div>
+	</div>
+
+	{% if not cancelled %}
+	<p class="balance">{% if still_due %}Fees still due as on {{ as_on }}: <b>{{ still_due }}</b>{% else %}No fees due as on {{ as_on }}.{% endif %}</p>
+	{% endif %}
+	<p class="small">{% if cheque %}Cheque payments are subject to realisation. {% endif %}This receipt is computer generated.</p>
+</article>
+{% if auto_print %}<script>window.addEventListener("load", () => setTimeout(() => window.print(), 300));</script>{% endif %}
+</body>
+</html>

@@ -55,7 +55,7 @@ def invoice_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if is_parent_only(user):
 		return doc.get("student") in children_of(user)
-	return None  # no opinion: the usual role permissions decide
+	return True  # no objection: the usual role permissions decide (these hooks can only deny)
 
 
 def invoice_query(user=None, doctype=None):
@@ -111,7 +111,7 @@ def homework_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if is_family_only(user):
 		return doc.get("student_group") in children_classes(user)
-	return None
+	return True
 
 
 def homework_query(user=None, doctype=None):
@@ -129,7 +129,7 @@ def notice_permission(doc, ptype=None, user=None, debug=False):
 		return bool(doc.get("whole_school")) or any(
 			row.student_group in mine for row in doc.get("classes") or []
 		)
-	return None
+	return True
 
 
 def notice_query(user=None, doctype=None):

@@ -82,6 +82,10 @@
 	.lines div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
 	.lines .sum { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 600; }
 	.lines .paid { color: var(--green-700); }
+	.lines a.paid { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 3px 0; font-weight: 400;
+		font-variant-numeric: tabular-nums; }
+	.lines a.paid small { display: block; font-size: 13px; opacity: .8; }
+	.lines a.paid .r { text-align: right; font-weight: 600; white-space: nowrap; }
 	.lines .left { color: var(--red); font-weight: 600; }
 	.lines a { display: inline-block; margin-top: 10px; color: var(--green-700); font-weight: 600; text-decoration: none; }
 
@@ -261,7 +265,7 @@
 			<div class="lines">
 				{% for i in b.lines %}<div><span>{{ i.name | e }}</span><span>{{ i.amount }}</span></div>{% endfor %}
 				<div class="sum"><span>Total</span><span>{{ b.total }}</span></div>
-				{% for p in b.payments %}<div class="paid"><span>Paid {{ p.date }}{% if p.mode %} · {{ p.mode | e }}{% endif %}</span><span>{{ p.amount }}</span></div>{% endfor %}
+				{% for p in b.payments %}<a class="paid" href="{{ p.receipt_url | e }}"><span>Paid {{ p.date }}{% if p.mode %}<small>{{ p.mode | e }}</small>{% endif %}</span><span class="r">{{ p.amount }}<small>Receipt ›</small></span></a>{% endfor %}
 				{% if b.state != "paid" %}<div class="left"><span>{{ "Still to pay" if b.part_paid else "To pay" }}</span><span>{{ b.due }}</span></div>{% endif %}
 				<a href="{{ b.invoice_url | e }}" target="_blank" rel="noopener">View invoice</a>
 			</div>

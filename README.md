@@ -164,6 +164,30 @@ and files are private, so only parents of that class (and staff) can open them. 
 record types in Desk too (**Homework**, **School Notice**), so the office can search or correct them
 there.
 
+### Fee counter
+
+The accounts office takes fees at **`/fee-counter`** (`greendot/fee_counter.py`); it needs the Accounts
+User role (the staff import's `Accountant`), Accounts Manager or System Manager.
+
+1. Find the student by name, admission number or a parent's mobile. Brothers and sisters are linked
+   from each other.
+2. Tick the bills being paid (all are ticked), check the amount, and choose **Cash**, **Cheque**
+   (number, date and bank), **UPI** (the UTR) or **Online** (net banking, NEFT or card: the
+   transaction ID). A smaller amount is a part payment and pays the oldest bill first.
+3. **Print receipt.** The receipt (`/fee-receipt`) shows the bill's fee heads (tuition separately,
+   which parents need for the income-tax deduction), the amount in words, how it was paid and what is
+   still due.
+
+Each payment is an ordinary ERPNext **Payment Entry** against the student's bills, and its number is
+the receipt number. The page also shows the day's collection with totals by mode, for the evening
+cash count; pick a date to see another day. A bounced cheque or a mistake is cancelled in Desk by the
+Accounts Manager (Payment Entry → Cancel); the receipt then prints as cancelled. Parents open their
+own receipts from the fees on `/parent`.
+
+Setup (done by migrate): the payment modes Cash, Cheque, UPI and Online. Cash goes to the cash
+account; the others go to the school's bank ledger. If the chart of accounts has no bank ledger yet,
+one called **School Bank Account** is made: rename it to the real bank in Chart of Accounts.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not

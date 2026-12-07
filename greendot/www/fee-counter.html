@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<meta name="color-scheme" content="light">
+<title>Fee counter · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 600px; }
+	.wrap { max-width: 568px; }
+	input[type=search] { width: 100%; font: inherit; font-size: 17px; color: var(--ink); background: #fff;
+		border: 1px solid #cfd8d3; border-radius: 12px; padding: 12px 14px; -webkit-appearance: none; }
+	input[type=search]:focus { outline: 2px solid var(--green-700); outline-offset: 1px; border-color: transparent; }
+	.results { margin-top: 10px; }
+	.result { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+		font: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; cursor: pointer; color: var(--ink); }
+	.result:first-child { border-top: 0; }
+	.result:hover b { color: var(--green-700); }
+	.result small, .sub { display: block; color: var(--muted); font-size: 13px; }
+	.who h2 { margin: 0; font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
+	.who .sub { font-size: 14px; margin-top: 2px; }
+	.people { margin-top: 12px; font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+	.people a { color: var(--green-700); font-weight: 600; text-decoration: none; white-space: nowrap; }
+	.sibs { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+	.sibs button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; cursor: pointer; color: var(--ink); }
+	.change { font: inherit; font-size: 14px; background: none; border: 0; padding: 0; color: var(--green-700); font-weight: 600; cursor: pointer; }
+	.bills { margin-top: 16px; border-top: 1px solid var(--line); }
+	.bill { display: flex; align-items: center; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+	.bill input { width: 20px; height: 20px; accent-color: var(--green-700); flex: none; margin: 0; }
+	.bill .what { flex: 1; min-width: 0; }
+	.bill .what b { display: block; font-weight: 600; }
+	.bill .amt { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+	.bill .amt .pill { margin-top: 4px; font-size: 12px; padding: 3px 9px; }
+	.sum { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; font-size: 15px; }
+	.sum b { font-size: 20px; font-variant-numeric: tabular-nums; }
+	.money { position: relative; }
+	.money span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--muted); }
+	.money input { font-size: 22px; font-weight: 650; padding-left: 34px; font-variant-numeric: tabular-nums; }
+	.hint { display: block; font-size: 13px; color: var(--muted); margin-top: 6px; font-weight: 400; }
+	.seg { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid #cfd8d3; border-radius: 12px; overflow: hidden; }
+	.seg button { font: inherit; font-size: 15px; padding: 11px 4px; border: 0; background: #fff; color: var(--ink); cursor: pointer; }
+	.seg button + button { border-left: 1px solid #cfd8d3; }
+	.seg button[aria-pressed=true] { background: var(--green-700); color: #fff; font-weight: 600; }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.two label.field { margin-bottom: 0; }
+	.mode-fields { margin-top: 12px; }
+	.field-title { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+	.done { text-align: center; padding: 6px 0 2px; }
+	.done .tick { width: 46px; height: 46px; border-radius: 50%; background: var(--green-50); color: var(--green-700);
+		display: grid; place-items: center; margin: 0 auto 8px; font-size: 24px; font-weight: 700; }
+	.done h3 { font-size: 19px; }
+	.done p { margin: 4px 0 14px; color: var(--muted); font-size: 14px; }
+	a.btn { text-decoration: none; text-align: center; }
+	.list .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0;
+		border-top: 1px solid var(--line); font-size: 15px; }
+	.list .row:first-child { border-top: 0; padding-top: 0; }
+	.list .row .what { min-width: 0; }
+	.list .row .what small { display: block; color: var(--muted); font-size: 13px; }
+	.list .row .right { display: flex; align-items: center; gap: 12px; flex: none; }
+	.list .row .right b { font-variant-numeric: tabular-nums; }
+	.list a { color: var(--green-700); font-weight: 600; text-decoration: none; font-size: 14px; }
+	.list s { color: var(--faint); }
+	.total { font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: var(--green-800); font-variant-numeric: tabular-nums; }
+	.by-mode { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 14px; }
+	.by-mode span { font-size: 13px; padding: 5px 10px; border-radius: 999px; background: var(--green-50); color: var(--green-900); }
+	.by-mode b { font-weight: 650; }
+	.head input[type=date] { width: auto; padding: 6px 10px; font-size: 14px; border-radius: 10px; }
+	@media (max-width: 360px) { .seg button { font-size: 14px; } .two { grid-template-columns: 1fr; gap: 0; } .two label.field { margin-bottom: 14px; } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<span class="mark" aria-hidden="true"></span>
+			<span class="brand-name">Green Dot<small>International School</small></span>
+			<nav class="top-links">
+				<a href="/app">Desk</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Fee counter</p>
+			<h1 id="who">&nbsp;</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first" id="find">
+		<label for="q" class="field-title">Find a student</label>
+		<input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Name, admission no. or parent's mobile">
+		<div class="results" id="results"></div>
+	</section>
+	<div id="student"></div>
+	<section class="card" id="collection"><p class="quiet">Loading…</p></section>
+	<footer>Green Dot International School, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.fee_counter.";
+	const $ = (id) => document.getElementById(id);
+	let page = null; // get_page
+	let student = null; // get_student
+	let chosen = new Set(); // invoices ticked
+	let form = { mode: "Cash", amount: "", reference_no: "", reference_date: "", bank_name: "", received_on: "", note: "" };
+	let done = null; // the receipt just recorded
+
+	// --- server -----------------------------------------------------------------------------
+	async function call(method, args, post) {
+		const options = post
+			? { method: "POST", body: args, headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }
+			: { headers: { Accept: "application/json" } };
+		const res = await fetch(API + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/fee-counter"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return ""; }
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (key === "checked") node.checked = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const rupees = (n) => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+	const errorNote = (message) => el("div", { class: "note err", role: "alert" }, message);
+
+	// --- finding a student ------------------------------------------------------------------
+	let searchTimer = null, lastQuery = "", results = [];
+	$("q").addEventListener("input", () => {
+		clearTimeout(searchTimer);
+		searchTimer = setTimeout(search, 250);
+	});
+	$("q").addEventListener("keydown", (e) => {
+		if (e.key === "Enter") { e.preventDefault(); clearTimeout(searchTimer); search().then(() => results.length === 1 && open(results[0].name)); }
+	});
+	async function search() {
+		const query = $("q").value.trim();
+		if (query === lastQuery) return;
+		lastQuery = query;
+		if (query.length < 2) { results = []; return $("results").replaceChildren(); }
+		try { results = await call("search", { query }); }
+		catch (e) { return $("results").replaceChildren(errorNote(e.message)); }
+		if (query !== lastQuery) return;
+		$("results").replaceChildren(...(results.length ? results.map((r) => el("button", { type: "button", class: "result", onclick: () => open(r.name) },
+			el("span", {}, el("b", {}, r.full_name), el("small", {}, [r.class_label, r.admission_number && "Adm. " + r.admission_number].filter(Boolean).join(" · "))),
+			r.due_label ? el("span", { class: "pill due" }, r.due_label + " due") : el("span", { class: "pill paid" }, "No dues")))
+			: [el("p", { class: "quiet" }, "No student found. Try part of the name, or the admission number.")]));
+	}
+
+	async function open(name, keepDone) {
+		try { student = await call("get_student", { student: name }); }
+		catch (e) { return $("student").replaceChildren(el("section", { class: "card" }, errorNote(e.message))); }
+		chosen = new Set(student.bills.map((b) => b.invoice));
+		form = { ...form, mode: "Cash", amount: "", reference_no: "", reference_date: page.today, bank_name: "", received_on: page.today, note: "" };
+		if (!keepDone) done = null;
+		$("results").replaceChildren();
+		$("q").value = ""; lastQuery = "";
+		$("find").hidden = true;
+		renderStudent();
+		window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
+	function close() {
+		student = null; done = null;
+		$("student").replaceChildren();
+		$("find").hidden = false;
+		$("q").focus();
+	}
+
+	// --- the student, their bills and the payment form -------------------------------------
+	function chosenTotal() {
+		return student.bills.filter((b) => chosen.has(b.invoice)).reduce((sum, b) => sum + b.outstanding, 0);
+	}
+
+	function renderStudent() {
+		const s = student;
+		const who = el("section", { class: "card first" },
+			el("div", { class: "head", style: "align-items:flex-start;margin-bottom:0" },
+				el("div", { class: "who" }, el("h2", {}, s.full_name),
+					el("span", { class: "sub" }, [s.class_label, s.roll && "Roll " + s.roll, s.admission_number && "Adm. " + s.admission_number].filter(Boolean).join(" · "))),
+				el("button", { type: "button", class: "change", onclick: close }, "Change")),
+			s.parents.length ? el("div", { class: "people" }, s.parents.map((p) => el("div", {},
+				p.name, p.relation ? ` (${p.relation})` : "", p.mobile ? [" · ", el("a", { href: "tel:+91" + p.mobile }, p.mobile.replace(/(\d{5})(\d{5})/, "$1 $2"))] : ""))) : null,
+			s.siblings.length ? el("div", { class: "sibs" }, "Also here:", s.siblings.map((b) => el("button", { type: "button", onclick: () => open(b.name) },
+				`${b.full_name.split(" ")[0]} · ${b.class_label}${b.due_label ? " · " + b.due_label + " due" : ""}`))) : null,
+			done ? receiptDone() : null,
+			bills());
+		const parts = [who];
+		if (s.bills.length) parts.push(payForm());
+		if (s.receipts.length) parts.push(receipts());
+		$("student").replaceChildren(...parts);
+	}
+
+	function receiptDone() {
+		return el("div", { class: "done", style: "margin-top:16px;border-top:1px solid var(--line);padding-top:16px" },
+			el("div", { class: "tick", "aria-hidden": "true" }, "✓"),
+			el("h3", {}, `${done.amount} received`),
+			el("p", {}, `${done.mode} · Receipt ${done.receipt}`),
+			el("a", { class: "btn", href: done.url + "&print=1", target: "_blank", rel: "noopener" }, "Print receipt"));
+	}
+
+	function bills() {
+		const s = student;
+		if (!s.bills.length) return el("div", { class: "note ok", style: "margin:16px 0 0" }, "No fees due. Everything is paid.");
+		return el("div", {},
+			el("div", { class: "bills" }, s.bills.map((b) => el("label", { class: "bill" },
+				el("input", { type: "checkbox", checked: chosen.has(b.invoice), onchange: (e) => {
+					e.target.checked ? chosen.add(b.invoice) : chosen.delete(b.invoice);
+					form.amount = "";
+					renderStudent();
+				} }),
+				el("span", { class: "what" }, el("b", {}, b.title),
+					el("span", { class: "sub" }, b.part_paid ? `Part paid · bill was ${b.total}` : b.due_date ? `Due ${b.due_date}` : "")),
+				el("span", { class: "amt" }, b.outstanding_label, el("br"),
+					b.overdue ? el("span", { class: "pill overdue" }, "Overdue") : el("span", { class: "pill due" }, "Due"))))),
+			el("div", { class: "sum" }, el("span", {}, s.bills.length > 1 ? "Due on the bills ticked" : "Due"), el("b", {}, rupees(chosenTotal()))));
+	}
+
+	function payForm() {
+		const total = chosenTotal();
+		const mode = page.modes.find((m) => m.mode === form.mode);
+		const amount = el("input", { type: "text", inputmode: "decimal", autocomplete: "off",
+			value: form.amount || (total ? total.toLocaleString("en-IN", { maximumFractionDigits: 2 }) : ""),
+			oninput: (e) => { form.amount = e.target.value; button.textContent = buttonText(); } });
+		const button = el("button", { class: "btn", type: "submit", disabled: !total }, "");
+		const buttonText = () => {
+			const n = Number(String(amount.value).replace(/[,₹\s]/g, ""));
+			return n > 0 ? `Record ${rupees(n)} by ${mode.label}` : "Record payment";
+		};
+		button.textContent = buttonText();
+		const keep = (key) => (e) => { form[key] = e.target.value; };
+
+		let modeFields = null;
+		if (form.mode === "Cheque") {
+			modeFields = el("div", { class: "mode-fields" },
+				el("div", { class: "two" },
+					el("label", { class: "field" }, el("span", {}, "Cheque number"),
+						el("input", { type: "text", inputmode: "numeric", maxlength: 6, autocomplete: "off", placeholder: "6 digits", value: form.reference_no, oninput: keep("reference_no") })),
+					el("label", { class: "field" }, el("span", {}, "Cheque date"),
+						el("input", { type: "date", value: form.reference_date, onchange: keep("reference_date") }))),
+				el("label", { class: "field", style: "margin-top:14px" }, el("span", {}, "Bank ", el("small", {}, "(optional)")),
+					el("input", { type: "text", maxlength: 80, placeholder: "e.g. Canara Bank, Jayanagar", value: form.bank_name, oninput: keep("bank_name") })));
+		} else if (mode.ref) {
+			modeFields = el("div", { class: "mode-fields" },
+				el("label", { class: "field" }, el("span", {}, mode.ref),
+					el("input", { type: "text", maxlength: 40, autocomplete: "off", placeholder: form.mode === "UPI" ? "12-digit UTR from the payment app" : "From the bank's message",
+						value: form.reference_no, oninput: keep("reference_no") })));
+		}
+
+		return el("form", { class: "card", onsubmit: async (e) => {
+			e.preventDefault();
+			const value = String(amount.value).replace(/[,₹\s]/g, "");
+			const how = form.mode === "Cheque" ? `cheque ${form.reference_no}` : form.mode;
+			if (!confirm(`Record ${rupees(Number(value) || 0)} by ${how} for ${student.full_name}?`)) return;
+			const data = new FormData();
+			data.append("student", student.name);
+			data.append("amount", value);
+			data.append("mode", form.mode);
+			data.append("invoices", JSON.stringify([...chosen]));
+			for (const key of ["reference_no", "reference_date", "bank_name", "received_on", "note"]) data.append(key, form[key] || "");
+			button.disabled = true;
+			button.textContent = "Recording…";
+			try {
+				done = await call("take_payment", data, true);
+				await open(student.name, true);
+				loadCollection(page.today);
+			} catch (err) {
+				button.disabled = false;
+				button.textContent = buttonText();
+				const note = e.target.querySelector(".note.err") || errorNote("");
+				note.textContent = err.message;
+				e.target.prepend(note);
+				note.scrollIntoView({ block: "center", behavior: "smooth" });
+			}
+		} },
+			el("div", { class: "head" }, el("h3", {}, "Take payment")),
+			el("label", { class: "field" }, el("span", {}, "Amount received"),
+				el("div", { class: "money" }, el("span", { "aria-hidden": "true" }, "₹"), amount),
+				el("span", { class: "hint" }, chosen.size > 1 || student.bills.length > 1 ? "A smaller amount is fine: it pays the oldest bill first." : "A smaller amount is fine: the rest stays due.")),
+			el("div", { class: "field" },
+				el("span", { class: "field-title" }, "Paid by"),
+				el("div", { class: "seg" }, page.modes.map((m) => el("button", { type: "button", "aria-pressed": String(m.mode === form.mode),
+					onclick: () => { form.amount = amount.value; form.mode = m.mode; form.reference_no = ""; renderStudent(); } }, m.label))),
+				mode.hint ? el("span", { class: "hint" }, mode.hint) : null,
+				modeFields),
+			el("div", { class: "two" },
+				el("label", { class: "field" }, el("span", {}, "Received on"),
+					el("input", { type: "date", value: form.received_on, min: page.earliest, max: page.today, onchange: keep("received_on") }))),
+			el("label", { class: "field", style: "margin-top:14px" }, el("span", {}, "Note ", el("small", {}, "(optional)")),
+				el("input", { type: "text", maxlength: 300, placeholder: "e.g. paid by the grandfather", value: form.note, oninput: keep("note") })),
+			el("div", { style: "height:4px" }),
+			button);
+	}
+
+	function receipts() {
+		return el("section", { class: "card" },
+			el("div", { class: "head" }, el("h3", {}, "Receipts")),
+			el("div", { class: "list" }, student.receipts.map((r) => el("div", { class: "row" },
+				el("span", { class: "what" }, r.cancelled ? el("s", {}, r.date) : r.date, el("small", {}, `${r.mode || ""} · ${r.receipt}`)),
+				el("span", { class: "right" }, r.cancelled ? el("span", { class: "pill off" }, "Cancelled") : el("b", {}, r.amount),
+					el("a", { href: r.url, target: "_blank", rel: "noopener" }, "Print"))))));
+	}
+
+	// --- the day's collection ---------------------------------------------------------------
+	async function loadCollection(day) {
+		try { renderCollection(await call("get_collection", { day })); }
+		catch (e) { $("collection").replaceChildren(errorNote(e.message)); }
+	}
+
+	function renderCollection(c) {
+		$("collection").replaceChildren(
+			el("div", { class: "head" }, el("h3", {}, c.label === "Today" ? "Today's collection" : "Collection"),
+				el("input", { type: "date", value: c.day, max: page.today, "aria-label": "Day", onchange: (e) => e.target.value && loadCollection(e.target.value) })),
+			el("div", { class: "total" }, c.total),
+			el("p", { class: "quiet" }, c.count ? `${c.count} receipt${c.count === 1 ? "" : "s"}${c.label === "Today" ? " so far today" : " on " + c.label}` : `No receipts ${c.label === "Today" ? "yet today" : "on " + c.label}.`),
+			c.by_mode.length ? el("div", { class: "by-mode" }, c.by_mode.map((m) => el("span", {}, m.mode + " ", el("b", {}, m.amount)))) : el("div", { style: "height:8px" }),
+			c.receipts.length ? el("div", { class: "list" }, c.receipts.map((r) => el("div", { class: "row" },
+				el("span", { class: "what" }, r.student, el("small", {}, [r.time, r.class_label, r.mode, r.by].filter(Boolean).join(" · "))),
+				el("span", { class: "right" }, el("b", {}, r.amount), el("a", { href: r.url, target: "_blank", rel: "noopener" }, "Print"))))) : null);
+	}
+
+	// --- start ------------------------------------------------------------------------------
+	async function start() {
+		try { page = await call("get_page"); }
+		catch (e) {
+			$("find").replaceChildren(errorNote(e.message));
+			$("collection").remove();
+			return;
+		}
+		$("who").textContent = page.name || "Fees";
+		renderCollection(page.collection);
+		const wanted = new URLSearchParams(location.search).get("student");
+		if (wanted) open(wanted); else $("q").focus();
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>

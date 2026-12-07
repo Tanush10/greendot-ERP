@@ -7,6 +7,7 @@ from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
 from frappe.permissions import add_permission, update_permission_property
 
 from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
+from greendot.fee_counter import CHEQUE_BANK_FIELD, setup_payment_modes
 from greendot.logins import configure_phone_login
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
@@ -24,6 +25,7 @@ def setup_site():
 	configure_phone_login()
 	make_roles()
 	make_custom_fields()
+	setup_payment_modes()  # Cash, Cheque, UPI and Online for the fee counter
 	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
 	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)
 
@@ -75,6 +77,16 @@ def make_custom_fields():
 					"in_list_view": 1,
 					"in_standard_filter": 1,
 					"description": "As in Entab, e.g. 035/GDISM/2026-27.",
+				}
+			],
+			"Payment Entry": [
+				{
+					"fieldname": CHEQUE_BANK_FIELD,
+					"label": "Cheque Drawn On",
+					"fieldtype": "Data",
+					"insert_after": "reference_date",
+					"depends_on": "eval:doc.mode_of_payment=='Cheque'",
+					"description": "The family's bank, as written at the fee counter. Printed on the receipt.",
 				}
 			],
 		},

@@ -293,7 +293,7 @@ def child_fees(student) -> dict:
 def invoice_payments(invoices) -> dict:
 	rows = frappe.db.sql(
 		"""
-		select ref.reference_name, pe.posting_date, pe.mode_of_payment, ref.allocated_amount
+		select ref.reference_name, pe.name, pe.posting_date, pe.mode_of_payment, ref.allocated_amount
 		from `tabPayment Entry Reference` ref
 		join `tabPayment Entry` pe on pe.name = ref.parent
 		where pe.docstatus = 1 and ref.reference_doctype = %(doctype)s and ref.reference_name in %(invoices)s
@@ -309,6 +309,7 @@ def invoice_payments(invoices) -> dict:
 				"date": formatdate(r.posting_date, "d MMM yyyy"),
 				"amount": inr(r.allocated_amount),
 				"mode": r.mode_of_payment,
+				"receipt_url": "/fee-receipt?name=" + r.name,
 			}
 		)
 	return payments
