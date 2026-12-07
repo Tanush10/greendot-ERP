@@ -277,8 +277,8 @@ def make_applicants():
 				"application_date": "2026-03-01",
 				"student_email_id": f"{first.lower()}.{last.lower()}{i}@example.com",
 				"nationality": "Indian",
-				"city": "Hyderabad",
-				"state": "Telangana",
+				"city": "Bengaluru",
+				"state": "Karnataka",
 				"country": "India",
 				"guardians": [
 					{"guardian": father.name, "guardian_name": father.guardian_name, "relation": "Father"},
