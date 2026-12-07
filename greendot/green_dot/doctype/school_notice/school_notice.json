@@ -1,0 +1,107 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-07 18:30:00.000000",
+ "description": "A notice from the school to parents: everyone, or chosen classes. Posted from /notices; parents see it on /parent.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "message",
+  "attachment",
+  "column_break_1",
+  "posted_on",
+  "show_until",
+  "whole_school",
+  "classes"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Title",
+   "reqd": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Small Text",
+   "label": "Message",
+   "reqd": 1
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Attachment"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Today",
+   "fieldname": "posted_on",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Posted on",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Parents see the notice until this date. Leave empty for two weeks.",
+   "fieldname": "show_until",
+   "fieldtype": "Date",
+   "label": "Show until"
+  },
+  {
+   "default": "1",
+   "fieldname": "whole_school",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Whole school"
+  },
+  {
+   "depends_on": "eval:!doc.whole_school",
+   "fieldname": "classes",
+   "fieldtype": "Table MultiSelect",
+   "label": "Classes",
+   "mandatory_depends_on": "eval:!doc.whole_school",
+   "options": "School Notice Class"
+  }
+ ],
+ "modified": "2026-12-07 18:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "School Notice",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Academics User",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title"
+}

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<meta name="color-scheme" content="light">
+<title>Notices · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #cfd8d3; border-radius: 12px; overflow: hidden; }
+	.seg button { font: inherit; font-size: 15px; padding: 10px; border: 0; background: #fff; color: var(--ink); cursor: pointer; }
+	.seg button + button { border-left: 1px solid #cfd8d3; }
+	.seg button[aria-pressed=true] { background: var(--green-700); color: #fff; font-weight: 600; }
+	.classes { margin-top: 10px; }
+	.picked { font-size: 13px; color: var(--muted); margin-top: 6px; }
+	.file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+	.file label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--green-700);
+		border: 1px dashed #b9c8bf; border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+	.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+	.file .name { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+	.post { border-top: 1px solid var(--line); padding: 14px 0; }
+	.post:first-of-type { border-top: 0; padding-top: 0; }
+	.post .meta { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+	.post h4 { margin: 0; font-size: 16px; }
+	.post .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+	.post .text { margin: 8px 0; font-size: 15px; }
+	.post a { color: var(--green-700); font-weight: 600; text-decoration: none; font-size: 14px; }
+	.post .row { display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<span class="mark" aria-hidden="true"></span>
+			<span class="brand-name">Green Dot<small>International School</small></span>
+			<nav class="top-links">
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Notices to parents</p>
+			<h1 id="who">&nbsp;</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const root = document.getElementById("root");
+	const API = "/api/method/greendot.notices.";
+	let page = null;
+	let wholeSchool = true;
+	let picked = new Set();
+	let upload = null;
+	let draft = { title: "", message: "", until: null };
+
+	async function call(method, data) {
+		const options = data
+			? { method: "POST", body: data, headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }
+			: { headers: { Accept: "application/json" } };
+		const res = await fetch(API + method, options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/notices"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return ""; }
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	async function shrink(file) {
+		if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+		try {
+			const bitmap = await createImageBitmap(file);
+			const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+			const canvas = Object.assign(document.createElement("canvas"),
+				{ width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+			canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+			if (!blob || blob.size >= file.size) return file;
+			return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+		} catch (e) {
+			return file;
+		}
+	}
+
+	async function load(message) {
+		try {
+			page = await call("get_page");
+		} catch (e) {
+			return root.replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err" }, e.message)));
+		}
+		document.getElementById("who").textContent = page.name || "Notices";
+		render(message);
+	}
+	function render(message) {
+		root.replaceChildren(form(message), recent());
+	}
+
+	function form(message) {
+		const all = page.classes.flatMap((r) => r.classes);
+		const title = el("input", { type: "text", maxlength: 120, placeholder: "e.g. School closed on Friday",
+			oninput: (e) => (draft.title = e.target.value) });
+		title.value = draft.title;
+		const text = el("textarea", { maxlength: 5000, placeholder: "Write the notice as parents should read it.",
+			oninput: (e) => (draft.message = e.target.value) });
+		text.value = draft.message;
+		const until = el("input", { type: "date", min: page.today, max: page.latest,
+			oninput: (e) => (draft.until = e.target.value) });
+		until.value = draft.until || page.show_until_default;
+		const fileName = el("span", { class: "name" }, upload ? upload.name : "");
+		const fileInput = el("input", { type: "file", accept: "image/*,application/pdf", onchange: async (e) => {
+			const file = e.target.files[0];
+			fileName.textContent = file ? "Preparing…" : "";
+			upload = file ? await shrink(file) : null;
+			fileName.textContent = upload ? `${upload.name} (${Math.max(1, Math.round(upload.size / 1024))} KB)` : "";
+		} });
+		const button = el("button", { class: "btn", type: "submit" }, "Post notice");
+		const audience = (whole) => el("button", { type: "button", "aria-pressed": String(wholeSchool === whole),
+			onclick: () => { wholeSchool = whole; render(); } }, whole ? "Whole school" : "Chosen classes");
+		const chip = (c) => el("button", { type: "button", "aria-pressed": String(picked.has(c.student_group)), title: c.label,
+			onclick: () => { picked.has(c.student_group) ? picked.delete(c.student_group) : picked.add(c.student_group); render(); } },
+			c.section);
+		const pickedLabels = all.filter((c) => picked.has(c.student_group)).map((c) => c.label);
+
+		return el("form", { class: "card first", onsubmit: async (e) => {
+			e.preventDefault();
+			const data = new FormData();
+			data.append("title", title.value);
+			data.append("message", text.value);
+			data.append("whole_school", wholeSchool ? "1" : "0");
+			data.append("classes", JSON.stringify(wholeSchool ? [] : [...picked]));
+			if (until.value) data.append("show_until", until.value);
+			if (upload) data.append("file", upload, upload.name);
+			button.disabled = true;
+			button.textContent = "Posting…";
+			try {
+				await call("post", data);
+				upload = null; picked = new Set(); wholeSchool = true; draft = { title: "", message: "", until: null };
+				await load("Posted. Parents see it on their page now.");
+				window.scrollTo({ top: 0, behavior: "smooth" });
+			} catch (err) {
+				button.disabled = false;
+				button.textContent = "Post notice";
+				const note = e.target.querySelector(".note.err") || el("div", { class: "note err" });
+				note.textContent = err.message;
+				e.target.prepend(note);
+			}
+		} },
+			message && el("div", { class: "note ok", role: "status" }, message),
+			el("div", { class: "head" }, el("h3", {}, "New notice")),
+			el("label", { class: "field" }, el("span", {}, "Title"), title),
+			el("label", { class: "field" }, el("span", {}, "Notice"), text),
+			el("div", { class: "field" },
+				el("span", { style: "display:block;font-size:14px;font-weight:600;margin-bottom:6px" }, "Send to"),
+				el("div", { class: "seg" }, audience(true), audience(false)),
+				!wholeSchool && el("div", { class: "classes" },
+					page.classes.map((row) => el("div", { class: "grade-row" },
+						el("b", {}, row.program), el("div", { class: "chips" }, row.classes.map(chip)))),
+					el("div", { class: "picked" }, pickedLabels.length ? "For " + pickedLabels.join(", ") : "No class chosen yet"))),
+			el("label", { class: "field" }, el("span", {}, "Show until"), until),
+			el("div", { class: "field file" },
+				el("label", {}, fileInput, el("span", { "aria-hidden": "true" }, "＋"), "Add photo or PDF"), fileName),
+			button);
+	}
+
+	function recent() {
+		return el("section", { class: "card" },
+			el("div", { class: "head" }, el("h3", {}, "Recent notices")),
+			page.recent.length ? page.recent.map((n) => el("article", { class: "post" },
+				el("div", { class: "meta" },
+					el("div", {}, el("h4", {}, n.title), el("div", { class: "sub" }, `${n.for} · posted ${n.posted_on} by ${n.by}`)),
+					el("span", { class: "pill " + (n.showing ? "good" : "off") }, n.showing ? `Until ${n.show_until}` : "Ended")),
+				el("div", { class: "text" }, n.message),
+				el("div", { class: "row" },
+					n.attachment ? el("a", { href: n.attachment, target: "_blank", rel: "noopener" }, "Attachment") : el("span"),
+					el("button", { type: "button", class: "link-btn", onclick: async (e) => {
+						if (!confirm(`Delete the notice "${n.title}"? Parents will stop seeing it.`)) return;
+						const data = new FormData();
+						data.append("name", n.name);
+						e.target.disabled = true;
+						try { await call("delete", data); await load("Deleted."); }
+						catch (err) { e.target.disabled = false; alert(err.message); }
+					} }, "Delete"))))
+			: el("p", { class: "quiet" }, "No notices in the last two months."));
+	}
+
+	document.getElementById("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", () => load());
+})();
+</script>
+</body>
+</html>

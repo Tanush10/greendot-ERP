@@ -1,0 +1,74 @@
+{#- Shared look of the phone pages (/parent, /homework, /notices): Green Dot colours, the green
+    header, cards, status pills and form controls. Each page adds its own rules after this. -#}
+<style>
+	:root {
+		--green-900: #0b3d26; --green-800: #0f5132; --green-700: #146c43; --green-100: #dcefe3; --green-50: #eef7f1;
+		--ink: #14201a; --muted: #5d6b63; --faint: #a3b0a8; --line: #e4eae6; --bg: #f3f6f4; --card: #fff;
+		--red: #b42318; --red-50: #fdeceb; --amber: #8f5300; --amber-50: #fdf1dc;
+		--shadow: 0 1px 2px rgba(11, 61, 38, .05), 0 8px 24px rgba(11, 61, 38, .07);
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; }
+	body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system,
+		"Segoe UI", Roboto, "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+	a { color: inherit; }
+	main { max-width: 520px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+
+	/* header */
+	.top { background: linear-gradient(165deg, var(--green-800), var(--green-700)); color: #fff;
+		padding: calc(14px + env(safe-area-inset-top)) 20px 64px; border-radius: 0 0 28px 28px; }
+	.wrap { max-width: 488px; margin: 0 auto; }
+	@media (min-width: 600px) { .top { border-radius: 0; } }
+	.brand { display: flex; align-items: center; gap: 10px; }
+	.mark { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
+	.mark::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--green-700); }
+	.brand-name { font-weight: 650; letter-spacing: .01em; line-height: 1.15; }
+	.brand-name small { display: block; font-weight: 400; font-size: 12px; opacity: .75; letter-spacing: .02em; }
+	.top-links { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+	.top-links a, .top-links button { font: inherit; font-size: 14px; color: #fff; background: rgba(255, 255, 255, .12);
+		border: 0; border-radius: 999px; padding: 7px 13px; text-decoration: none; cursor: pointer; }
+	.hello { margin-top: 22px; }
+	.hello p { margin: 0; font-size: 14px; opacity: .8; }
+	.hello h1 { margin: 2px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+
+	/* cards */
+	.card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); margin: 14px 16px 0; padding: 18px; }
+	.card.first { margin-top: -44px; position: relative; }
+	h3 { margin: 0; font-size: 17px; font-weight: 650; }
+	.head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 14px; }
+	.quiet { margin: 0; color: var(--muted); font-size: 14px; }
+	.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 11px;
+		border-radius: 999px; white-space: nowrap; }
+	.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+	.pill.present, .pill.paid, .pill.good { background: var(--green-50); color: var(--green-700); }
+	.pill.absent, .pill.overdue, .pill.bad { background: var(--red-50); color: var(--red); }
+	.pill.leave, .pill.due, .pill.warn { background: var(--amber-50); color: var(--amber); }
+	.pill.off, .pill.unmarked { background: #f0f2f1; color: var(--muted); }
+	.tag { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .02em; padding: 3px 9px;
+		border-radius: 999px; background: var(--green-50); color: var(--green-800); }
+	.text { white-space: pre-line; overflow-wrap: anywhere; }
+	footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 22px; }
+
+	/* forms (staff pages) */
+	label.field { display: block; margin-bottom: 14px; }
+	div.field { margin-bottom: 14px; }
+	label.field > span { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+	label.field small { font-weight: 400; color: var(--muted); }
+	input[type=text], input[type=date], textarea, select { width: 100%; font: inherit; color: var(--ink); background: #fff;
+		border: 1px solid #cfd8d3; border-radius: 12px; padding: 11px 12px; }
+	textarea { min-height: 110px; resize: vertical; }
+	input:focus, textarea:focus, select:focus { outline: 2px solid var(--green-700); outline-offset: 1px; border-color: transparent; }
+	.btn { display: block; width: 100%; font: inherit; font-weight: 600; font-size: 17px; padding: 14px; border: 0;
+		border-radius: 14px; background: var(--green-700); color: #fff; cursor: pointer; }
+	.btn:disabled { background: #a9b8b0; cursor: default; }
+	.link-btn { font: inherit; font-size: 14px; background: none; border: 0; padding: 6px 0; color: var(--red); cursor: pointer; }
+	.note { padding: 12px 14px; border-radius: 12px; margin-bottom: 14px; font-size: 15px; }
+	.note.err { background: var(--red-50); color: #7a1a12; }
+	.note.ok { background: var(--green-50); color: var(--green-900); }
+	.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+	.chips button { font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; color: var(--ink); cursor: pointer; }
+	.chips button[aria-pressed=true] { background: var(--green-700); border-color: var(--green-700); color: #fff; font-weight: 600; }
+	.grade-row { display: flex; align-items: center; gap: 8px; padding: 5px 0; }
+	.grade-row > b { width: 68px; flex: none; font-size: 13px; color: var(--muted); font-weight: 600; }
+</style>

@@ -6,36 +6,8 @@
 <meta name="theme-color" content="#0f5132">
 <meta name="color-scheme" content="light">
 <title>{% if child %}{{ child.first_name | e }} · {% endif %}Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
 <style>
-	:root {
-		--green-900: #0b3d26; --green-800: #0f5132; --green-700: #146c43; --green-100: #dcefe3; --green-50: #eef7f1;
-		--ink: #14201a; --muted: #5d6b63; --faint: #a3b0a8; --line: #e4eae6; --bg: #f3f6f4; --card: #fff;
-		--red: #b42318; --red-50: #fdeceb; --amber: #8f5300; --amber-50: #fdf1dc;
-		--shadow: 0 1px 2px rgba(11, 61, 38, .05), 0 8px 24px rgba(11, 61, 38, .07);
-	}
-	* { box-sizing: border-box; }
-	html { -webkit-text-size-adjust: 100%; }
-	body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system,
-		"Segoe UI", Roboto, "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
-	a { color: inherit; }
-	main { max-width: 520px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
-
-	/* header */
-	.top { background: linear-gradient(165deg, var(--green-800), var(--green-700)); color: #fff;
-		padding: calc(14px + env(safe-area-inset-top)) 20px 64px; border-radius: 0 0 28px 28px; }
-	.wrap { max-width: 488px; margin: 0 auto; }
-	@media (min-width: 600px) { .top { border-radius: 0; } }
-	.brand { display: flex; align-items: center; gap: 10px; }
-	.mark { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
-	.mark::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--green-700); }
-	.brand-name { font-weight: 650; letter-spacing: .01em; line-height: 1.15; }
-	.brand-name small { display: block; font-weight: 400; font-size: 12px; opacity: .75; letter-spacing: .02em; }
-	.top-links { margin-left: auto; display: flex; gap: 4px; }
-	.top-links a, .top-links button { font: inherit; font-size: 14px; color: #fff; background: rgba(255, 255, 255, .12);
-		border: 0; border-radius: 999px; padding: 7px 13px; text-decoration: none; cursor: pointer; }
-	.hello { margin-top: 22px; }
-	.hello p { margin: 0; font-size: 14px; opacity: .8; }
-	.hello h1 { margin: 2px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
 	.kids { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
 	.kids::-webkit-scrollbar { display: none; }
 	.kids a { flex: none; text-decoration: none; font-size: 15px; padding: 8px 16px; border-radius: 999px;
@@ -43,7 +15,6 @@
 	.kids a[aria-current] { background: #fff; color: var(--green-800); font-weight: 600; }
 
 	/* cards */
-	.card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); margin: 14px 16px 0; padding: 18px; }
 	.child { margin-top: -44px; position: relative; }
 	.who { display: flex; align-items: center; gap: 14px; }
 	.avatar { width: 54px; height: 54px; border-radius: 50%; flex: none; background: var(--green-100); color: var(--green-800);
@@ -53,16 +24,7 @@
 	.who p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
 	.today { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px;
 		padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
-	.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 11px;
-		border-radius: 999px; white-space: nowrap; }
-	.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-	.pill.present, .pill.paid { background: var(--green-50); color: var(--green-700); }
-	.pill.absent, .pill.overdue { background: var(--red-50); color: var(--red); }
-	.pill.leave, .pill.due { background: var(--amber-50); color: var(--amber); }
-	.pill.off, .pill.unmarked { background: #f0f2f1; color: var(--muted); }
 
-	h3 { margin: 0; font-size: 17px; font-weight: 650; }
-	.head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 14px; }
 	.months { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 14px; }
 	.months a, .months span.off { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
 		text-decoration: none; color: var(--green-800); }
@@ -95,7 +57,6 @@
 	.legend .leave { background: #f3d9a8; }
 	.holidays { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 14px; }
 	.holidays li { display: flex; gap: 10px; padding: 2px 0; } .holidays b { min-width: 52px; font-weight: 600; }
-	.quiet { margin: 0; color: var(--muted); font-size: 14px; }
 
 	/* fees */
 	.due-box { border-radius: 16px; padding: 16px; margin-bottom: 14px; background: var(--amber-50); }
@@ -126,8 +87,22 @@
 
 	.empty { text-align: center; padding: 28px 18px; }
 	.empty p { color: var(--muted); margin: 6px 0 0; }
-	footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 22px; }
 
+
+	/* notices and homework */
+	.notice + .notice { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px; }
+	.notice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+	.notice-head small, .hw-head small { color: var(--muted); font-size: 13px; white-space: nowrap; }
+	.notices { border-left: 4px solid var(--green-700); }
+	.hw-day + .hw-day { margin-top: 16px; }
+	.hw-date { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+	.hw { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
+	.hw + .hw { margin-top: 8px; }
+	.hw-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+	.text { font-size: 15px; }
+	.thumb { display: block; margin-top: 10px; }
+	.thumb img { display: block; max-width: 100%; max-height: 240px; border-radius: 12px; border: 1px solid var(--line); }
+	.open { display: inline-block; margin-top: 8px; color: var(--green-700); font-weight: 600; text-decoration: none; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -176,6 +151,43 @@
 			<span>{{ today.label }}</span>
 			<span class="pill {{ today.kind }}">{{ today.status | e }}</span>
 		</div>
+	</section>
+
+	{% if notices %}
+	<section class="card notices" aria-labelledby="notices-h">
+		<div class="head"><h3 id="notices-h">From the school</h3></div>
+		{% for n in notices %}
+		<article class="notice">
+			<div class="notice-head"><b>{{ n.title | e }}</b><small>{{ n.posted_on }}</small></div>
+			<div class="text">{{ n.message | e }}</div>
+			{% if n.attachment %}
+				{% if n.is_image %}<a class="thumb" href="{{ n.attachment | e }}" target="_blank" rel="noopener"><img src="{{ n.attachment | e }}" alt="Attachment to {{ n.title | e }}" loading="lazy"></a>
+				{% else %}<a class="open" href="{{ n.attachment | e }}" target="_blank" rel="noopener">Open attachment</a>{% endif %}
+			{% endif %}
+		</article>
+		{% endfor %}
+	</section>
+	{% endif %}
+
+	<section class="card" aria-labelledby="hw-h">
+		<div class="head"><h3 id="hw-h">Homework</h3></div>
+		{% for day in homework %}
+		<div class="hw-day">
+			<div class="hw-date">{{ day.day }}</div>
+			{% for h in day["items"] %}
+			<article class="hw">
+				<div class="hw-head"><span class="tag">{{ h.subject | e }}</span>{% if h.due %}<small>Due {{ h.due }}</small>{% endif %}</div>
+				<div class="text">{{ h.details | e }}</div>
+				{% if h.attachment %}
+					{% if h.is_image %}<a class="thumb" href="{{ h.attachment | e }}" target="_blank" rel="noopener"><img src="{{ h.attachment | e }}" alt="Worksheet for {{ h.subject | e }}" loading="lazy"></a>
+					{% else %}<a class="open" href="{{ h.attachment | e }}" target="_blank" rel="noopener">Open worksheet</a>{% endif %}
+				{% endif %}
+			</article>
+			{% endfor %}
+		</div>
+		{% else %}
+		<p class="quiet">No homework this week.</p>
+		{% endfor %}
 	</section>
 
 	{% set a = attendance %}

@@ -145,6 +145,25 @@ Frappe Education's own portal (`/edu-portal`) still works. Parents (the Guardian
 invoices only for their own children: `greendot/parent_portal.py` narrows the access that
 `install.py` gives them, and staff whose roles already read invoices are unaffected.
 
+### Homework and notices
+
+Teachers set homework from their phone at **`/homework`** (`greendot/homework.py`): pick the class
+(their own class is already chosen), the subject, what to do and when it is due, and add a photo of
+the worksheet or a PDF if there is one. The same homework can go to several classes at once. Any
+teacher may post to any class, since subject teachers teach classes that aren't theirs. Teachers can
+delete what they posted; the office can delete anything.
+
+The office posts notices at **`/notices`** (`greendot/notices.py`), to the whole school or to chosen
+classes, with an optional circular (photo or PDF). A notice shows for two weeks unless the office
+picks another date. Only office staff (System Manager, Academics User, Education Manager) can post
+notices.
+
+Parents see both at the top of `/parent`: notices for their child's class and the whole school, and
+homework given in the last week or not yet due. Photos are shrunk on the phone before they are sent,
+and files are private, so only parents of that class (and staff) can open them. Both are ordinary
+record types in Desk too (**Homework**, **School Notice**), so the office can search or correct them
+there.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not

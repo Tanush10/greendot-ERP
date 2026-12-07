@@ -3,8 +3,9 @@
 """The parents' page, /parent: one screen per child, made for a phone.
 
 A parent logs in with their mobile number and lands here (hooks.py). For each of their children
-it shows today's attendance, the month as a calendar, and the fees: what is due, what was paid
-and when, and each bill's breakdown. Brothers and sisters are a tap apart.
+it shows the school's notices, the class's homework, today's attendance, the month as a calendar,
+and the fees: what is due, what was paid and when, and each bill's breakdown. Brothers and
+sisters are a tap apart.
 
 Everything is read for the logged-in parent's own children only: the student asked for in the
 link is checked against the parent's children, and anything else falls back to their first child.
@@ -19,7 +20,9 @@ import frappe
 from education.education.api import get_fees_print_format, get_guardians_for_user
 from frappe.utils import flt, formatdate, getdate, now_datetime, today
 
-from greendot.attendance import TEACHER_ROLE, current_year, short_label
+from greendot.attendance import TEACHER_ROLE, current_year, holidays_between, short_label
+from greendot.homework import homework_for_class
+from greendot.notices import notices_for_class
 from greendot.parent_portal import INVOICE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -41,6 +44,8 @@ def parent_home(user, student=None, month=None) -> dict:
 
 	child = next((c for c in children if c["name"] == student), children[0])
 	page["child"] = child
+	page["notices"] = notices_for_class(child["student_group"])
+	page["homework"] = homework_for_class(child["student_group"]) if child["student_group"] else []
 	page["today"] = today_status(child["name"])
 	page["attendance"] = month_attendance(child["name"], month)
 	page["fees"] = child_fees(child["name"])
@@ -81,6 +86,7 @@ def current_children(guardians) -> list[dict]:
 				"initials": "".join(part[0] for part in name.split()[:2]).upper(),
 				"photo": s.image if (s.image or "").startswith("/files/") else None,
 				"admission_number": s.get(ADMISSION_FIELD),
+				"student_group": group.get("group"),
 				"class_label": group.get("label"),
 				"roll": group.get("roll"),
 			}
@@ -108,7 +114,10 @@ def current_classes(students) -> dict:
 		},
 		fields=["student", "parent", "group_roll_number"],
 	)
-	return {r.student: {"label": short_label(r.parent), "roll": r.group_roll_number or None} for r in rows}
+	return {
+		r.student: {"group": r.parent, "label": short_label(r.parent), "roll": r.group_roll_number or None}
+		for r in rows
+	}
 
 
 def parent_name(guardians) -> str | None:
@@ -215,26 +224,6 @@ def school_year_start() -> date | None:
 	year = current_year()
 	start = year and frappe.db.get_value("Academic Year", year, "year_start_date")
 	return getdate(start).replace(day=1) if start else None
-
-
-def holidays_between(start, end) -> dict:
-	"""{date: {description, weekly_off}} from the school's holiday list; none if it isn't set up."""
-	company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
-	holiday_list = company and frappe.get_cached_value("Company", company, "default_holiday_list")
-	if not holiday_list:
-		return {}
-	rows = frappe.get_all(
-		"Holiday",
-		filters={"parent": holiday_list, "holiday_date": ["between", [start, end]]},
-		fields=["holiday_date", "description", "weekly_off"],
-	)
-	return {
-		getdate(r.holiday_date): {
-			"description": re.sub(r"<[^>]+>", "", r.description or "").strip() or "Holiday",
-			"weekly_off": r.weekly_off,
-		}
-		for r in rows
-	}
 
 
 # --- fees --------------------------------------------------------------------------------------

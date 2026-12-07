@@ -39,7 +39,9 @@ def get_classes(date: str | None = None):
 	groups.sort(key=lambda g: (school_order(g.program), natural_key(g.name)))
 	names = [g.name for g in groups]
 	strength = count_by(
-		"Student Group Student", {"parent": ["in", names], "parenttype": "Student Group", "active": 1}, "parent"
+		"Student Group Student",
+		{"parent": ["in", names], "parenttype": "Student Group", "active": 1},
+		"parent",
 	)
 	marked = {}
 	for row in frappe.get_all(
@@ -52,7 +54,9 @@ def get_classes(date: str | None = None):
 
 	teachers = {g[CLASS_TEACHER_FIELD] for g in groups if g[CLASS_TEACHER_FIELD]}
 	teacher_names = dict(
-		frappe.get_all("User", filters={"name": ["in", list(teachers)]}, fields=["name", "full_name"], as_list=True)
+		frappe.get_all(
+			"User", filters={"name": ["in", list(teachers)]}, fields=["name", "full_name"], as_list=True
+		)
 	)
 	classes = [
 		{
@@ -98,9 +102,7 @@ def get_class_attendance(student_group: str, date: str | None = None):
 		"label": short_label(student_group),
 		"date": str(date),
 		"holiday": holiday_on(date),
-		"students": [
-			{**s, "status": saved.get(s["student"])} for s in class_students(student_group)
-		],
+		"students": [{**s, "status": saved.get(s["student"])} for s in class_students(student_group)],
 		"saved_at": format_datetime(last[0].modified, "d MMM, h:mm a") if last else None,
 		"saved_by": frappe.utils.get_fullname(last[0].modified_by) if last else None,
 	}
@@ -117,7 +119,9 @@ def save_class_attendance(student_group: str, date: str, absent=None, leave=None
 	students = class_students(student_group)
 	unknown = (absent | leave) - {s["student"] for s in students}
 	if unknown:
-		frappe.throw(_("These students are not in {0}: {1}").format(student_group, ", ".join(sorted(unknown))))
+		frappe.throw(
+			_("These students are not in {0}: {1}").format(student_group, ", ".join(sorted(unknown)))
+		)
 
 	counts = dict.fromkeys(STATUSES, 0)
 	for s in students:
@@ -194,6 +198,26 @@ def holiday_on(date) -> str | None:
 	return strip_html(description or "").strip() or ("Holiday" if description is not None else None)
 
 
+def holidays_between(start, end) -> dict:
+	"""{date: {description, weekly_off}} from the school's holiday list; none if it isn't set up."""
+	company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
+	holiday_list = company and frappe.get_cached_value("Company", company, "default_holiday_list")
+	if not holiday_list:
+		return {}
+	rows = frappe.get_all(
+		"Holiday",
+		filters={"parent": holiday_list, "holiday_date": ["between", [start, end]]},
+		fields=["holiday_date", "description", "weekly_off"],
+	)
+	return {
+		getdate(r.holiday_date): {
+			"description": re.sub(r"<[^>]+>", "", r.description or "").strip() or "Holiday",
+			"weekly_off": r.weekly_off,
+		}
+		for r in rows
+	}
+
+
 def academic_years_on(date) -> list[str]:
 	return frappe.get_all(
 		"Academic Year",
@@ -255,7 +279,11 @@ def natural_key(text):
 def count_by(doctype, filters, field):
 	return dict(
 		frappe.get_all(
-			doctype, filters=filters, fields=[field, {"COUNT": "*", "as": "count"}], group_by=field, as_list=True
+			doctype,
+			filters=filters,
+			fields=[field, {"COUNT": "*", "as": "count"}],
+			group_by=field,
+			as_list=True,
 		)
 	)
 

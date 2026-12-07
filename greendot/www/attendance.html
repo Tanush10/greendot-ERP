@@ -42,13 +42,14 @@
 	.gd .save button { display: block; width: 100%; max-width: 640px; margin: 0 auto; padding: 14px;
 		border: 0; border-radius: 12px; background: #1d4ed8; color: #fff; font-weight: 600; font-size: 17px; }
 	.gd .save button:disabled { background: #9ca3af; }
-	.gd-children { max-width: 640px; margin: 8px auto 0; text-align: right; font-size: 15px; }
-	.gd-children a { color: #146c43; font-weight: 600; text-decoration: none; }
+	.gd-links { max-width: 640px; margin: 8px auto 0; display: flex; justify-content: flex-end; gap: 18px;
+		font-size: 15px; }
+	.gd-links a { color: #146c43; font-weight: 600; text-decoration: none; }
 </style>
 {% endblock %}
 
 {% block page_content %}
-{% if has_children %}<p class="gd-children"><a href="/parent">My children →</a></p>{% endif %}
+<p class="gd-links"><a href="/homework">Set homework →</a>{% if has_children %}<a href="/parent">My children →</a>{% endif %}</p>
 <div class="gd" id="gd-attendance">
 	<p class="sub">Loading…</p>
 </div>
