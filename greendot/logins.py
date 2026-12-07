@@ -45,6 +45,15 @@ def normalise_mobile(text) -> str:
 	return mobile
 
 
+def guardians_with_mobile(mobile: str, unlinked_only: bool = False) -> list[str]:
+	"""Guardians whose number is this 10-digit mobile, however it was typed ("+91 98450 12345")."""
+	filters = {"mobile_number": ["like", "%" + "%".join(mobile) + "%"]}
+	if unlinked_only:
+		filters["user"] = ["is", "not set"]
+	rows = frappe.get_all("Guardian", filters=filters, fields=["name", "mobile_number"], order_by="creation asc")
+	return [r.name for r in rows if parse_mobile(r.mobile_number) == mobile]
+
+
 def tidy_login_mobile(login_manager=None):
 	"""`before_login` hook: turn a typed mobile number into the stored 10-digit form."""
 	mobile = parse_mobile(frappe.form_dict.get("usr"))
@@ -114,14 +123,14 @@ def reset_phone_login(mobile: str):
 	mobile = normalise_mobile(mobile)
 	user = frappe.db.get_value("User", {"mobile_no": mobile})
 	if not user:
-		guardian = frappe.db.get_value("Guardian", {"mobile_number": mobile})
+		guardian = next(iter(guardians_with_mobile(mobile)), None)
 		if not guardian:
 			frappe.throw(_("No staff login or parent uses the mobile number {0}.").format(mobile))
 		user, password = make_guardian_login(guardian)
 		return {"mobile": mobile, "temporary_password": password, "new_login": True,
 			"name": frappe.db.get_value("Guardian", guardian, "guardian_name")}
 	# A teacher who is also a parent: the same login opens their children in the parent portal.
-	for guardian in frappe.get_all("Guardian", filters={"mobile_number": mobile, "user": ["is", "not set"]}, pluck="name"):
+	for guardian in guardians_with_mobile(mobile, unlinked_only=True):
 		make_guardian_login(guardian)
 	password = make_temporary_password()
 	update_password(user, password)

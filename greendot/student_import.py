@@ -32,7 +32,7 @@ from frappe.utils.background_jobs import is_job_enqueued
 
 from greendot.attendance import current_year, natural_key, school_order, short_label
 from greendot.csv_upload import read_csv_files
-from greendot.logins import LOGIN_DOMAIN, parse_mobile
+from greendot.logins import LOGIN_DOMAIN, guardians_with_mobile, parse_mobile
 from greendot.school_structure import find_class
 
 ADMISSION_FIELD = "admission_number"  # custom field on Student, made in install.py
@@ -324,7 +324,7 @@ def get_guardian(r, cache):
 	"""The Guardian for this mobile number: made once, shared by brothers and sisters."""
 	mobile = r["mobile"]
 	if mobile not in cache:
-		cache[mobile] = frappe.db.get_value("Guardian", {"mobile_number": mobile}) or frappe.get_doc(
+		cache[mobile] = next(iter(guardians_with_mobile(mobile)), None) or frappe.get_doc(
 			{"doctype": "Guardian", "guardian_name": r["guardian_name"], "mobile_number": mobile}
 		).insert(ignore_permissions=True).name
 	return cache[mobile]
