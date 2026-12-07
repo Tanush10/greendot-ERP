@@ -17,6 +17,8 @@ import frappe
 from frappe import _
 from frappe.utils import date_diff, format_datetime, getdate, strip_html, today
 
+from greendot.school_structure import PROGRAM_ORDER
+
 CLASS_TEACHER_FIELD = "class_teacher"
 TEACHER_ROLE = "Teacher"
 OFFICE_ROLES = {"System Manager", "Academics User", "Education Manager"}
@@ -33,7 +35,8 @@ def get_classes(date: str | None = None):
 	if not office:
 		filters[CLASS_TEACHER_FIELD] = frappe.session.user
 
-	groups = frappe.get_all("Student Group", filters=filters, fields=["name", CLASS_TEACHER_FIELD])
+	groups = frappe.get_all("Student Group", filters=filters, fields=["name", "program", CLASS_TEACHER_FIELD])
+	groups.sort(key=lambda g: (school_order(g.program), natural_key(g.name)))
 	names = [g.name for g in groups]
 	strength = count_by(
 		"Student Group Student", {"parent": ["in", names], "parenttype": "Student Group", "active": 1}, "parent"
@@ -61,7 +64,6 @@ def get_classes(date: str | None = None):
 		}
 		for g in groups
 	]
-	classes.sort(key=lambda c: natural_key(c["student_group"]))
 	return {
 		"date": str(date),
 		"today": today(),
@@ -233,6 +235,11 @@ def student_group_query(user=None, doctype=None):
 def short_label(student_group) -> str:
 	"""'Grade 5-A (2026-27)' -> 'Grade 5-A'."""
 	return re.sub(r"\s*\([^)]*\)$", "", student_group)
+
+
+def school_order(program) -> int:
+	"""Montessori first, then Grade 1 to 10; anything else last."""
+	return PROGRAM_ORDER.index(program) if program in PROGRAM_ORDER else len(PROGRAM_ORDER)
 
 
 def natural_key(text):

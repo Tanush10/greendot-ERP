@@ -2,8 +2,9 @@
 # For license information, please see license.txt
 """Green Dot's classes and sections, created the same way on every site.
 
-Grades are Programs ("Grade 5"), sections are Student Batch Names ("A"), and each section gets one
-Student Group per academic year ("Grade 5-A (2026-27)"), so last year's classes stay as history.
+Classes are Programs ("Grade 5", "M-1"), sections are Student Batch Names ("A", "Caterpillar"), and
+each section gets one Student Group per academic year, so last year's classes stay as history:
+"Grade 5-A (2026-27)" for the grades and "M-1 Caterpillar (2026-27)" for the Montessori classes.
 
 Run once per academic year, after creating the Academic Year:
 	bench --site <site> execute greendot.school_structure.create_school_structure \
@@ -16,6 +17,15 @@ It only adds what is missing, so running it again is safe.
 """
 
 import frappe
+
+# Montessori (pre-primary) classes, youngest first, each with one named section, as Entab lists them
+# (2026-12-07). They are part of the international school.
+MONTESSORI = {
+	"M-0": "Butterfly",
+	"M-1": "Caterpillar",
+	"M-2": "Sapling",
+	"M-3": "Seedling",
+}
 
 # Sections in each grade, as confirmed by the school (2026-12-03).
 SECTIONS = {
@@ -40,6 +50,23 @@ def group_name(grade: int, section: str, academic_year: str) -> str:
 	return f"Grade {grade}-{section} ({academic_year})"
 
 
+def montessori_group_name(program: str, section: str, academic_year: str) -> str:
+	return f"{program} {section} ({academic_year})"
+
+
+def school_classes(academic_year: str):
+	"""Every class in school order, youngest first: (program, abbreviation, section, group name)."""
+	for program, section in MONTESSORI.items():
+		yield program, program.replace("-", ""), section, montessori_group_name(program, section, academic_year)
+	for grade, sections in SECTIONS.items():
+		for section in sections:
+			yield program_name(grade), f"G{grade}", section, group_name(grade, section, academic_year)
+
+
+# Program names in school order, for sorting class lists (M-0 first, Grade 10 last).
+PROGRAM_ORDER = list(dict.fromkeys(program for program, *_rest in school_classes("")))
+
+
 @frappe.whitelist(methods=["POST"])
 def setup_school_structure(academic_year: str):
 	frappe.only_for("System Manager")
@@ -51,24 +78,20 @@ def create_school_structure(academic_year: str) -> str:
 		frappe.throw(f"Create the Academic Year {academic_year} first.")
 
 	created = {"Program": 0, "Student Batch Name": 0, "Student Group": 0}
-	for section in sorted(set("".join(SECTIONS.values()))):
+	for program, abbreviation, section, group in school_classes(academic_year):
 		created["Student Batch Name"] += insert_if_missing("Student Batch Name", section, batch_name=section)
-
-	for grade, sections in SECTIONS.items():
-		program = program_name(grade)
 		created["Program"] += insert_if_missing(
-			"Program", program, program_name=program, program_abbreviation=f"G{grade}"
+			"Program", program, program_name=program, program_abbreviation=abbreviation
 		)
-		for section in sections:
-			created["Student Group"] += insert_if_missing(
-				"Student Group",
-				group_name(grade, section, academic_year),
-				student_group_name=group_name(grade, section, academic_year),
-				group_based_on="Batch",
-				academic_year=academic_year,
-				program=program,
-				batch=section,
-			)
+		created["Student Group"] += insert_if_missing(
+			"Student Group",
+			group,
+			student_group_name=group,
+			group_based_on="Batch",
+			academic_year=academic_year,
+			program=program,
+			batch=section,
+		)
 
 	summary = ", ".join(f"{n} {doctype}" for doctype, n in created.items())
 	return f"School structure for {academic_year}: created {summary}."

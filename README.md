@@ -34,9 +34,11 @@ To get a shell in the bench: `docker compose exec frappe bash`, then `cd frappe-
 
 ### School structure
 
-Green Dot's grades and sections live in `greendot/school_structure.py` (Grade 1 A–E down to Grade 10 A,
-28 sections). Grades are Programs, sections are Student Batch Names, and each section gets one Student
-Group per academic year, named like `Grade 5-A (2026-27)`. After creating a new Academic Year, run:
+Green Dot's classes and sections live in `greendot/school_structure.py`: four Montessori classes
+(M-0 Butterfly, M-1 Caterpillar, M-2 Sapling, M-3 Seedling) and Grade 1 A–E down to Grade 10 A, 32 sections
+in all. Classes are Programs, sections are Student Batch Names, and each section gets one Student Group per
+academic year, named like `M-1 Caterpillar (2026-27)` or `Grade 5-A (2026-27)`. After creating a new
+Academic Year, run:
 
 ```bash
 bench --site greendot.localhost execute greendot.school_structure.create_school_structure --kwargs '{"academic_year": "2027-28"}'
