@@ -71,6 +71,9 @@ required_apps = ["erpnext", "education"]
 # home_page = "login"
 
 # website user home page (by Role)
+# Teachers land on their class register after logging in.
+role_home_page = {"Teacher": "attendance"}
+
 # role_home_page = {
 # 	"Role": "home_page"
 # }
@@ -97,8 +100,9 @@ required_apps = ["erpnext", "education"]
 # ------------
 
 # before_install = "greendot.install.before_install"
-# Staff and parents log in with their mobile number (see logins.py).
-after_install = "greendot.logins.configure_phone_login"
+# Phone logins, the Teacher role and the Class Teacher field (see install.py). Safe to repeat.
+after_install = "greendot.install.after_install"
+after_migrate = ["greendot.install.after_migrate"]
 
 # Uninstallation
 # ------------
@@ -285,3 +289,9 @@ after_install = "greendot.logins.configure_phone_login"
 # -----
 # Tidy a typed mobile number ("+91 99005 78320") into the stored 10 digits before Frappe looks it up.
 before_login = ["greendot.logins.tidy_login_mobile"]
+
+# Permissions
+# -----------
+# Teachers may read only the classes they are class teacher of (see attendance.py).
+has_permission = {"Student Group": "greendot.attendance.student_group_permission"}
+permission_query_conditions = {"Student Group": "greendot.attendance.student_group_query"}

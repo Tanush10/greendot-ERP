@@ -19,6 +19,8 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, flt, getdate, today
 
+from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
+from greendot.install import setup_site
 from greendot.logins import make_guardian_login, make_phone_user
 from greendot.school_structure import create_school_structure, group_name, program_name
 
@@ -109,6 +111,7 @@ def setup_demo(notify_user=None):
 		return
 
 	random.seed(42)
+	setup_site()
 	ensure_company()
 	make_holiday_list()
 	configure_education_settings()
@@ -433,10 +436,13 @@ def collect_payments(invoices):
 
 
 def mark_attendance(students, school_days=10):
-	"""Mark the last `school_days` working days, about 92% present."""
+	"""Mark the `school_days` working days before today, about 92% present.
+
+	Today is left unmarked so the class teacher can tick it live in the demo.
+	"""
 	holiday_list = frappe.db.get_value("Company", COMPANY, "default_holiday_list")
 	holidays = set(frappe.get_all("Holiday", filters={"parent": holiday_list}, pluck="holiday_date"))
-	day, marked = getdate(today()), 0
+	day, marked = getdate(add_days(today(), -1)), 0
 	while marked < school_days:
 		if day not in holidays:
 			for student in students:
@@ -460,9 +466,13 @@ def mark_attendance(students, school_days=10):
 
 
 def make_demo_logins(applicant):
-	"""A class teacher and one parent, both logging in with their phone number (see logins.py)."""
+	"""A class teacher and one parent, both logging in with their phone number (see logins.py).
+
+	The teacher is Grade 5-A's class teacher, so they can mark its attendance at /attendance.
+	"""
 	name, mobile = TEACHER
-	teacher, teacher_password = make_phone_user(name, mobile, ["Instructor"])
+	teacher, teacher_password = make_phone_user(name, mobile, [TEACHER_ROLE])
+	frappe.db.set_value("Student Group", GROUP, CLASS_TEACHER_FIELD, teacher.name)
 	father = applicant.guardians[0].guardian
 	parent, parent_password = make_guardian_login(father)
 	return [

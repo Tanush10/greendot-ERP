@@ -1,0 +1,247 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Attendance{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv: #b45309; --lv-bg: #fef3c7;
+		--line: #e5e7eb; --muted: #6b7280; max-width: 640px; margin: 0 auto; padding: 12px 0 96px;
+		font-size: 16px; color: #111827; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 22px; margin: 0 0 4px; }
+	.gd .sub { color: var(--muted); font-size: 14px; margin-bottom: 12px; }
+	.gd .bar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+	.gd input[type=date] { font-size: 16px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+	.gd button { font: inherit; cursor: pointer; }
+	.gd .link { background: none; border: 0; color: #1d4ed8; padding: 4px 0; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin-bottom: 12px; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd .card { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%;
+		text-align: left; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff;
+		margin-bottom: 8px; }
+	.gd .card .name { font-weight: 600; }
+	.gd .card .who { color: var(--muted); font-size: 13px; }
+	.gd .badge { font-size: 13px; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+	.gd .badge.done { background: var(--ok-bg); color: var(--ok); }
+	.gd .badge.todo { background: var(--no-bg); color: var(--no); }
+	.gd .counts { display: flex; gap: 12px; font-size: 14px; margin-bottom: 8px; }
+	.gd .counts b.p { color: var(--ok); } .gd .counts b.a { color: var(--no); } .gd .counts b.l { color: var(--lv); }
+	.gd .row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+	.gd .roll { width: 28px; color: var(--muted); text-align: right; font-size: 14px; }
+	.gd .student { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.gd .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+	.gd .seg button { border: 0; background: #fff; width: 44px; height: 40px; font-weight: 600; color: var(--muted); }
+	.gd .seg button + button { border-left: 1px solid var(--line); }
+	.gd .seg button.on.Present { background: var(--ok); color: #fff; }
+	.gd .seg button.on.Absent { background: var(--no); color: #fff; }
+	.gd .seg button.on.Leave { background: var(--lv); color: #fff; }
+	.gd .save { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px; background: #fff;
+		border-top: 1px solid var(--line); }
+	.gd .save button { display: block; width: 100%; max-width: 640px; margin: 0 auto; padding: 14px;
+		border: 0; border-radius: 12px; background: #1d4ed8; color: #fff; font-weight: 600; font-size: 17px; }
+	.gd .save button:disabled { background: #9ca3af; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-attendance">
+	<p class="sub">Loading…</p>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const root = document.getElementById("gd-attendance");
+	const LABEL = { Present: "P", Absent: "A", Leave: "L" };
+	let classes = null; // last get_classes result
+	let register = null; // the open class: get_class_attendance result
+	let statuses = {}; // student -> status, as shown on screen
+
+	// --- talking to the server ---------------------------------------------------------------
+	async function call(method, args, post) {
+		const url = "/api/method/greendot.attendance." + method;
+		const headers = { Accept: "application/json" };
+		const options = post
+			? { method: "POST", headers: { ...headers, "Content-Type": "application/json",
+				"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" }, body: JSON.stringify(args) }
+			: { headers };
+		const res = await fetch(post ? url : url + "?" + new URLSearchParams(args), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/attendance"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	// --- tiny DOM helper: el("div", {class: "x"}, child, "text") ------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+
+	// Flatten nested lists and drop the empty parts (null/false) that conditional pieces leave behind.
+	function clean(nodes) {
+		return nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	}
+
+	function show(...nodes) {
+		root.replaceChildren(...clean(nodes));
+	}
+
+	function note(text, kind) {
+		return el("div", { class: "note " + (kind || "") }, text);
+	}
+
+	function niceDate(iso) {
+		return new Date(iso + "T00:00:00").toLocaleDateString("en-IN",
+			{ weekday: "long", day: "numeric", month: "long" });
+	}
+
+	function shiftDate(iso, days) {
+		const d = new Date(iso + "T00:00:00");
+		d.setDate(d.getDate() + days);
+		return d.toLocaleDateString("en-CA"); // YYYY-MM-DD
+	}
+
+	function datePicker(value, onchange) {
+		const today = classes ? classes.today : value;
+		return el("input", {
+			type: "date", value, max: today,
+			min: classes && classes.days_back ? shiftDate(today, -classes.days_back) : false,
+			onchange: (e) => e.target.value && onchange(e.target.value),
+		});
+	}
+
+	// --- the list of classes -----------------------------------------------------------------
+	async function openClasses(date) {
+		try {
+			classes = await call("get_classes", date ? { date } : {});
+		} catch (e) {
+			return show(note(e.message, "err"));
+		}
+		if (!classes.office && classes.classes.length === 1) {
+			return openRegister(classes.classes[0].student_group, classes.date);
+		}
+		const notMarked = classes.classes.filter((c) => !Object.keys(c.counts).length).length;
+		show(
+			el("h1", {}, "Attendance"),
+			el("div", { class: "bar" }, datePicker(classes.date, openClasses), niceDate(classes.date)),
+			classes.holiday ? note("Holiday: " + classes.holiday, "warn") : null,
+			!classes.classes.length
+				? note(classes.office
+					? "No classes found for this academic year."
+					: "You are not the class teacher of any class yet. Ask the office to set you as " +
+					  "Class Teacher on your class.")
+				: null,
+			classes.office && classes.classes.length && !classes.holiday
+				? note(notMarked ? notMarked + " of " + classes.classes.length + " classes not marked yet."
+					: "Every class is marked.", notMarked ? "warn" : "good")
+				: null,
+			classes.classes.map((c) => {
+				const total = Object.values(c.counts).reduce((a, b) => a + b, 0);
+				const badge = total
+					? el("span", { class: "badge done" }, (c.counts.Present || 0) + "/" + total + " present")
+					: el("span", { class: "badge todo" }, classes.holiday ? "Holiday" : "Not marked");
+				return el("button", { class: "card", onclick: () => openRegister(c.student_group, classes.date) },
+					el("span", {}, el("div", { class: "name" }, c.label),
+						el("div", { class: "who" }, c.class_teacher || "No class teacher set")),
+					badge);
+			}),
+		);
+	}
+
+	// --- one class's register ----------------------------------------------------------------
+	async function openRegister(group, date) {
+		show(el("p", { class: "sub" }, "Loading…"));
+		try {
+			register = await call("get_class_attendance", { student_group: group, date });
+		} catch (e) {
+			return show(note(e.message, "err"), backLink());
+		}
+		statuses = {};
+		for (const s of register.students) statuses[s.student] = s.status || "Present";
+		drawRegister();
+	}
+
+	function backLink() {
+		const many = classes && (classes.office || classes.classes.length > 1);
+		return many ? el("button", { class: "link", onclick: () => openClasses(register && register.date) },
+			"‹ All classes") : null;
+	}
+
+	function drawRegister(message) {
+		const r = register;
+		const saved = r.students.some((s) => s.status);
+		const counts = { Present: 0, Absent: 0, Leave: 0 };
+		Object.values(statuses).forEach((s) => counts[s]++);
+		show(
+			backLink(),
+			el("h1", {}, r.label),
+			el("div", { class: "bar" },
+				datePicker(r.date, (d) => openRegister(r.student_group, d)), niceDate(r.date)),
+			r.holiday ? note("Holiday: " + r.holiday + ". There is no attendance to mark.", "warn")
+				: message || (saved
+					? note("Saved" + (r.saved_by ? " by " + r.saved_by : "") + (r.saved_at ? ", " + r.saved_at : "") +
+						". You can change it and save again.", "good")
+					: note("Everyone starts as present. Tap A for absent or L for leave, then save.")),
+			r.holiday ? null : [
+				el("div", { class: "counts" },
+					el("span", {}, el("b", { class: "p" }, counts.Present), " present"),
+					el("span", {}, el("b", { class: "a" }, counts.Absent), " absent"),
+					el("span", {}, el("b", { class: "l" }, counts.Leave), " leave")),
+				r.students.map((s) => el("div", { class: "row" },
+					el("span", { class: "roll" }, s.roll || ""),
+					el("span", { class: "student" }, s.student_name),
+					el("span", { class: "seg" }, Object.keys(LABEL).map((status) => el("button", {
+						class: status + (statuses[s.student] === status ? " on" : ""),
+						"aria-label": s.student_name + " " + status,
+						onclick: () => { statuses[s.student] = status; drawRegister(); },
+					}, LABEL[status]))))),
+				el("div", { class: "save" }, el("button", { id: "gd-save", onclick: save },
+					saved ? "Save changes" : "Save attendance")),
+			],
+		);
+	}
+
+	async function save() {
+		const button = document.getElementById("gd-save");
+		button.disabled = true;
+		button.textContent = "Saving…";
+		const pick = (status) => Object.keys(statuses).filter((s) => statuses[s] === status);
+		try {
+			const counts = await call("save_class_attendance", {
+				student_group: register.student_group, date: register.date,
+				absent: pick("Absent"), leave: pick("Leave"),
+			}, true);
+			register = await call("get_class_attendance",
+				{ student_group: register.student_group, date: register.date });
+			drawRegister(note("Saved: " + counts.Present + " present, " + counts.Absent + " absent, " +
+				counts.Leave + " on leave.", "good"));
+			window.scrollTo(0, 0);
+		} catch (e) {
+			drawRegister(note(e.message, "err"));
+			window.scrollTo(0, 0);
+		}
+	}
+
+	openClasses();
+})();
+</script>
+{% endblock %}

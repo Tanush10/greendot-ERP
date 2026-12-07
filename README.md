@@ -63,6 +63,19 @@ bench drop-site greendot.localhost --db-root-username root --db-root-password 12
 
 All names, emails (`@example.com`) and phone numbers are fake. Never run the demo on a production site.
 
+### Attendance
+
+Class teachers mark attendance on their phone at **`/attendance`**. After logging in with their
+mobile number they land straight on their class: everyone starts as present, they tap **A** (absent)
+or **L** (leave) for the others, and save. They can fix the last 7 days; older days go through the office.
+
+To make someone a class teacher, give their login the **Teacher** role and pick them in the
+**Class Teacher** field of their class (Student Group, for example `Grade 5-A (2026-27)`).
+A teacher sees only their own class.
+
+Office staff (Academics User, Education Manager or System Manager) open the same page to see every
+class, which ones are not marked yet, and to mark or correct any class on any day.
+
 ### Logins
 
 Staff and parents log in with their **mobile number** and a password, not an email address
