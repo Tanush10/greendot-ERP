@@ -97,7 +97,8 @@ required_apps = ["erpnext", "education"]
 # ------------
 
 # before_install = "greendot.install.before_install"
-# after_install = "greendot.install.after_install"
+# Staff and parents log in with their mobile number (see logins.py).
+after_install = "greendot.logins.configure_phone_login"
 
 # Uninstallation
 # ------------
@@ -279,3 +280,8 @@ required_apps = ["erpnext", "education"]
 # ------------
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
+
+# Login
+# -----
+# Tidy a typed mobile number ("+91 99005 78320") into the stored 10 digits before Frappe looks it up.
+before_login = ["greendot.logins.tidy_login_mobile"]

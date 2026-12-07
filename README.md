@@ -48,7 +48,8 @@ It only adds what is missing. On Frappe Cloud, as a System Manager, in the brows
 ### Demo data (Phase 1 prototype)
 
 On a fresh site, load one dummy class, Grade 5-A (2026-27), inside the full school structure. The loader runs the setup wizard for the school, admits
-applicants, generates Term 1 fee invoices, records payments, and marks two weeks of attendance:
+applicants, generates Term 1 fee invoices, records payments, marks two weeks of attendance, and makes a class teacher
+login and a parent login. It prints both logins' mobile numbers and temporary passwords at the end:
 
 ```bash
 bench --site greendot.localhost execute greendot.demo.setup_demo
@@ -61,6 +62,21 @@ bench drop-site greendot.localhost --db-root-username root --db-root-password 12
 ```
 
 All names, emails (`@example.com`) and phone numbers are fake. Never run the demo on a production site.
+
+### Logins
+
+Staff and parents log in with their **mobile number** and a password, not an email address
+(`greendot/logins.py`). The number can be typed any way (`9900578320`, `+91 99005 78320`,
+`099005-78320`); it is tidied to 10 digits before Frappe looks it up.
+
+Frappe needs an email for every user, so each phone login gets a stand-in address,
+`<number>@greendot.invalid`, which nobody types and which can never receive mail. That also means
+"Forgot password" can't work for these users. The office gives a new temporary password with
+`reset_phone_login` instead. In the browser console, as a System Manager:
+
+```js
+frappe.call("greendot.logins.reset_phone_login", {mobile: "9900578320"})
+```
 
 ### Frappe Cloud
 

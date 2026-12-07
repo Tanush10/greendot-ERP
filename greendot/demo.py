@@ -19,6 +19,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, flt, getdate, today
 
+from greendot.logins import make_guardian_login, make_phone_user
 from greendot.school_structure import create_school_structure, group_name, program_name
 
 COMPANY = "Green Dot International School"
@@ -33,6 +34,8 @@ GROUP = group_name(5, BATCH, ACADEMIC_YEAR)
 COURSES = ["English", "Hindi", "Mathematics", "Science", "Social Studies", "Computer Science"]
 # Per-term fee components for Grade 5 (dummy amounts in INR).
 FEES = [("Tuition Fee", 36000), ("Annual Charges", 8000), ("Computer Lab Fee", 3000)]
+# Demo logins use the same fake number range as the guardians (+91 90000 NNNNN).
+TEACHER = ("Meena Krishnan", "9000099001")
 CLASS_SIZE = 20
 ENROLLED = 18  # the other applicants stay in the admission pipeline
 
@@ -118,13 +121,16 @@ def setup_demo(notify_user=None):
 	invoices = make_term_fee_schedule(fee_structure)
 	paid = collect_payments(invoices)
 	days = mark_attendance(students)
+	logins = make_demo_logins(applicants[0])
 	frappe.db.commit()
 
 	summary = (
 		f"Loaded demo for {GROUP} ({COMPANY}):\n"
 		f"  {len(applicants)} applicants, {len(students)} admitted and enrolled\n"
 		f"  {len(invoices)} Term 1 fee invoices, {paid} with payments recorded\n"
-		f"  attendance for {days} school days"
+		f"  attendance for {days} school days\n"
+		"Phone logins (mobile number + temporary password):\n"
+		+ "\n".join(f"  {who}: {mobile} / {password}" for who, mobile, password in logins)
 	)
 	print(summary)
 	if notify_user:
@@ -448,6 +454,21 @@ def mark_attendance(students, school_days=10):
 			marked += 1
 		day = add_days(day, -1)
 	return marked
+
+
+# --- logins -----------------------------------------------------------------------------------
+
+
+def make_demo_logins(applicant):
+	"""A class teacher and one parent, both logging in with their phone number (see logins.py)."""
+	name, mobile = TEACHER
+	teacher, teacher_password = make_phone_user(name, mobile, ["Instructor"])
+	father = applicant.guardians[0].guardian
+	parent, parent_password = make_guardian_login(father)
+	return [
+		(f"Class teacher {teacher.full_name}", teacher.mobile_no, teacher_password),
+		(f"Parent {parent.full_name}", parent.mobile_no, parent_password),
+	]
 
 
 # --- helpers ----------------------------------------------------------------------------------
