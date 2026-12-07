@@ -83,13 +83,18 @@
 	let files = []; // [{name, text}] as last chosen
 
 	// --- talking to the server ---------------------------------------------------------------
-	async function call(method, args) {
-		const res = await fetch("/api/method/" + method, {
-			method: "POST",
-			headers: { Accept: "application/json", "Content-Type": "application/json",
-				"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
-			body: JSON.stringify(args),
-		});
+	// Reads are GETs. Changes are POSTs carrying the CSRF token, which Frappe writes at the very end of
+	// the page, so nothing may POST before the page has finished loading.
+	async function call(method, args, read) {
+		const url = "/api/method/" + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args), { headers: { Accept: "application/json" } })
+			: fetch(url, {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+				body: JSON.stringify(args),
+			}));
 		if (res.status === 401) { location.href = "/login?redirect-to=/staff-logins"; return; }
 		const data = await res.json().catch(() => ({}));
 		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
@@ -228,7 +233,7 @@
 	async function loadClassTeachers() {
 		let d;
 		try {
-			d = await call("greendot.staff_logins.get_class_teachers", {});
+			d = await call("greendot.staff_logins.get_class_teachers", {}, true);
 		} catch (e) {
 			return show($("gd-classes"), note(e.message, "err"));
 		}
@@ -272,7 +277,8 @@
 			return [c.label, select, status];
 		})));
 	}
-	loadClassTeachers();
+	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", loadClassTeachers);
+	else loadClassTeachers();
 
 	// --- 3. reset a password -------------------------------------------------------------------
 	$("gd-reset").addEventListener("click", async () => {
