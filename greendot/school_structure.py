@@ -18,21 +18,23 @@ It only adds what is missing, so running it again is safe.
 
 import frappe
 
-# Montessori (pre-primary) classes, youngest first, each with one named section, as Entab lists them
-# (2026-12-07). They are part of the international school.
+# Montessori (pre-primary) classes, each with one named section, as Entab's class-wise statistics list
+# them for 2026-27 (exported 2026-12-07). They are part of the international school.
 MONTESSORI = {
 	"M-0": "Butterfly",
 	"M-1": "Caterpillar",
 	"M-2": "Sapling",
 	"M-3": "Seedling",
+	"M-4": "Flower",
 }
 
-# Sections in each grade, as confirmed by the school (2026-12-03).
+# Sections in each grade: given by the school (2026-12-03), then checked against the same Entab export,
+# which added Grade 4 D.
 SECTIONS = {
 	1: "ABCDE",
 	2: "ABCD",
 	3: "ABCD",
-	4: "ABC",
+	4: "ABCD",
 	5: "ABC",
 	6: "AB",
 	7: "AB",
@@ -63,7 +65,7 @@ def school_classes(academic_year: str):
 			yield program_name(grade), f"G{grade}", section, group_name(grade, section, academic_year)
 
 
-# Program names in school order, for sorting class lists (M-0 first, Grade 10 last).
+# Program names in school order, for sorting class lists (Montessori first, Grade 10 last).
 PROGRAM_ORDER = list(dict.fromkeys(program for program, *_rest in school_classes("")))
 
 

@@ -34,9 +34,9 @@ To get a shell in the bench: `docker compose exec frappe bash`, then `cd frappe-
 
 ### School structure
 
-Green Dot's classes and sections live in `greendot/school_structure.py`: four Montessori classes
-(M-0 Butterfly, M-1 Caterpillar, M-2 Sapling, M-3 Seedling) and Grade 1 A–E down to Grade 10 A, 32 sections
-in all. Classes are Programs, sections are Student Batch Names, and each section gets one Student Group per
+Green Dot's classes and sections live in `greendot/school_structure.py`, matching Entab's class list for
+2026-27: five Montessori classes (M-0 Butterfly, M-1 Caterpillar, M-2 Sapling, M-3 Seedling, M-4 Flower)
+and Grade 1 A–E down to Grade 10 A, 34 sections in all. Classes are Programs, sections are Student Batch Names, and each section gets one Student Group per
 academic year, named like `M-1 Caterpillar (2026-27)` or `Grade 5-A (2026-27)`. After creating a new
 Academic Year, run:
 
