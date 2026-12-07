@@ -23,6 +23,9 @@
 		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
 	.gd button:disabled { background: #9ca3af; cursor: default; }
 	.gd input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+	.gd select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px;
+		background: #fff; max-width: 100%; }
+	.gd .saved { color: var(--ok); }
 	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
 	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 	.gd th { color: var(--muted); font-weight: 600; }
@@ -47,17 +50,22 @@
 		<ol>
 			<li>In Entab, open the staff list and click <b>CSV Export</b>. Teaching and Non Teaching come out as
 				separate files; you can upload both together.</li>
-			<li>Optional, in Excel before uploading, add a column <b>Role</b> (Teacher, Coordinator, Office,
-				Accountant or Principal) and a column <b>Class Teacher Of</b> (for example <i>Grade 5-A</i>
-				or <i>M-1 Caterpillar</i>). Non-teaching staff only get a login when their Role is filled in.
-				Save it as CSV.</li>
-			<li>Choose the file(s). Nothing changes until you press <b>Create logins</b>.</li>
+			<li>Choose the file(s) as they are; no editing needed. Every active teacher with a mobile number
+				gets a login. Non-teaching staff and anyone without a mobile number are left out.</li>
+			<li>Check the list, then press <b>Create logins</b>. Nothing changes before that.</li>
 		</ol>
 		<input type="file" id="gd-files" accept=".csv,text/csv" multiple>
 	</div>
 	<div id="gd-result"></div>
 
-	<h2 class="no-print">2. Reset a forgotten password</h2>
+	<h2 class="no-print">2. Class teachers</h2>
+	<div class="box no-print">
+		<p class="muted">Pick each class's teacher; it saves as soon as you pick. The class teacher marks that
+			class's attendance on their phone.</p>
+		<div id="gd-classes"></div>
+	</div>
+
+	<h2 class="no-print">3. Reset a forgotten password</h2>
 	<div class="box no-print">
 		<p class="muted">Gives the person a new temporary password. Their old one stops working.</p>
 		<input type="text" id="gd-mobile" placeholder="Mobile number" inputmode="tel">
@@ -142,17 +150,38 @@
 				? [note(p.errors.length + " row(s) need fixing in the file before anything can be created:", "err"),
 					table(["Where", "Name", "Problem"], p.errors.map((r) => [where(r), r.name, r.reason]))]
 				: note(p.ready.length + " staff ready: " + p.new + " new login(s), " +
-					(p.ready.length - p.new) + " already have one. " + classes + " class teacher(s) for " +
-					p.academic_year + ".", "good"),
+					(p.ready.length - p.new) + " already have one." +
+					(classes ? " " + classes + " class teacher(s) from the file." : ""), "good"),
+			classCover(p),
 			p.ready.length ? table(["Name", "Mobile", "Gets", "Class teacher of", ""], p.ready.map((r) => [
 				r.name, r.mobile, roleNames(r.roles), label(r.class),
 				r.existing ? "Has a login already" : "New"])) : null,
-			p.skipped.length ? el("details", {}, el("summary", {}, p.skipped.length + " row(s) left out"),
+			p.skipped.length ? el("details", {}, el("summary", {}, p.skipped.length + " row(s) left out: " + leftOut(p.skipped)),
 				table(["Where", "Name", "Why"], p.skipped.map((r) => [where(r), r.name, r.reason]))) : null,
 			p.ready.length && !p.errors.length
 				? el("button", { class: "main", id: "gd-create", onclick: create }, "Create logins")
 				: null,
 		);
+	}
+
+	// "69 inactive in Entab, 12 non-teaching staff, 1 no mobile number"
+	function leftOut(rows) {
+		const counts = {};
+		for (const r of rows) {
+			const why = r.reason.replace(/\s*\(.*\)$/, "").replace(/^'.*' is not/, "not");
+			counts[why] = (counts[why] || 0) + 1;
+		}
+		return Object.entries(counts).map(([why, n]) => n + " " + why.charAt(0).toLowerCase() + why.slice(1)).join(", ");
+	}
+
+	// Not a blocker: logins can be made before every class has a class teacher.
+	function classCover(p) {
+		const missing = p.classes_without_teacher || [];
+		if (!p.class_count) return null;
+		if (!missing.length) return note("All " + p.class_count + " classes have a class teacher.", "good");
+		return note((p.class_count - missing.length) + " of " + p.class_count + " classes have a class teacher" +
+			(missing.length <= 8 ? " (still without one: " + missing.join(", ") + ")" : "") +
+			". Pick the rest in step 2 below once the logins are made.", "warn");
 	}
 
 	async function create() {
@@ -168,6 +197,7 @@
 			return $("gd-result").prepend(note(e.message, "err"));
 		}
 		$("gd-files").value = "";
+		loadClassTeachers();
 		const created = result.logins.filter((l) => l.password);
 		show($("gd-result"),
 			el("h2", {}, "Logins"),
@@ -194,7 +224,57 @@
 		a.remove();
 	}
 
-	// --- 2. reset a password -------------------------------------------------------------------
+	// --- 2. class teachers ---------------------------------------------------------------------
+	async function loadClassTeachers() {
+		let d;
+		try {
+			d = await call("greendot.staff_logins.get_class_teachers", {});
+		} catch (e) {
+			return show($("gd-classes"), note(e.message, "err"));
+		}
+		if (!d.classes.length) return show($("gd-classes"), note("No classes are set up for this year yet."));
+		if (!d.teachers.length) {
+			return show($("gd-classes"), note("Make the teacher logins first (step 1), then pick class teachers here."));
+		}
+		const assigned = Object.fromEntries(d.classes.map((c) => [c.student_group, c.class_teacher]));
+		const labels = Object.fromEntries(d.classes.map((c) => [c.student_group, c.label]));
+		const count = el("p", {});
+		const recount = () => {
+			const done = Object.values(assigned).filter(Boolean).length;
+			count.textContent = done + " of " + d.classes.length + " classes have a class teacher.";
+		};
+		recount();
+
+		show($("gd-classes"), count, table(["Class", "Class teacher", ""], d.classes.map((c) => {
+			const status = el("span", { class: "muted" });
+			const select = el("select", { "aria-label": "Class teacher of " + c.label },
+				el("option", { value: "" }, "Not set"),
+				d.teachers.map((t) => el("option", { value: t.user, selected: t.user === c.class_teacher },
+					t.full_name + (t.mobile_no ? " · " + t.mobile_no : ""))));
+			select.addEventListener("change", async () => {
+				status.className = "muted";
+				status.textContent = "Saving…";
+				try {
+					await call("greendot.staff_logins.set_class_teacher",
+						{ student_group: c.student_group, user: select.value });
+				} catch (e) {
+					select.value = assigned[c.student_group] || "";
+					status.className = "";
+					return status.replaceChildren(note(e.message, "err"));
+				}
+				assigned[c.student_group] = select.value || null;
+				recount();
+				const also = Object.keys(assigned).filter((g) => g !== c.student_group && select.value &&
+					assigned[g] === select.value).map((g) => labels[g]);
+				status.className = "saved";
+				status.textContent = "Saved" + (also.length ? " (also class teacher of " + also.join(", ") + ")" : "");
+			});
+			return [c.label, select, status];
+		})));
+	}
+	loadClassTeachers();
+
+	// --- 3. reset a password -------------------------------------------------------------------
 	$("gd-reset").addEventListener("click", async () => {
 		const mobile = $("gd-mobile").value.trim();
 		if (!mobile) return;

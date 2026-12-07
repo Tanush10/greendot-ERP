@@ -94,13 +94,16 @@ Frappe needs an email for every user, so each phone login gets a stand-in addres
 
 **Staff logins page, `/staff-logins`** (System Managers only):
 
-1. Upload Entab's staff export as it comes out (CSV; Teaching and Non Teaching files together).
-   Active rows (Status `Y`) with a mobile number become logins; teaching staff get the Teacher role.
-2. Optionally add two columns in Excel first: **Role** (Teacher, Coordinator, Office, Accountant or
-   Principal; non-teaching staff need this to get a login) and **Class Teacher Of** (written any way:
-   `Grade 5-A`, `G-5-A`, `5A`, `M-1 Caterpillar`, `Caterpillar`).
-3. The page shows a preview and any rows to fix. **Create logins** then shows each new login's
-   temporary password once, to print as slips or download. Uploading the same file again is safe.
+1. Upload Entab's staff export as it comes out (CSV; Teaching and Non Teaching files together), with
+   no editing. Every active teacher (Status `Y`) with a mobile number gets a login with the Teacher
+   role. Inactive staff, non-teaching staff and anyone without a mobile number are left out and listed.
+2. The page shows a preview; **Create logins** then shows each new login's temporary password once,
+   to print as slips or download. Uploading the same file again is safe.
+3. **Class teachers**: pick each of the 34 classes' teacher from a dropdown; it saves at once.
+
+Optional extra columns, if ever needed: **Role** (Office, Accountant, Principal, Coordinator or
+Teacher) gives a non-teaching person a login, and **Class Teacher Of** (`5A`, `Grade 5-A`,
+`Caterpillar`…) sets class teachers from the file instead of the dropdowns.
 
 The same page resets a forgotten password: type the mobile number and it gives a new temporary one.
 
