@@ -8,6 +8,7 @@ from frappe.permissions import add_permission
 
 from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
 from greendot.logins import configure_phone_login
+from greendot.student_import import ADMISSION_FIELD
 
 
 def after_install():
@@ -22,6 +23,8 @@ def setup_site():
 	configure_phone_login()
 	make_roles()
 	make_custom_fields()
+	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
+	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)
 
 
 def make_roles():
@@ -47,7 +50,19 @@ def make_custom_fields():
 					"insert_after": "batch",
 					"description": "This teacher marks the class's attendance at /attendance.",
 				}
-			]
+			],
+			"Student": [
+				{
+					"fieldname": ADMISSION_FIELD,
+					"label": "Admission Number",
+					"fieldtype": "Data",
+					"insert_after": "enabled",
+					"unique": 1,
+					"in_list_view": 1,
+					"in_standard_filter": 1,
+					"description": "As in Entab, e.g. 035/GDISM/2026-27.",
+				}
+			],
 		},
 		update=True,
 	)

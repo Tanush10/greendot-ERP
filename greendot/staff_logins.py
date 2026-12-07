@@ -18,20 +18,18 @@ password once, for the office to print as slips; only Frappe's password hash is 
 same file again is safe: existing logins keep their password and just get any new role or class.
 """
 
-import csv
-import io
-
 import frappe
 from frappe import _
 
 from greendot.attendance import (
 	CLASS_TEACHER_FIELD,
 	TEACHER_ROLE,
-	academic_years_on,
+	current_year,
 	natural_key,
 	school_order,
 	short_label,
 )
+from greendot.csv_upload import read_csv_files
 from greendot.logins import make_phone_user, parse_mobile
 from greendot.school_structure import find_class
 
@@ -117,11 +115,6 @@ def set_class_teacher(student_group, user=None):
 	return {"student_group": student_group, "class_teacher": user or None}
 
 
-def current_year():
-	years = [y for y in academic_years_on(frappe.utils.today()) if y]
-	return years[0] if years else None
-
-
 def year_classes(year):
 	"""The year's class sections in school order (Montessori, then Grade 1 to 10)."""
 	if not year:
@@ -136,25 +129,7 @@ def year_classes(year):
 
 
 def read_rows(files):
-	files = frappe.parse_json(files) if isinstance(files, str) else files
-	rows = []
-	for f in files or []:
-		reader = csv.DictReader(io.StringIO((f.get("text") or "").lstrip("﻿")))
-		headers = reader.fieldnames or []
-		columns = {key: next((h for h in headers if h.strip().lower() in {o.lower() for o in options}), None)
-			for key, options in COLUMNS.items()}
-		if not columns["name"] or not columns["mobile"]:
-			frappe.throw(
-				_("{0} needs an 'Employee Name' and a 'Mobile No' column, like Entab's staff export.").format(
-					f.get("name") or "The file"
-				)
-			)
-		for number, raw in enumerate(reader, start=2):  # row 1 is the header
-			rows.append(
-				{"file": f.get("name"), "row": number}
-				| {key: (raw.get(col) or "").strip() if col else "" for key, col in columns.items()}
-			)
-	return rows
+	return read_csv_files(files, COLUMNS, required=("name", "mobile"), what="staff export")
 
 
 def plan(rows):

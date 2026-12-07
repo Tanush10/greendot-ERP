@@ -106,6 +106,25 @@ Teacher) gives a non-teaching person a login, and **Class Teacher Of** (`5A`, `G
 `Caterpillar`…) sets class teachers from the file instead of the dropdowns.
 
 The same page resets a forgotten password: type the mobile number and it gives a new temporary one.
+For a parent who has never logged in, the same box makes their first login.
+
+### Student import
+
+**`/student-import`** (System Managers only) brings students across from Entab
+(`greendot/student_import.py`). Entab exports one class at a time as CSV (columns Adm No, Roll No,
+Student Name, Class, Date Of Birth, SMSNo, Gender, Status); upload all the class files at once.
+
+- Each current student becomes a Student with their admission number, enrolled in this year's class
+  and listed in the class with a roll number. Entab's roll numbers are kept when the whole class has
+  them; otherwise (most Montessori classes) the class is numbered alphabetically.
+- Students who left (TC, Dropout) become disabled Students, with the reason and their last class.
+- Each parent mobile number becomes one Guardian shared by brothers and sisters, named
+  "Parent of …" until the office adds real names. Parents get a login on request: the office types
+  their number in the password box on `/staff-logins`, which makes the login the first time.
+- Entab's `30-12-1899` means no date of birth; those are left blank and listed for the office.
+
+The preview changes nothing. The import runs in the background (about a minute for the whole school)
+and is safe to run again: admission numbers already imported are skipped.
 
 ### Frappe Cloud
 

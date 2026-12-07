@@ -202,6 +202,11 @@ def academic_years_on(date) -> list[str]:
 	) or [""]
 
 
+def current_year() -> str | None:
+	"""The academic year today falls in, e.g. "2026-27"; None if none is set up."""
+	return academic_years_on(today())[0] or None
+
+
 def is_office(user=None) -> bool:
 	return bool(OFFICE_ROLES & set(frappe.get_roles(user)))
 

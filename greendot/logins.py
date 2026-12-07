@@ -105,15 +105,28 @@ def make_guardian_login(guardian: str):
 
 @frappe.whitelist(methods=["POST"])
 def reset_phone_login(mobile: str):
-	"""Give a phone login a new temporary password. System Managers only."""
+	"""Give a phone login a new temporary password, or a parent their first login. System Managers only.
+
+	Parents are imported without logins; the first time the office types a parent's number here,
+	the login is made, so passwords are only handed out to parents who ask for one.
+	"""
 	frappe.only_for("System Manager")
 	mobile = normalise_mobile(mobile)
 	user = frappe.db.get_value("User", {"mobile_no": mobile})
 	if not user:
-		frappe.throw(_("No login uses the mobile number {0}.").format(mobile))
+		guardian = frappe.db.get_value("Guardian", {"mobile_number": mobile})
+		if not guardian:
+			frappe.throw(_("No staff login or parent uses the mobile number {0}.").format(mobile))
+		user, password = make_guardian_login(guardian)
+		return {"mobile": mobile, "temporary_password": password, "new_login": True,
+			"name": frappe.db.get_value("Guardian", guardian, "guardian_name")}
+	# A teacher who is also a parent: the same login opens their children in the parent portal.
+	for guardian in frappe.get_all("Guardian", filters={"mobile_number": mobile, "user": ["is", "not set"]}, pluck="name"):
+		make_guardian_login(guardian)
 	password = make_temporary_password()
 	update_password(user, password)
-	return {"mobile": mobile, "temporary_password": password}
+	return {"mobile": mobile, "temporary_password": password, "new_login": False,
+		"name": frappe.db.get_value("User", user, "full_name")}
 
 
 def make_temporary_password() -> str:

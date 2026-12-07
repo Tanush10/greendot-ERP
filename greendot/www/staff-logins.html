@@ -65,9 +65,10 @@
 		<div id="gd-classes"></div>
 	</div>
 
-	<h2 class="no-print">3. Reset a forgotten password</h2>
+	<h2 class="no-print">3. Passwords for staff and parents</h2>
 	<div class="box no-print">
-		<p class="muted">Gives the person a new temporary password. Their old one stops working.</p>
+		<p class="muted">Type a staff member's or a parent's mobile number to give them a new temporary password
+			(their old one stops working). A parent who has never logged in gets their first login this way.</p>
 		<input type="text" id="gd-mobile" placeholder="Mobile number" inputmode="tel">
 		<button class="main" id="gd-reset">Reset password</button>
 		<div id="gd-reset-result"></div>
@@ -286,7 +287,9 @@
 		if (!mobile) return;
 		try {
 			const r = await call("greendot.logins.reset_phone_login", { mobile });
-			show($("gd-reset-result"), note(el("span", {}, "New temporary password for " + r.mobile + ": ",
+			show($("gd-reset-result"), note(el("span", {},
+				(r.new_login ? "New login for " : "New temporary password for ") + (r.name ? r.name + ", " : "") +
+				"mobile " + r.mobile + ": ",
 				el("b", { class: "pw" }, r.temporary_password)), "good"));
 		} catch (e) {
 			show($("gd-reset-result"), note(e.message, "err"));

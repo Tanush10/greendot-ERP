@@ -1,0 +1,247 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Student import{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb;
+		--muted: #6b7280; max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #1d4ed8; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.plain { font: inherit; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px;
+		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button:disabled { background: #9ca3af; cursor: default; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd td.num, .gd th.num { text-align: right; }
+	.gd .scroll { overflow-x: auto; }
+	.gd details summary { cursor: pointer; color: #1d4ed8; margin: 8px 0; }
+	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd .bar > div { height: 100%; background: #1d4ed8; transition: width 0.4s; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-students">
+	<h1>Student import</h1>
+	<p class="muted">Brings students across from Entab: each class with its roll numbers, the students who have
+		left, and one parent mobile number per family.</p>
+
+	<h2>Upload Entab's class lists</h2>
+	<div class="box">
+		<ol>
+			<li>In Entab, open each class's student list and click <b>CSV Export</b>. Each class comes out as its
+				own file.</li>
+			<li>Choose all the files at once (in the file window, <b>Cmd + A</b> selects everything in a folder).
+				Nothing changes until you press <b>Import students</b>.</li>
+		</ol>
+		<input type="file" id="gd-files" accept=".csv,text/csv" multiple>
+	</div>
+	<div id="gd-result"></div>
+
+	<p class="muted">Parents get their login when they ask for it: type their mobile number in the password box on
+		<a href="/staff-logins">Staff logins</a>.</p>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let files = []; // [{name, text}] as last chosen
+	let preview = null; // the last preview, for the download buttons
+
+	// --- talking to the server ---------------------------------------------------------------
+	// Reads are GETs. Changes are POSTs carrying the CSRF token, which Frappe writes at the very end of
+	// the page, so nothing may POST before the page has finished loading.
+	async function call(method, args, read) {
+		const url = "/api/method/greendot.student_import." + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args), { headers: { Accept: "application/json" } })
+			: fetch(url, {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+				body: JSON.stringify(args),
+			}));
+		if (res.status === 401) { location.href = "/login?redirect-to=/student-import"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	// --- tiny DOM helpers ----------------------------------------------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+	const clean = (nodes) => nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const show = (target, ...nodes) => target.replaceChildren(...clean(nodes));
+	const n = (x) => Number(x).toLocaleString("en-IN");
+	const pl = (count, one, many) => n(count) + " " + (count === 1 ? one : many);
+
+	function table(headers, rows, numeric) {
+		const cls = (i) => (numeric && numeric.includes(i) ? "num" : null);
+		return el("div", { class: "scroll" }, el("table", {},
+			el("thead", {}, el("tr", {}, headers.map((h, i) => el("th", { class: cls(i) }, h)))),
+			el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) => el("td", { class: cls(i) }, c ?? "")))))));
+	}
+
+	const where = (r) => (files.length > 1 ? r.file + ", row " : "row ") + r.row;
+
+	function download(name, header, rows) {
+		const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+		const text = [header].concat(rows).map((r) => r.map(q).join(",")).join("\r\n");
+		const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })), download: name });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	}
+
+	// A list of students to follow up (no birthday, no parent number), with a download for the office.
+	function followUp(list, title, explain, fileName) {
+		if (!list.length) return null;
+		return [
+			note(pl(list.length, "current student has ", "current students have ") + title + " " + explain, "warn"),
+			el("details", {}, el("summary", {}, "Show them"),
+				table(["Class in Entab", "Admission no.", "Name"], list.map((r) => [r.entab_class, r.admission_no, r.name])),
+				el("button", { class: "plain", onclick: () => download(fileName, ["Class", "Admission No", "Student Name"],
+					list.map((r) => [r.entab_class, r.admission_no, r.name])) }, "Download this list")),
+		];
+	}
+
+	// --- upload and preview --------------------------------------------------------------------
+	$("gd-files").addEventListener("change", async (e) => {
+		files = await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, text: await f.text() })));
+		if (files.length) showPreview();
+	});
+
+	async function showPreview() {
+		show($("gd-result"), note("Reading " + files.length + " file(s)…"));
+		let p;
+		try {
+			p = preview = await call("preview", { files });
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		const toImport = p.current + p.left - p.already;
+		show($("gd-result"),
+			el("h2", {}, "Check before importing"),
+			p.errors.length
+				? [note(p.errors.length + " row(s) need fixing in the files before anything can be imported:", "err"),
+					table(["Where", "Name", "Problem"], p.errors.map((r) => [where(r), r.name, r.reason]))]
+				: note(pl(p.current, "current student", "current students") + " in " +
+					pl(p.classes.length, "class", "classes") + ", and " +
+					pl(p.left, "student who has left", "students who have left") + " (kept as records, not in any class)." +
+					(p.families ? " " + pl(p.families, "family has", "families have") + " more than one child here (" +
+						n(p.with_siblings) + " children); each family shares one parent record." : "") +
+					(p.already ? " " + n(p.already) + (p.already === 1 ? " is" : " are") +
+						" already imported and will be skipped." : ""), "good"),
+			followUp(p.no_birthday, "no date of birth in Entab.",
+				"They will be imported with it blank, for the office to fill in later.", "students-without-birthday.csv"),
+			followUp(p.no_mobile, "no parent mobile number in Entab.",
+				"They will be imported without a parent record.", "students-without-parent-mobile.csv"),
+			p.classes.length ? el("details", {}, el("summary", {}, "Students per class"),
+				table(["Class", "Students", "Already imported"],
+					p.classes.map((c) => [c.label, n(c.students), c.already ? n(c.already) : ""]), [1, 2])) : null,
+			!p.errors.length && toImport > 0
+				? el("button", { class: "main", id: "gd-start", onclick: startImport }, "Import " + n(toImport) + " students")
+				: !p.errors.length ? note("Everything in these files is already imported.", "good") : null,
+		);
+	}
+
+	// --- the import --------------------------------------------------------------------------
+	async function startImport() {
+		const button = $("gd-start");
+		button.disabled = true;
+		button.textContent = "Starting…";
+		try {
+			await call("start", { files });
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = "Import students";
+			return $("gd-result").prepend(note(e.message, "err"));
+		}
+		$("gd-files").value = "";
+		follow();
+	}
+
+	// Poll the background job every two seconds until it ends.
+	async function follow() {
+		let s;
+		try {
+			s = await call("progress", {}, true);
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		if (s.state === "none") return;
+		const pct = s.total ? Math.round((100 * s.done) / s.total) : 0;
+		const failures = s.failures || [];
+		const failed = failures.length ? [
+			note(pl(failures.length, "student", "students") + " could not be imported. Fix them in Entab, then " +
+				"upload the same files again; everyone else is kept.", "err"),
+			table(["Class", "Admission no.", "Name", "Problem"], failures.map((f) => [f.class, f.admission_no, f.name, f.reason])),
+		] : null;
+
+		if (s.state === "queued" || s.state === "running") {
+			show($("gd-result"),
+				el("h2", {}, "Importing…"),
+				el("div", { class: "bar" }, el("div", { style: "width:" + pct + "%" })),
+				el("p", {}, n(s.done) + " of " + n(s.total) + " students" + (s.current ? " · now " + s.current : "") +
+					". You can leave this page open; it takes a few minutes."),
+				failed);
+			return setTimeout(follow, 2000);
+		}
+		show($("gd-result"),
+			el("h2", {}, s.state === "done" ? "Import finished" : "Import stopped"),
+			s.state === "done"
+				? note("Done: " + pl(s.created || 0, "new student", "new students") + " imported" +
+					(s.done - failures.length - (s.created || 0) > 0
+						? ", " + n(s.done - failures.length - s.created) + " were already here" : "") +
+					". Open Student in the back office to see them, or Attendance to see the classes.", "good")
+				: note("The import stopped after " + n(s.done) + " of " + n(s.total) + " students" +
+					(s.error ? " (" + s.error + ")" : "") + ". Upload the same files again to carry on; " +
+					"students already imported are skipped.", "err"),
+			failed,
+			el("p", {}, el("a", { href: "/desk/student" }, "Students in the back office"), " · ",
+				el("a", { href: "/attendance" }, "Attendance")));
+	}
+
+	// Coming back to the page while an import runs shows its progress.
+	(async () => {
+		try {
+			const s = await call("progress", {}, true);
+			if (s.state === "queued" || s.state === "running") follow();
+		} catch (e) { /* not important */ }
+	})();
+})();
+</script>
+{% endblock %}
