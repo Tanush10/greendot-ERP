@@ -4,10 +4,11 @@
 
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
-from frappe.permissions import add_permission
+from frappe.permissions import add_permission, update_permission_property
 
 from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
 from greendot.logins import configure_phone_login
+from greendot.parent_portal import INVOICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
 
@@ -36,6 +37,11 @@ def make_roles():
 	# Read access to classes; attendance.py narrows it to the teacher's own classes.
 	if not frappe.db.exists("Custom DocPerm", {"parent": "Student Group", "role": TEACHER_ROLE, "permlevel": 0}):
 		add_permission("Student Group", TEACHER_ROLE, 0)
+	# Parents see their children's fees in the portal and download the invoices; parent_portal.py
+	# narrows this to their own children.
+	if not frappe.db.exists("Custom DocPerm", {"parent": INVOICE, "role": PARENT_ROLE, "permlevel": 0}):
+		add_permission(INVOICE, PARENT_ROLE, 0)
+		update_permission_property(INVOICE, PARENT_ROLE, 0, "print", 1)
 
 
 def make_custom_fields():

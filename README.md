@@ -126,6 +126,17 @@ Student Name, Class, Date Of Birth, SMSNo, Gender, Status); upload all the class
 The preview changes nothing. The import runs in the background (about a minute for the whole school)
 and is safe to run again: admission numbers already imported are skipped.
 
+### Parent portal
+
+Parents log in with their mobile number and land on Frappe Education's portal, `/edu-portal`. They
+pick a child (brothers and sisters appear together), then see the child's **Attendance** as a
+calendar and **Fees** (each invoice's status, due date and amount, and the invoice to print once
+paid). **Schedule** and **Grades** stay empty until the timetable and exams are kept in the ERP.
+
+Parents (the Guardian role) may read invoices only for their own children:
+`greendot/parent_portal.py` narrows the access that `install.py` gives them, and staff whose roles
+already read invoices are unaffected. **Pay Now** needs a payment gateway, which isn't set up yet.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not

@@ -293,5 +293,12 @@ before_login = ["greendot.logins.tidy_login_mobile"]
 # Permissions
 # -----------
 # Teachers may read only the classes they are class teacher of (see attendance.py).
-has_permission = {"Student Group": "greendot.attendance.student_group_permission"}
-permission_query_conditions = {"Student Group": "greendot.attendance.student_group_query"}
+# Parents may read only their own children's invoices, for the portal's Fees page (see parent_portal.py).
+has_permission = {
+	"Student Group": "greendot.attendance.student_group_permission",
+	"Sales Invoice": "greendot.parent_portal.invoice_permission",
+}
+permission_query_conditions = {
+	"Student Group": "greendot.attendance.student_group_query",
+	"Sales Invoice": "greendot.parent_portal.invoice_query",
+}
