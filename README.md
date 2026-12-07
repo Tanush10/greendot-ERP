@@ -32,6 +32,10 @@ Open http://greendot.localhost:8000 (or http://localhost:8000) and log in as `Ad
 This repo is mounted into the bench as `apps/greendot`, so edits on your machine show up immediately.
 To get a shell in the bench: `docker compose exec frappe bash`, then `cd frappe-bench`.
 
+If `bench start` stops at once with `EADDRINUSE` (port 9000 or 8000 already in use), an earlier
+server is still running inside the container; closing its Terminal window doesn't always stop it.
+`docker compose restart frappe` clears it (nothing is lost), then run `bench start` again.
+
 ### School structure
 
 Green Dot's classes and sections live in `greendot/school_structure.py`, matching Entab's class list for
