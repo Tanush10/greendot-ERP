@@ -188,6 +188,25 @@ Setup (done by migrate): the payment modes Cash, Cheque, UPI and Online. Cash go
 account; the others go to the school's bank ledger. If the chart of accounts has no bank ledger yet,
 one called **School Bank Account** is made: rename it to the real bank in Chart of Accounts.
 
+### School overview
+
+**`/overview`** (`greendot/dashboard.py`) is one page for the principal, the office and accounts.
+The principal (the staff import's `Principal`, role Education Manager) lands on it after logging in.
+Pick a date to see an earlier day, up to about a year back.
+
+- **Attendance:** the percentage present, who is absent or on leave (with a button to call the
+  parent), and which classes are not marked yet (with the class teacher's number).
+- **Fees collected** (principal and accounts only): the day, the month and the school year so far,
+  each month as a chart (with a table view), and the month by payment mode.
+- **Who still owes** (principal and accounts only): the amount owed per class, split into overdue and
+  not due yet. Tap a class to see each student, their parent and the amount, with buttons to call and
+  to take the fees. **Download list** saves everyone who owes as a spreadsheet (CSV).
+- **Using the new system:** homework set this week, notices showing, and how many teachers and
+  parents have logged in.
+
+The office (Academics User) sees attendance and activity but not the fees. Teachers and parents
+can't open the page.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not
