@@ -65,6 +65,29 @@ def school_classes(academic_year: str):
 			yield program_name(grade), f"G{grade}", section, group_name(grade, section, academic_year)
 
 
+def find_class(text: str, academic_year: str) -> str | None:
+	"""The Student Group for a class written any way: "Grade 5-A", "G-5-A", "5A", "M-1 Caterpillar",
+	"M-1" or "Caterpillar". None if there is no such class (or it has not been created this year)."""
+	key = class_key(text)
+	for program, _abbr, section, group in school_classes(academic_year):
+		if program.startswith("M-"):
+			names = {class_key(program), class_key(section), class_key(f"{program} {section}")}
+		else:
+			grade = program.removeprefix("Grade ")
+			names = {class_key(f"{grade}{section}"), class_key(f"G{grade}{section}")}
+		if key in names:
+			return group if frappe.db.exists("Student Group", group) else None
+	return None
+
+
+def class_key(text: str) -> str:
+	"""Upper case, without spaces, dashes, dots or the words GRADE/CLASS/STD: "Grade 5-A" -> "5A"."""
+	key = "".join(ch for ch in (text or "").upper() if ch.isalnum())
+	for word in ("GRADE", "CLASS", "STD"):
+		key = key.removeprefix(word)
+	return key
+
+
 # Program names in school order, for sorting class lists (Montessori first, Grade 10 last).
 PROGRAM_ORDER = list(dict.fromkeys(program for program, *_rest in school_classes("")))
 

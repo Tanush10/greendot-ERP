@@ -1,0 +1,211 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Staff logins{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb;
+		--muted: #6b7280; max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #1d4ed8; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.plain { font: inherit; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px;
+		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button:disabled { background: #9ca3af; cursor: default; }
+	.gd input[type=text] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd .scroll { overflow-x: auto; }
+	.gd .pw { font-family: ui-monospace, Menlo, monospace; font-size: 15px; }
+	.gd details summary { cursor: pointer; color: #1d4ed8; margin: 8px 0; }
+	@media print {
+		.gd .no-print, .web-footer, .navbar, nav, footer { display: none !important; }
+		.gd { max-width: none; padding: 0; }
+	}
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-staff">
+	<h1>Staff logins</h1>
+	<p class="muted no-print">Staff log in with their mobile number. This page makes their logins from Entab's
+		staff export and resets forgotten passwords.</p>
+
+	<h2 class="no-print">1. Upload staff from Entab</h2>
+	<div class="box no-print">
+		<ol>
+			<li>In Entab, open the staff list and click <b>CSV Export</b>. Teaching and Non Teaching come out as
+				separate files; you can upload both together.</li>
+			<li>Optional, in Excel before uploading, add a column <b>Role</b> (Teacher, Coordinator, Office,
+				Accountant or Principal) and a column <b>Class Teacher Of</b> (for example <i>Grade 5-A</i>
+				or <i>M-1 Caterpillar</i>). Non-teaching staff only get a login when their Role is filled in.
+				Save it as CSV.</li>
+			<li>Choose the file(s). Nothing changes until you press <b>Create logins</b>.</li>
+		</ol>
+		<input type="file" id="gd-files" accept=".csv,text/csv" multiple>
+	</div>
+	<div id="gd-result"></div>
+
+	<h2 class="no-print">2. Reset a forgotten password</h2>
+	<div class="box no-print">
+		<p class="muted">Gives the person a new temporary password. Their old one stops working.</p>
+		<input type="text" id="gd-mobile" placeholder="Mobile number" inputmode="tel">
+		<button class="main" id="gd-reset">Reset password</button>
+		<div id="gd-reset-result"></div>
+	</div>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let files = []; // [{name, text}] as last chosen
+
+	// --- talking to the server ---------------------------------------------------------------
+	async function call(method, args) {
+		const res = await fetch("/api/method/" + method, {
+			method: "POST",
+			headers: { Accept: "application/json", "Content-Type": "application/json",
+				"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+			body: JSON.stringify(args),
+		});
+		if (res.status === 401) { location.href = "/login?redirect-to=/staff-logins"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	// --- tiny DOM helpers ----------------------------------------------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+	const clean = (nodes) => nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const show = (target, ...nodes) => target.replaceChildren(...clean(nodes));
+
+	function table(headers, rows) {
+		return el("div", { class: "scroll" }, el("table", {},
+			el("thead", {}, el("tr", {}, headers.map((h) => el("th", {}, h)))),
+			el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c) => el("td", {}, c ?? "")))))));
+	}
+
+	const label = (group) => (group || "").replace(/\s*\([^)]*\)$/, "");
+	const roleNames = (roles) => roles.join(", ");
+	const where = (r) => (files.length > 1 ? r.file + ", row " : "row ") + r.row;
+
+	// --- 1. upload, preview, create ----------------------------------------------------------
+	$("gd-files").addEventListener("change", async (e) => {
+		files = await Promise.all([...e.target.files].map(async (f) => ({ name: f.name, text: await f.text() })));
+		if (files.length) preview();
+	});
+
+	async function preview() {
+		show($("gd-result"), note("Reading…"));
+		let p;
+		try {
+			p = await call("greendot.staff_logins.preview", { files });
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		const classes = p.ready.filter((r) => r.class).length;
+		show($("gd-result"),
+			el("h2", {}, "Check before creating"),
+			p.errors.length
+				? [note(p.errors.length + " row(s) need fixing in the file before anything can be created:", "err"),
+					table(["Where", "Name", "Problem"], p.errors.map((r) => [where(r), r.name, r.reason]))]
+				: note(p.ready.length + " staff ready: " + p.new + " new login(s), " +
+					(p.ready.length - p.new) + " already have one. " + classes + " class teacher(s) for " +
+					p.academic_year + ".", "good"),
+			p.ready.length ? table(["Name", "Mobile", "Gets", "Class teacher of", ""], p.ready.map((r) => [
+				r.name, r.mobile, roleNames(r.roles), label(r.class),
+				r.existing ? "Has a login already" : "New"])) : null,
+			p.skipped.length ? el("details", {}, el("summary", {}, p.skipped.length + " row(s) left out"),
+				table(["Where", "Name", "Why"], p.skipped.map((r) => [where(r), r.name, r.reason]))) : null,
+			p.ready.length && !p.errors.length
+				? el("button", { class: "main", id: "gd-create", onclick: create }, "Create logins")
+				: null,
+		);
+	}
+
+	async function create() {
+		const button = $("gd-create");
+		button.disabled = true;
+		button.textContent = "Creating…";
+		let result;
+		try {
+			result = await call("greendot.staff_logins.create", { files });
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = "Create logins";
+			return $("gd-result").prepend(note(e.message, "err"));
+		}
+		$("gd-files").value = "";
+		const created = result.logins.filter((l) => l.password);
+		show($("gd-result"),
+			el("h2", {}, "Logins"),
+			note("Done. " + created.length + " new login(s). Give each person their slip; the temporary " +
+				"passwords are shown only now, so print or download them before leaving this page.", "good"),
+			el("div", { class: "no-print" },
+				el("button", { class: "main", onclick: () => window.print() }, "Print slips"),
+				el("button", { class: "plain", onclick: () => download(result.logins) }, "Download as CSV")),
+			table(["Name", "Log in with mobile", "Temporary password", "Class teacher of"],
+				result.logins.map((l) => [l.name, l.mobile,
+					l.password ? el("span", { class: "pw" }, l.password) : "Unchanged (had a login)",
+					label(l.class)])),
+		);
+	}
+
+	function download(logins) {
+		const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+		const lines = [["Name", "Mobile", "Temporary password", "Class teacher of"]].concat(
+			logins.map((l) => [l.name, l.mobile, l.password || "Unchanged", label(l.class)]));
+		const blob = new Blob([lines.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv" });
+		const a = el("a", { href: URL.createObjectURL(blob), download: "staff-logins.csv" });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	}
+
+	// --- 2. reset a password -------------------------------------------------------------------
+	$("gd-reset").addEventListener("click", async () => {
+		const mobile = $("gd-mobile").value.trim();
+		if (!mobile) return;
+		try {
+			const r = await call("greendot.logins.reset_phone_login", { mobile });
+			show($("gd-reset-result"), note(el("span", {}, "New temporary password for " + r.mobile + ": ",
+				el("b", { class: "pw" }, r.temporary_password)), "good"));
+		} catch (e) {
+			show($("gd-reset-result"), note(e.message, "err"));
+		}
+	});
+})();
+</script>
+{% endblock %}

@@ -86,12 +86,19 @@ Staff and parents log in with their **mobile number** and a password, not an ema
 
 Frappe needs an email for every user, so each phone login gets a stand-in address,
 `<number>@greendot.invalid`, which nobody types and which can never receive mail. That also means
-"Forgot password" can't work for these users. The office gives a new temporary password with
-`reset_phone_login` instead. In the browser console, as a System Manager:
+"Forgot password" can't work for these users; the office resets passwords instead (below).
 
-```js
-frappe.call("greendot.logins.reset_phone_login", {mobile: "9900578320"})
-```
+**Staff logins page, `/staff-logins`** (System Managers only):
+
+1. Upload Entab's staff export as it comes out (CSV; Teaching and Non Teaching files together).
+   Active rows (Status `Y`) with a mobile number become logins; teaching staff get the Teacher role.
+2. Optionally add two columns in Excel first: **Role** (Teacher, Coordinator, Office, Accountant or
+   Principal; non-teaching staff need this to get a login) and **Class Teacher Of** (written any way:
+   `Grade 5-A`, `G-5-A`, `5A`, `M-1 Caterpillar`, `Caterpillar`).
+3. The page shows a preview and any rows to fix. **Create logins** then shows each new login's
+   temporary password once, to print as slips or download. Uploading the same file again is safe.
+
+The same page resets a forgotten password: type the mobile number and it gives a new temporary one.
 
 ### Frappe Cloud
 
