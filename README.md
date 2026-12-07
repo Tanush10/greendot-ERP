@@ -126,16 +126,24 @@ Student Name, Class, Date Of Birth, SMSNo, Gender, Status); upload all the class
 The preview changes nothing. The import runs in the background (about a minute for the whole school)
 and is safe to run again: admission numbers already imported are skipped.
 
-### Parent portal
+### Parents' page
 
-Parents log in with their mobile number and land on Frappe Education's portal, `/edu-portal`. They
-pick a child (brothers and sisters appear together), then see the child's **Attendance** as a
-calendar and **Fees** (each invoice's status, due date and amount, and the invoice to print once
-paid). **Schedule** and **Grades** stay empty until the timetable and exams are kept in the ERP.
+Parents log in with their mobile number and land on **`/parent`** (`greendot/parent_home.py`,
+`greendot/www/parent.html`), a page made for phones in the school's green. For each child it shows:
 
-Parents (the Guardian role) may read invoices only for their own children:
-`greendot/parent_portal.py` narrows the access that `install.py` gives them, and staff whose roles
-already read invoices are unaffected. **Pay Now** needs a payment gateway, which isn't set up yet.
+- the child's class, roll number and admission number, and today's attendance;
+- the month's attendance as a calendar (present, absent, leave, holidays), with the percentage and
+  earlier months of this school year;
+- fees: the amount due (red once overdue), and each bill with its breakdown, payments received,
+  what is left to pay and a link to the invoice.
+
+Brothers and sisters are one tap apart. A parent sees only their own children: a link naming any
+other student shows their own child instead. A teacher who is also a parent gets a link between
+`/parent` and `/attendance`. There is no Pay button yet; it comes with the payment gateway.
+
+Frappe Education's own portal (`/edu-portal`) still works. Parents (the Guardian role) may read
+invoices only for their own children: `greendot/parent_portal.py` narrows the access that
+`install.py` gives them, and staff whose roles already read invoices are unaffected.
 
 ### Frappe Cloud
 

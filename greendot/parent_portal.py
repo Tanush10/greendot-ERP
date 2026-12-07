@@ -24,9 +24,7 @@ def is_parent_only(user) -> bool:
 	if PARENT_ROLE not in roles:
 		return False
 	readers = set(
-		frappe.get_all(
-			"Custom DocPerm", filters={"parent": INVOICE, "permlevel": 0, "read": 1}, pluck="role"
-		)
+		frappe.get_all("Custom DocPerm", filters={"parent": INVOICE, "permlevel": 0, "read": 1}, pluck="role")
 	)
 	return not (roles - {PARENT_ROLE}) & readers
 

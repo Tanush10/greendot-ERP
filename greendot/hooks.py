@@ -71,8 +71,8 @@ required_apps = ["erpnext", "education"]
 # home_page = "login"
 
 # website user home page (by Role)
-# Teachers land on their class register after logging in.
-role_home_page = {"Teacher": "attendance"}
+# Teachers land on their class register after logging in, parents on their children's page.
+role_home_page = {"Teacher": "attendance", "Guardian": "parent"}
 
 # role_home_page = {
 # 	"Role": "home_page"

@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<meta name="color-scheme" content="light">
+<title>{% if child %}{{ child.first_name | e }} · {% endif %}Green Dot</title>
+<style>
+	:root {
+		--green-900: #0b3d26; --green-800: #0f5132; --green-700: #146c43; --green-100: #dcefe3; --green-50: #eef7f1;
+		--ink: #14201a; --muted: #5d6b63; --faint: #a3b0a8; --line: #e4eae6; --bg: #f3f6f4; --card: #fff;
+		--red: #b42318; --red-50: #fdeceb; --amber: #8f5300; --amber-50: #fdf1dc;
+		--shadow: 0 1px 2px rgba(11, 61, 38, .05), 0 8px 24px rgba(11, 61, 38, .07);
+	}
+	* { box-sizing: border-box; }
+	html { -webkit-text-size-adjust: 100%; }
+	body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 system-ui, -apple-system,
+		"Segoe UI", Roboto, "Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+	a { color: inherit; }
+	main { max-width: 520px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+
+	/* header */
+	.top { background: linear-gradient(165deg, var(--green-800), var(--green-700)); color: #fff;
+		padding: calc(14px + env(safe-area-inset-top)) 20px 64px; border-radius: 0 0 28px 28px; }
+	.wrap { max-width: 488px; margin: 0 auto; }
+	@media (min-width: 600px) { .top { border-radius: 0; } }
+	.brand { display: flex; align-items: center; gap: 10px; }
+	.mark { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
+	.mark::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--green-700); }
+	.brand-name { font-weight: 650; letter-spacing: .01em; line-height: 1.15; }
+	.brand-name small { display: block; font-weight: 400; font-size: 12px; opacity: .75; letter-spacing: .02em; }
+	.top-links { margin-left: auto; display: flex; gap: 4px; }
+	.top-links a, .top-links button { font: inherit; font-size: 14px; color: #fff; background: rgba(255, 255, 255, .12);
+		border: 0; border-radius: 999px; padding: 7px 13px; text-decoration: none; cursor: pointer; }
+	.hello { margin-top: 22px; }
+	.hello p { margin: 0; font-size: 14px; opacity: .8; }
+	.hello h1 { margin: 2px 0 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+	.kids { display: flex; gap: 8px; margin-top: 16px; overflow-x: auto; scrollbar-width: none; }
+	.kids::-webkit-scrollbar { display: none; }
+	.kids a { flex: none; text-decoration: none; font-size: 15px; padding: 8px 16px; border-radius: 999px;
+		background: rgba(255, 255, 255, .14); color: #fff; }
+	.kids a[aria-current] { background: #fff; color: var(--green-800); font-weight: 600; }
+
+	/* cards */
+	.card { background: var(--card); border-radius: 20px; box-shadow: var(--shadow); margin: 14px 16px 0; padding: 18px; }
+	.child { margin-top: -44px; position: relative; }
+	.who { display: flex; align-items: center; gap: 14px; }
+	.avatar { width: 54px; height: 54px; border-radius: 50%; flex: none; background: var(--green-100); color: var(--green-800);
+		display: grid; place-items: center; font-weight: 650; font-size: 19px; overflow: hidden; }
+	.avatar img { width: 100%; height: 100%; object-fit: cover; }
+	.who h2 { margin: 0; font-size: 19px; font-weight: 650; line-height: 1.25; }
+	.who p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+	.today { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px;
+		padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+	.pill { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 5px 11px;
+		border-radius: 999px; white-space: nowrap; }
+	.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+	.pill.present, .pill.paid { background: var(--green-50); color: var(--green-700); }
+	.pill.absent, .pill.overdue { background: var(--red-50); color: var(--red); }
+	.pill.leave, .pill.due { background: var(--amber-50); color: var(--amber); }
+	.pill.off, .pill.unmarked { background: #f0f2f1; color: var(--muted); }
+
+	h3 { margin: 0; font-size: 17px; font-weight: 650; }
+	.head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; margin-bottom: 14px; }
+	.months { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 14px; }
+	.months a, .months span.off { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%;
+		text-decoration: none; color: var(--green-800); }
+	.months a:active { background: var(--green-50); }
+	.months span.off { color: var(--line); }
+	.months b { font-weight: 600; color: var(--ink); min-width: 104px; text-align: center; white-space: nowrap; }
+
+	/* attendance */
+	.stat { display: flex; align-items: flex-end; gap: 14px; margin-bottom: 16px; }
+	.big { font-size: 40px; font-weight: 700; line-height: 1; letter-spacing: -.02em; color: var(--green-800); }
+	.big small { font-size: 20px; font-weight: 600; }
+	.stat p { margin: 0; color: var(--muted); font-size: 14px; }
+	.counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+	.counts div { background: var(--bg); border-radius: 12px; padding: 9px 10px; font-size: 13px; color: var(--muted); }
+	.counts b { display: block; font-size: 19px; color: var(--ink); }
+	.counts .bad b { color: var(--red); } .counts .warn b { color: var(--amber); }
+	.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px 2px; text-align: center; }
+	.cal .dow { font-size: 12px; color: var(--faint); font-weight: 600; padding-bottom: 4px; }
+	.cal span { justify-self: center; width: 100%; max-width: 38px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%;
+		font-size: 15px; font-variant-numeric: tabular-nums; }
+	.cal .present { background: var(--green-50); color: var(--green-800); font-weight: 600; }
+	.cal .absent { background: var(--red-50); color: var(--red); font-weight: 700; }
+	.cal .leave { background: var(--amber-50); color: var(--amber); font-weight: 600; }
+	.cal .off, .cal .future { color: var(--faint); }
+	.cal .unmarked { color: var(--muted); }
+	.cal .now { box-shadow: inset 0 0 0 2px var(--ink); }
+	.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+	.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+	.legend .present { background: var(--green-100); } .legend .absent { background: #f6c9c5; }
+	.legend .leave { background: #f3d9a8; }
+	.holidays { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); list-style: none; font-size: 14px; }
+	.holidays li { display: flex; gap: 10px; padding: 2px 0; } .holidays b { min-width: 52px; font-weight: 600; }
+	.quiet { margin: 0; color: var(--muted); font-size: 14px; }
+
+	/* fees */
+	.due-box { border-radius: 16px; padding: 16px; margin-bottom: 14px; background: var(--amber-50); }
+	.due-box.overdue { background: var(--red-50); }
+	.due-box.clear { background: var(--green-50); display: flex; align-items: center; gap: 12px; }
+	.due-box .amount { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+	.due-box p { margin: 4px 0 0; font-size: 14px; color: var(--amber); }
+	.due-box.overdue p { color: var(--red); }
+	.due-box.clear p { margin: 0; color: var(--green-800); font-weight: 600; font-size: 16px; }
+	.tick { width: 34px; height: 34px; border-radius: 50%; background: var(--green-700); display: grid; place-items: center; flex: none; }
+	details { border-top: 1px solid var(--line); }
+	details:first-of-type { border-top: 0; }
+	summary { list-style: none; display: flex; align-items: center; gap: 12px; padding: 14px 0; cursor: pointer; }
+	summary::-webkit-details-marker { display: none; }
+	summary .what { flex: 1; min-width: 0; }
+	summary .what b { display: block; font-weight: 600; }
+	summary .what small { color: var(--muted); font-size: 13px; }
+	summary .right { text-align: right; }
+	summary .right b { display: block; font-weight: 650; font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+	.chev { width: 18px; height: 18px; color: var(--faint); transition: transform .2s; flex: none; }
+	details[open] .chev { transform: rotate(180deg); }
+	.lines { margin: 0 0 14px; padding: 12px 14px; background: var(--bg); border-radius: 14px; font-size: 14px; }
+	.lines div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+	.lines .sum { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 600; }
+	.lines .paid { color: var(--green-700); }
+	.lines .left { color: var(--red); font-weight: 600; }
+	.lines a { display: inline-block; margin-top: 10px; color: var(--green-700); font-weight: 600; text-decoration: none; }
+
+	.empty { text-align: center; padding: 28px 18px; }
+	.empty p { color: var(--muted); margin: 6px 0 0; }
+	footer { text-align: center; color: var(--faint); font-size: 12px; margin-top: 22px; }
+
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<span class="mark" aria-hidden="true"></span>
+			<span class="brand-name">Green Dot<small>International School</small></span>
+			<nav class="top-links">
+				{% if teacher %}<a href="/attendance">Class register</a>{% endif %}
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>{{ greeting }}</p>
+			<h1>{{ (parent_name or "Welcome") | e }}</h1>
+		</div>
+		{% if children | length > 1 %}
+		<nav class="kids" aria-label="Your children">
+			{% for c in children %}
+			<a href="/parent?student={{ c.name | urlencode }}"{% if c.name == child.name %} aria-current="page"{% endif %}>{{ c.first_name | e }}</a>
+			{% endfor %}
+		</nav>
+		{% endif %}
+	</div>
+</header>
+<main>
+
+	{% if not child %}
+	<section class="card child empty">
+		<h3>No students linked yet</h3>
+		<p>This login isn't linked to a student at Green Dot. Please ask the school office to check your mobile number.</p>
+	</section>
+	{% else %}
+
+	<section class="card child">
+		<div class="who">
+			<div class="avatar">{% if child.photo %}<img src="{{ child.photo | e }}" alt="">{% else %}{{ child.initials | e }}{% endif %}</div>
+			<div>
+				<h2>{{ child.full_name | e }}</h2>
+				<p>{% if child.class_label %}{{ child.class_label | e }}{% if child.roll %} · Roll {{ child.roll }}{% endif %}{% else %}Class not set{% endif %}</p>
+				{% if child.admission_number %}<p>Adm. no. {{ child.admission_number | e }}</p>{% endif %}
+			</div>
+		</div>
+		<div class="today">
+			<span>{{ today.label }}</span>
+			<span class="pill {{ today.kind }}">{{ today.status | e }}</span>
+		</div>
+	</section>
+
+	{% set a = attendance %}
+	<section class="card" aria-labelledby="att-h">
+		<div class="head">
+			<h3 id="att-h">Attendance</h3>
+			<div class="months">
+				{% if a.previous %}<a href="/parent?student={{ child.name | urlencode }}&month={{ a.previous }}" aria-label="Previous month">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></a>
+				{% else %}<span class="off" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></span>{% endif %}
+				<b>{{ a.label }}</b>
+				{% if a.next %}<a href="/parent?student={{ child.name | urlencode }}&month={{ a.next }}" aria-label="Next month">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></a>
+				{% else %}<span class="off" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></span>{% endif %}
+			</div>
+		</div>
+
+		{% if a.days %}
+		<div class="stat">
+			<div class="big">{{ a.percent }}<small>%</small></div>
+			<p>present on {{ a.counts.Present }} of the {{ a.days }} day{{ "" if a.days == 1 else "s" }} marked {{ "so far this month" if a.is_this_month else "in " ~ a.month_name }}</p>
+		</div>
+		<div class="counts">
+			<div><b>{{ a.counts.Present }}</b>Present</div>
+			<div{% if a.counts.Absent %} class="bad"{% endif %}><b>{{ a.counts.Absent }}</b>Absent</div>
+			<div{% if a.counts.Leave %} class="warn"{% endif %}><b>{{ a.counts.Leave }}</b>Leave</div>
+		</div>
+		{% else %}
+		<p class="quiet" style="margin-bottom:16px">No attendance has been marked {{ "yet this month" if a.is_this_month else "for " ~ a.label }}.</p>
+		{% endif %}
+
+		<div class="cal" role="group" aria-label="Attendance calendar, {{ a.label }}">
+			{% for d in ["M", "T", "W", "T", "F", "S", "S"] %}<div class="dow" aria-hidden="true">{{ d }}</div>{% endfor %}
+			{% for week in a.weeks %}{% for c in week %}
+				{% if c %}<span class="{{ c.kind }}{% if c.today %} now{% endif %}"{% if c.title %} title="{{ c.title | e }}"{% endif %} aria-label="{{ c.day }}{% if c.title %}: {{ c.title | e }}{% endif %}">{{ c.day }}</span>
+				{% else %}<span aria-hidden="true"></span>{% endif %}
+			{% endfor %}{% endfor %}
+		</div>
+		<div class="legend" aria-hidden="true">
+			<span><i class="present"></i>Present</span><span><i class="absent"></i>Absent</span><span><i class="leave"></i>Leave</span>
+		</div>
+		{% if a.holidays %}
+		<ul class="holidays">
+			{% for h in a.holidays %}<li><b>{{ h.date }}</b><span>{{ h.description | e }}</span></li>{% endfor %}
+		</ul>
+		{% endif %}
+	</section>
+
+	{% set f = fees %}
+	<section class="card" aria-labelledby="fees-h">
+		<div class="head"><h3 id="fees-h">Fees</h3></div>
+		{% if f.total_due %}
+		<div class="due-box {{ 'overdue' if f.overdue_since else '' }}">
+			<div class="amount">{{ f.total_due }}</div>
+			<p>{% if f.overdue_since %}Overdue since {{ f.overdue_since }}{% elif f.next_due %}Due by {{ f.next_due }}{% else %}To pay{% endif %}</p>
+		</div>
+		{% elif f.bills %}
+		<div class="due-box clear">
+			<span class="tick" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+			<p>All fees are paid</p>
+		</div>
+		{% endif %}
+
+		{% for b in f.bills %}
+		<details>
+			<summary>
+				<span class="what"><b>{{ b.title | e }}</b><small>{% if b.state == "paid" %}{% if b.payments %}Paid {{ b.payments[-1].date }}{% else %}Paid{% endif %}{% elif b.part_paid %}{{ b.due }} left{% if b.due_date %} · was due {{ b.due_date }}{% endif %}{% elif b.due_date %}Due {{ b.due_date }}{% endif %}</small></span>
+				<span class="right"><b>{{ b.total }}</b><span class="pill {{ b.state }}">{{ b.state_label }}</span></span>
+				<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+			</summary>
+			<div class="lines">
+				{% for i in b.lines %}<div><span>{{ i.name | e }}</span><span>{{ i.amount }}</span></div>{% endfor %}
+				<div class="sum"><span>Total</span><span>{{ b.total }}</span></div>
+				{% for p in b.payments %}<div class="paid"><span>Paid {{ p.date }}{% if p.mode %} · {{ p.mode | e }}{% endif %}</span><span>{{ p.amount }}</span></div>{% endfor %}
+				{% if b.state != "paid" %}<div class="left"><span>{{ "Still to pay" if b.part_paid else "To pay" }}</span><span>{{ b.due }}</span></div>{% endif %}
+				<a href="{{ b.invoice_url | e }}" target="_blank" rel="noopener">View invoice</a>
+			</div>
+		</details>
+		{% else %}
+		<p class="quiet">No fee bills yet.</p>
+		{% endfor %}
+	</section>
+	{% endif %}
+
+	<footer>Green Dot International School, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+	document.getElementById("logout").addEventListener("click", async () => {
+		try {
+			await fetch("/api/method/logout", { method: "POST",
+				headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } });
+		} finally {
+			location.href = "/login";
+		}
+	});
+</script>
+</body>
+</html>
