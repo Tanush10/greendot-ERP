@@ -2,10 +2,11 @@
     header, cards, status pills and form controls. Each page adds its own rules after this. -#}
 <style>
 	:root {
-		--green-900: #0b3d26; --green-800: #0f5132; --green-700: #146c43; --green-100: #dcefe3; --green-50: #eef7f1;
+		/* the green of the school logo is --green-700 */
+		--green-900: #00512e; --green-800: #00663a; --green-700: #007945; --green-100: #d4ecdf; --green-50: #ebf6f0;
 		--ink: #14201a; --muted: #5d6b63; --faint: #a3b0a8; --line: #e4eae6; --bg: #f3f6f4; --card: #fff;
 		--red: #b42318; --red-50: #fdeceb; --amber: #8f5300; --amber-50: #fdf1dc;
-		--shadow: 0 1px 2px rgba(11, 61, 38, .05), 0 8px 24px rgba(11, 61, 38, .07);
+		--shadow: 0 1px 2px rgba(0, 81, 46, .05), 0 8px 24px rgba(0, 81, 46, .07);
 	}
 	* { box-sizing: border-box; }
 	html { -webkit-text-size-adjust: 100%; }
@@ -20,10 +21,7 @@
 	.wrap { max-width: 488px; margin: 0 auto; }
 	@media (min-width: 600px) { .top { border-radius: 0; } }
 	.brand { display: flex; align-items: center; gap: 10px; }
-	.mark { width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; }
-	.mark::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--green-700); }
-	.brand-name { font-weight: 650; letter-spacing: .01em; line-height: 1.15; }
-	.brand-name small { display: block; font-weight: 400; font-size: 12px; opacity: .75; letter-spacing: .02em; }
+	.logo { display: block; height: 46px; width: auto; flex: none; background: #fff; border-radius: 10px; padding: 5px 8px; }
 	.top-links { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
 	.top-links a, .top-links button { font: inherit; font-size: 14px; color: #fff; background: rgba(255, 255, 255, .12);
 		border: 0; border-radius: 999px; padding: 7px 13px; text-decoration: none; cursor: pointer; }

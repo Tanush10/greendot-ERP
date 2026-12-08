@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f5132">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
 <meta name="color-scheme" content="light">
 <title>Parent logins · Green Dot</title>
 {% include "greendot/templates/includes/greendot_style.html" %}
@@ -44,9 +46,7 @@
 	.slip { background: #fff; border: 1.5px dashed #b9c4be; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column;
 		gap: 8px; font-size: 13px; line-height: 1.35; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 	.slip-top { display: flex; align-items: center; gap: 8px; }
-	.slip-top .mark { width: 20px; height: 20px; background: var(--green-700); }
-	.slip-top .mark::after { width: 8px; height: 8px; background: #fff; }
-	.slip-top b { font-size: 13px; }
+	.slip-top img { display: block; height: 32px; width: auto; }
 	.slip-top span:last-child { margin-left: auto; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
 		color: var(--green-700); }
 	.slip .for { margin: 0; }
@@ -79,8 +79,7 @@
 <header class="top">
 	<div class="wrap">
 		<div class="brand">
-			<span class="mark" aria-hidden="true"></span>
-			<span class="brand-name">Green Dot<small>International School</small></span>
+			<img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot International School">
 			<nav class="top-links">
 				<a href="/overview">Overview</a>
 				<a href="/students">Students</a>
@@ -291,8 +290,9 @@
 	function slip(s, r) {
 		const kids = s.children.map((c) => c.class_label ? `${c.name} (${c.class_label})` : c.name).join(", ");
 		return el("article", { class: "slip" },
-			el("div", { class: "slip-top" }, el("span", { class: "mark", "aria-hidden": "true" }),
-				el("b", {}, "Green Dot International School"), el("span", {}, "Parent login")),
+			el("div", { class: "slip-top" },
+				el("img", { src: "/assets/greendot/images/logo.png", alt: "Green Dot International School" }),
+				el("span", {}, "Parent login")),
 			el("p", { class: "for" }, "For ", el("b", {}, s.name || "the parent"), el("small", {}, "Parent of " + (kids || "—"))),
 			el("div", { class: "slip-body" },
 				el("ol", {},

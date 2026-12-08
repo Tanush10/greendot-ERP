@@ -12,6 +12,9 @@ from greendot.logins import configure_phone_login
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
+LOGO = "/assets/greendot/images/logo.png"  # the school's logo, trimmed; the dot alone is the favicon
+FAVICON = "/assets/greendot/images/favicon.png"
+
 
 def after_install():
 	setup_site()
@@ -26,8 +29,27 @@ def setup_site():
 	make_roles()
 	make_custom_fields()
 	setup_payment_modes()  # Cash, Cheque, UPI and Online for the fee counter
+	brand_site()
 	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
 	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)
+
+
+def brand_site():
+	"""The school's logo on the login page, the back office and the website pages, and its dot as the
+	browser tab's icon. Only empty settings (or Frappe's own name) are filled, so a logo chosen in
+	Website Settings stays."""
+	wanted = {
+		"app_name": "Green Dot",
+		"app_logo": LOGO,
+		"splash_image": LOGO,
+		"favicon": FAVICON,
+		"brand_html": f'<img src="{LOGO}" alt="Green Dot International School" style="height:36px">',
+	}
+	settings = frappe.get_single("Website Settings")
+	missing = {field: value for field, value in wanted.items() if settings.get(field) in (None, "", "Frappe")}
+	if missing:
+		settings.update(missing)
+		settings.save(ignore_permissions=True)
 
 
 def make_roles():

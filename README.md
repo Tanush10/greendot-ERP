@@ -154,6 +154,15 @@ one child and a mother's for another, numbers that aren't mobiles, spelling diff
 runs in the background (under a minute) and can be run again with a newer list: what is already here
 is left as it is, and a second upload of the same list finds nothing to do.
 
+### Logo and colours
+
+The school's logo is `greendot/public/images/logo.png` (served at `/assets/greendot/images/logo.png`);
+the green dot alone is the browser-tab icon (`favicon.png`, `icon-180.png` for phones). The pages'
+green is the logo's, `#007945`, set once in `templates/includes/greendot_style.html` (the fee receipt
+has its own copy for printing). On every migrate, `install.brand_site` fills in Website Settings
+(app name, logo, splash image, favicon, navbar brand), so the login page and the back office show
+the logo too; settings someone has already chosen there are left alone.
+
 ### Parents' page
 
 Parents log in with their mobile number and land on **`/parent`** (`greendot/parent_home.py`,

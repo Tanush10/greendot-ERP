@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Receipt {{ receipt | e }} · Green Dot</title>
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
 <style>
-	:root { --green-800: #0f5132; --green-700: #146c43; --green-50: #eef7f1; --ink: #14201a; --muted: #5d6b63;
+	:root { --green-800: #00663a; --green-700: #007945; --green-50: #ebf6f0; --ink: #14201a; --muted: #5d6b63;
 		--line: #dfe6e2; --red: #b42318; }
 	* { box-sizing: border-box; }
 	body { margin: 0; background: #f3f6f4; color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto,
@@ -16,14 +17,12 @@
 		background: none; border: 0; cursor: pointer; padding: 6px 0; }
 	.bar button { background: var(--green-700); color: #fff; padding: 9px 18px; border-radius: 999px; }
 	.receipt { position: relative; max-width: 640px; margin: 0 auto 32px; background: #fff; padding: 28px 28px 22px;
-		box-shadow: 0 1px 2px rgba(11, 61, 38, .05), 0 8px 24px rgba(11, 61, 38, .07); border-radius: 16px; overflow: hidden; }
+		box-shadow: 0 1px 2px rgba(0, 81, 46, .05), 0 8px 24px rgba(0, 81, 46, .07); border-radius: 16px; overflow: hidden; }
 	.receipt::before { content: ""; position: absolute; inset: 0 0 auto; height: 6px; background: var(--green-700); }
 	.top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; padding-bottom: 16px;
 		border-bottom: 1px solid var(--line); }
-	.school { display: flex; gap: 12px; align-items: center; }
-	.mark { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--green-700); display: grid; place-items: center; flex: none; }
-	.mark::after { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--green-700); }
-	.school b { display: block; font-size: 18px; color: var(--green-800); letter-spacing: -.01em; }
+	.school { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+	.school img { display: block; height: 56px; width: auto; }
 	.school span { font-size: 13px; color: var(--muted); }
 	.no { text-align: right; font-size: 13px; color: var(--muted); }
 	.no h1 { margin: 0 0 4px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
@@ -77,8 +76,8 @@
 	{% if cancelled %}<div class="void" aria-label="This receipt was cancelled">CANCELLED</div>{% endif %}
 	<div class="top">
 		<div class="school">
-			<span class="mark" aria-hidden="true"></span>
-			<div><b>{{ school | e }}</b><span>Bengaluru, Karnataka</span></div>
+			<img src="/assets/greendot/images/logo.png" alt="{{ school | e }}">
+			<span>Bengaluru, Karnataka</span>
 		</div>
 		<div class="no">
 			<h1>Fee receipt</h1>

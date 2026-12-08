@@ -11,16 +11,15 @@ app_license = "mit"
 # Green Dot runs on Frappe Education, which itself requires ERPNext.
 required_apps = ["erpnext", "education"]
 
-# Each item in the list will be shown as an app in the apps page
-# add_to_apps_screen = [
-# 	{
-# 		"name": "greendot",
-# 		"logo": "/assets/greendot/logo.png",
-# 		"title": "Green Dot",
-# 		"route": "/greendot",
-# 		"has_permission": "greendot.api.permission.has_app_permission",
-# 	}
-# ]
+# A Green Dot tile on the desk's apps screen, back to the school's own pages.
+add_to_apps_screen = [
+	{
+		"name": "greendot",
+		"logo": "/assets/greendot/images/icon-180.png",
+		"title": "Green Dot",
+		"route": "/overview",
+	}
+]
 
 # The dock, the rail down the left of the desk, is a document rather than a hook. Author it in
 # Manage Dock on a developer-mode site and press Export to App, and it is written to
