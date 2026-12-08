@@ -75,6 +75,11 @@ def get_page():
 def search(query: str):
 	"""Students matching a name ("aarav red"), an admission number or a parent's mobile."""
 	check_counter()
+	return student_rows(find_students(query))[:20]
+
+
+def find_students(query) -> list[str]:
+	"""Students matching a name ("aarav red"), an admission number, a student ID or a parent's mobile."""
 	query = " ".join(cstr(query).split())[:60]
 	if len(query) < 2:
 		return []
@@ -100,7 +105,7 @@ def search(query: str):
 			"Student", filters=[["student_name", "like", f"%{w}%"] for w in words], pluck="name", limit=30
 		)
 	)
-	return student_rows(list(found))[:20]
+	return list(found)
 
 
 def student_rows(students) -> list[dict]:

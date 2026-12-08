@@ -323,10 +323,10 @@
 			card.append(el("details", { class: "more" },
 				el("summary", {}, `No birthday on record (${plural(b.missing.length, "child", "children")}) ›`),
 				el("p", { class: "quiet", style: "font-size:13px;margin:6px 0" },
-					"Left out until their date of birth is corrected: open the child in Desk and fix Date of Birth."),
+					"Left out until their date of birth is corrected. Tap Fix to correct it."),
 				el("div", { class: "people" }, b.missing.map((m) => el("div", { class: "person" },
 					el("span", { class: "who" }, m.name, el("small", {}, m.class_label + (m.recorded ? ` · recorded as ${m.recorded}` : ""))),
-					el("span", { class: "act" }, el("a", { class: "go", href: "/desk/student/" + encodeURIComponent(m.student), target: "_blank" }, "Fix ›")))))));
+					el("span", { class: "act" }, el("a", { class: "go", href: "/students?student=" + encodeURIComponent(m.student) }, "Fix ›")))))));
 		}
 		return card;
 	}

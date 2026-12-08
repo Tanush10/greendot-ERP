@@ -220,8 +220,32 @@ itself; sending automatically would need the WhatsApp Business API.
 - Twins with the same parents get one message naming both.
 - Children with no date of birth, or one that can't be right (Entab's 30-12-1899, or an age over
   21), are left out. The office sees them under **No birthday on record**, with a link to fix each
-  in Desk.
+  on the Students page.
 - Class teachers see a 🎂 note on their attendance register, without the parents' numbers.
+
+### Students
+
+`/students` (`greendot/students.py`) is the office's page for looking after one child at a time,
+without opening Desk. Find a child by name, admission number or a parent's mobile, or open a class.
+The child's page shows their details, parents, brothers and sisters, attendance this year and, for
+staff who can see fees, what is still owed.
+
+- **Edit details** corrects the name, date of birth, gender, roll number and address. A date of
+  birth that makes the child younger than 1 or older than 21, or a roll number another child has,
+  is refused.
+- **Parents**: change a number or name, add a parent, or remove one. A new parent is added to the
+  brothers and sisters too, unless that box is unticked. A number already saved for another parent
+  is refused, so the same person isn't saved twice. If the parent has a login, it moves to the new
+  number.
+- **Change section** moves the child to another section of the same class this year, with the next
+  free roll number.
+- **Mark as left school** records the date, reason and TC number and takes the child off the class
+  lists; **Mark as current again** undoes it.
+- Every change is noted in a plain sentence ("Moved from Grade 5-A to Grade 5-B, roll 34.") with who
+  made it. The last few show at the bottom of the child's page; all of them are on the child's
+  timeline in Desk.
+
+The overview's **No birthday on record** list links each child straight to this page.
 
 ### Frappe Cloud
 
