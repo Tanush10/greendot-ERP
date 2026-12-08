@@ -50,6 +50,7 @@
 	.parent .tools { display: flex; gap: 14px; margin-top: 6px; }
 	.tool { font: inherit; font-size: 14px; background: none; border: 0; padding: 2px 0; color: var(--green-700); font-weight: 600; cursor: pointer; }
 	.tool.red { color: var(--red); }
+	a.tool { text-decoration: none; }
 	.shared { font-size: 13px; color: var(--muted); margin: 0 0 12px; }
 	.form { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--green-50); }
 	.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -289,6 +290,7 @@
 					el("span", {}, p.login === "signed in" ? "Has a login, signed in" : p.login === "made" ? "Has a login, not signed in yet" : "No login yet")),
 				el("div", { class: "tools" },
 					el("button", { type: "button", class: "tool", onclick: () => { editing = "parent:" + p.guardian; message = null; drawStudent(); } }, "Edit"),
+					p.mobile ? el("a", { class: "tool", href: "/parent-logins?student=" + encodeURIComponent(s.student) }, "Login slip") : null,
 					el("button", { type: "button", class: "tool red", onclick: () => {
 						if (confirm(`Remove ${p.name || "this parent"} from ${s.name}? They stay linked to any brothers or sisters.`))
 							save("remove_parent", { guardian: p.guardian }, "parents", "Parent removed.");

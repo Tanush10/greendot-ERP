@@ -107,6 +107,7 @@ Teacher) gives a non-teaching person a login, and **Class Teacher Of** (`5A`, `G
 
 The same page resets a forgotten password: type the mobile number and it gives a new temporary one.
 For a parent who has never logged in, the same box makes their first login.
+For parents, the office normally uses the [login slips](#parent-login-slips) page instead.
 
 ### Student import
 
@@ -246,6 +247,23 @@ staff who can see fees, what is still owed.
   timeline in Desk.
 
 The overview's **No birthday on record** list links each child straight to this page.
+
+### Parent login slips
+
+`/parent-logins` (`greendot/parent_logins.py`, office staff) hands out parents' logins a class at a
+time. Choose a class to see each family and whether each parent has signed in, has a login they
+have never used, or has none yet. Parents with no login are ticked; **Make slips** makes their
+logins and shows A4 cut-out slips, eight to a page: the parent's name, their children, their mobile
+number, a temporary password, and a QR code that opens the parents' page.
+
+- The passwords are only on the slips. They aren't kept, so print them before leaving the page.
+- Ticking a parent who already has a login gives them a new password; their old one stops working.
+  Use this for a parent who has lost theirs: **Login slip** on the Students page opens just that
+  family.
+- If a parent's number is also a staff login (a teacher with a child here), their slip says to use
+  their school password. The office can't change staff passwords.
+- Each slip is noted on the parent's record, so the page shows "Slip printed 8 Dec by Ravi".
+- Parents can choose their own password with **Change password** at the top of their page.
 
 ### Frappe Cloud
 

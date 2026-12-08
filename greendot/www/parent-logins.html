@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<meta name="color-scheme" content="light">
+<title>Parent logins · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 640px; }
+	.wrap { max-width: 608px; }
+	.field-title { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+	.counts { margin: 12px 0 0; font-size: 14px; color: var(--muted); }
+	.counts b { color: var(--ink); }
+	.pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; font-size: 14px; color: var(--muted); }
+	.pick button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; color: var(--ink); cursor: pointer; }
+	.pick button:hover { background: var(--green-50); }
+	.family { padding: 12px 0; border-top: 1px solid var(--line); }
+	.family:first-of-type { border-top: 0; }
+	.kids { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+	.kids .roll { display: inline-block; min-width: 22px; margin-right: 4px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+	.parent { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0 2px; cursor: pointer; }
+	.parent input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--green-700); flex: none; }
+	.parent input:disabled { opacity: .4; }
+	.parent .who { flex: 1; min-width: 0; font-size: 15px; }
+	.parent .who small { display: block; color: var(--muted); font-size: 13px; }
+	.parent .unnamed { color: var(--muted); font-style: italic; }
+	.parent .pill { margin-top: 1px; }
+	.parent a { color: var(--green-700); font-weight: 600; }
+	.none-yet { font-size: 14px; color: var(--muted); padding: 4px 0 0 30px; }
+	.none-yet a { color: var(--green-700); font-weight: 600; }
+	.bar { position: sticky; bottom: 0; margin: 14px 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+		background: rgba(243, 246, 244, .94); backdrop-filter: blur(6px); }
+	.bar .warn-line { font-size: 13px; color: var(--amber); margin: 0 0 8px; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; color: var(--green-800); cursor: pointer; text-decoration: none; display: inline-block; }
+	.ready .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+	.ready .actions .btn { width: auto; font-size: 16px; padding: 11px 22px; }
+
+	/* the slips: a list on screen, A4 sheets of eight on paper */
+	.slips { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin: 14px 16px 0; }
+	.slip { background: #fff; border: 1.5px dashed #b9c4be; border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column;
+		gap: 8px; font-size: 13px; line-height: 1.35; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.slip-top { display: flex; align-items: center; gap: 8px; }
+	.slip-top .mark { width: 20px; height: 20px; background: var(--green-700); }
+	.slip-top .mark::after { width: 8px; height: 8px; background: #fff; }
+	.slip-top b { font-size: 13px; }
+	.slip-top span:last-child { margin-left: auto; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+		color: var(--green-700); }
+	.slip .for { margin: 0; }
+	.slip .for small { display: block; color: #555; font-size: 12px; }
+	.slip-body { display: flex; gap: 12px; align-items: flex-start; }
+	.slip ol { margin: 0; padding-left: 18px; flex: 1; min-width: 0; }
+	.slip li { margin-bottom: 4px; }
+	.slip li b { overflow-wrap: anywhere; }
+	.slip .value { display: block; font-size: 16px; font-weight: 700; letter-spacing: .02em; }
+	.slip .password { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 17px; letter-spacing: .04em; }
+	.slip .qr { width: 84px; height: 84px; flex: none; image-rendering: pixelated; }
+	.slip .small { margin: auto 0 0; font-size: 11px; color: #555; }
+
+	@media print {
+		@page { size: A4; margin: 10mm; }
+		body { background: #fff; }
+		.top, footer, .no-print, #pick, #list, .bar { display: none !important; }
+		main { max-width: none; padding: 0; }
+		.slips { margin: 0; gap: 0; grid-template-columns: 1fr 1fr; }
+		.slip { height: 69mm; border-radius: 0; overflow: hidden; break-inside: avoid; padding: 4mm 5mm; gap: 5px; font-size: 12px; }
+		.slip li { margin-bottom: 2px; }
+		.slip .value { font-size: 15px; }
+		.slip .password { font-size: 16px; }
+		.slip .qr { width: 26mm; height: 26mm; }
+		.slip .small { font-size: 10px; }
+	}
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<span class="mark" aria-hidden="true"></span>
+			<span class="brand-name">Green Dot<small>International School</small></span>
+			<nav class="top-links">
+				<a href="/overview">Overview</a>
+				<a href="/students">Students</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>School office</p>
+			<h1>Parent logins</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first" id="pick">
+		<label for="class" class="field-title">Class</label>
+		<select id="class"><option value="">Choose a class…</option></select>
+		<p class="counts" id="counts">Parents log in with their mobile number. Choose a class to see who has a login and to print
+			slips with a password for those who need one.</p>
+	</section>
+	<div id="list"></div>
+	<div id="slips"></div>
+	<footer>Green Dot International School, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.parent_logins.";
+	const $ = (id) => document.getElementById(id);
+	const STATUS = {
+		"signed in": ["good", "Signed in"],
+		made: ["warn", "Never signed in"],
+		none: ["off", "No login"],
+		staff: ["off", "Staff login"],
+		"no mobile": ["bad", "No mobile"],
+	};
+	let view = null; // get_class / get_family
+	let chosen = new Set(); // guardians ticked
+	let error = null;
+	let busy = false;
+
+	// --- server -----------------------------------------------------------------------------
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) {
+			const body = new FormData();
+			for (const [k, v] of Object.entries(args || {})) body.append(k, v == null ? "" : v);
+			options = { method: "POST", body, headers: { Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		}
+		const res = await fetch(API + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname + location.search); return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return ""; }
+	}
+
+	// --- little helpers ---------------------------------------------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "checked") node.checked = value;
+			else if (key === "disabled") node.disabled = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const phone = (m) => (m || "").replace(/(\d{5})(\d{5})/, "$1 $2");
+	const plural = (n, one, many) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many || one + "s"}`;
+	function setUrl(params) {
+		const url = new URL(location.href);
+		url.search = new URLSearchParams(params).toString();
+		history.replaceState(null, "", url);
+	}
+	const allParents = () => {
+		const seen = new Map();
+		for (const f of view.families) for (const p of f.parents) seen.set(p.guardian, p);
+		return [...seen.values()];
+	};
+	const firstChild = (f) => f.children[0];
+
+	// --- the class --------------------------------------------------------------------------
+	async function openClass(group) {
+		$("slips").replaceChildren();
+		error = null;
+		if (!group) { view = null; setUrl({}); draw(); return; }
+		setUrl({ class: group });
+		await load(() => call("get_class", { student_group: group }));
+	}
+	async function openFamily(student) {
+		await load(() => call("get_family", { student }));
+	}
+	async function load(fetcher) {
+		$("list").replaceChildren(el("section", { class: "card" }, el("p", { class: "quiet" }, "Loading…")));
+		try { view = await fetcher(); } catch (e) { view = null; error = e.message; }
+		chosen = new Set(view ? allParents().filter((p) => p.status === "none").map((p) => p.guardian) : []);
+		draw();
+	}
+
+	function draw() {
+		const list = $("list");
+		drawCounts();
+		if (error) { list.replaceChildren(el("section", { class: "card" }, el("div", { class: "note err", style: "margin:0" }, error))); return; }
+		if (!view) { list.replaceChildren(); return; }
+		const parents = allParents();
+		const count = (s) => parents.filter((p) => s.includes(p.status)).length;
+		const select = (statuses) => { chosen = new Set(parents.filter((p) => statuses.includes(p.status)).map((p) => p.guardian)); draw(); };
+		const card = el("section", { class: "card" },
+			el("div", { class: "head" }, el("h3", {}, view.title), el("span", { class: "quiet" }, plural(view.families.length, "family", "families"))),
+			parents.length ? el("div", { class: "pick" }, "Tick:",
+				el("button", { type: "button", onclick: () => select(["none"]) }, `No login (${count(["none"])})`),
+				el("button", { type: "button", onclick: () => select(["made"]) }, `Never signed in (${count(["made"])})`),
+				el("button", { type: "button", onclick: () => select([]) }, "None")) : null,
+			view.families.length ? view.families.map(familyRow) : el("p", { class: "quiet" }, "No children in this class."));
+		const bar = chosen.size ? actionBar(parents) : null;
+		list.replaceChildren(...[card, bar].filter(Boolean));
+	}
+
+	function drawCounts() {
+		const box = $("counts");
+		if (!view) return;
+		const parents = allParents();
+		const families = view.families.length;
+		const withLogin = view.families.filter((f) => f.parents.some((p) => ["signed in", "made", "staff"].includes(p.status))).length;
+		const signedIn = view.families.filter((f) => f.parents.some((p) => p.status === "signed in")).length;
+		box.replaceChildren(el("b", {}, `${withLogin} of ${plural(families, "family", "families")}`), " have a login; ",
+			el("b", {}, String(signedIn)), " have signed in.", parents.length ? "" : " No parents are saved yet.");
+	}
+
+	function familyRow(f) {
+		const kids = el("div", { class: "kids" }, f.children.map((c, i) => [i ? ", " : "",
+			c.roll ? el("span", { class: "roll" }, String(c.roll)) : null, c.name]));
+		if (!f.parents.length) {
+			return el("div", { class: "family" }, kids, el("div", { class: "none-yet" }, "No parent saved. ",
+				el("a", { href: "/students?student=" + encodeURIComponent(firstChild(f).student) }, "Add one ›")));
+		}
+		return el("div", { class: "family" }, kids, f.parents.map((p) => parentRow(p, f)));
+	}
+
+	function parentRow(p, f) {
+		const [kind, label] = STATUS[p.status];
+		const noMobile = p.status === "no mobile";
+		const box = el("input", { type: "checkbox", checked: chosen.has(p.guardian), disabled: noMobile,
+			onchange: (e) => { e.target.checked ? chosen.add(p.guardian) : chosen.delete(p.guardian); draw(); } });
+		return el("label", { class: "parent" }, box,
+			el("span", { class: "who" },
+				p.name ? p.name : el("span", { class: "unnamed" }, "Name not saved"),
+				p.relation ? ` · ${p.relation}` : "",
+				el("small", {}, noMobile
+					? el("a", { href: "/students?student=" + encodeURIComponent(firstChild(f).student) }, "Add their mobile ›")
+					: [phone(p.mobile), p.slip ? ` · ${p.slip}` : ""])),
+			el("span", { class: "pill " + kind }, label));
+	}
+
+	function actionBar(parents) {
+		const picked = parents.filter((p) => chosen.has(p.guardian));
+		const resets = picked.filter((p) => ["signed in", "made"].includes(p.status)).length;
+		return el("div", { class: "bar" },
+			resets ? el("p", { class: "warn-line" }, `${plural(resets, "parent")} already ${resets === 1 ? "has" : "have"} a login. ` +
+				"Their slip has a new password, and the old one stops working.") : null,
+			el("button", { type: "button", class: "btn", disabled: busy, onclick: () => makeSlips(picked, resets) },
+				busy ? "Making slips…" : `Make ${plural(picked.length, "slip")}`));
+	}
+
+	// --- slips ------------------------------------------------------------------------------
+	async function makeSlips(picked, resets) {
+		if (resets && !confirm(`${plural(resets, "parent")} will get a new password, and their old one will stop working. Go ahead?`)) return;
+		busy = true; draw();
+		try {
+			const r = await call("make_slips", { guardians: JSON.stringify(picked.map((p) => p.guardian)) }, true);
+			busy = false;
+			showSlips(r);
+		} catch (e) {
+			busy = false; draw();
+			$("list").prepend(el("section", { class: "card" }, el("div", { class: "note err", style: "margin:0" }, e.message)));
+		}
+	}
+
+	function showSlips(r) {
+		const backTo = view ? view.title : "the class";
+		const back = () => {
+			$("slips").replaceChildren();
+			$("pick").hidden = false;
+			const params = new URLSearchParams(location.search);
+			if (params.get("class")) openClass(params.get("class"));
+			else if (params.get("student")) openFamily(params.get("student"));
+		};
+		$("pick").hidden = true;
+		$("list").replaceChildren();
+		$("slips").replaceChildren(
+			el("section", { class: "card first ready no-print" },
+				el("h3", {}, `${plural(r.slips.length, "slip")} ready`),
+				el("div", { class: "note ok", style: "margin:10px 0 0" },
+					"Print them now. The passwords are only on these slips: they aren't kept, and this page won't show them again."),
+				el("div", { class: "actions" },
+					el("button", { type: "button", class: "btn", onclick: () => window.print() }, "Print slips"),
+					el("button", { type: "button", class: "sec", onclick: back }, "Back to " + backTo))),
+			el("div", { class: "slips" }, r.slips.map((s) => slip(s, r))));
+		window.scrollTo(0, 0);
+	}
+
+	function slip(s, r) {
+		const kids = s.children.map((c) => c.class_label ? `${c.name} (${c.class_label})` : c.name).join(", ");
+		return el("article", { class: "slip" },
+			el("div", { class: "slip-top" }, el("span", { class: "mark", "aria-hidden": "true" }),
+				el("b", {}, "Green Dot International School"), el("span", {}, "Parent login")),
+			el("p", { class: "for" }, "For ", el("b", {}, s.name || "the parent"), el("small", {}, "Parent of " + (kids || "—"))),
+			el("div", { class: "slip-body" },
+				el("ol", {},
+					el("li", {}, "Scan the code, or open ", el("b", {}, r.site + "/parent")),
+					el("li", {}, "Mobile number", el("span", { class: "value" }, phone(s.mobile))),
+					s.password
+						? el("li", {}, "Password", el("span", { class: "value password" }, s.password))
+						: el("li", {}, "Password: the one you already use for your school login")),
+				el("img", { class: "qr", src: r.qr, alt: "QR code for " + r.url })),
+			el("p", { class: "small" }, "See attendance, homework, notices and fees. Keep this slip private; " +
+				"if you lose the password, the school office will give you a new one."));
+	}
+
+	// --- start ------------------------------------------------------------------------------
+	async function start() {
+		let page;
+		try { page = await call("get_page"); }
+		catch (e) { error = e.message; $("class").disabled = true; draw(); return; }
+		$("class").append(...page.classes.map((c) => el("option", { value: c.group }, c.label)));
+		$("class").addEventListener("change", (e) => openClass(e.target.value));
+		const params = new URLSearchParams(location.search);
+		if (params.get("class")) { $("class").value = params.get("class"); await openClass(params.get("class")); }
+		else if (params.get("student")) await openFamily(params.get("student"));
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>

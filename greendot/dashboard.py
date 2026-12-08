@@ -415,6 +415,7 @@ def links(roles) -> list[dict]:
 	items = [
 		(roles & COUNTER_ROLES, "/fee-counter", "Fee counter", "Take fees, print receipts"),
 		(office, "/students", "Students", "Find a child, fix details"),
+		(office, "/parent-logins", "Parent logins", "Print login slips by class"),
 		(office, "/notices", "Notices", "Post to parents"),
 		(office, "/homework", "Homework", "See or post homework"),
 		(office, "/attendance", "Attendance", "Mark or correct a class"),

@@ -50,7 +50,9 @@ def guardians_with_mobile(mobile: str, unlinked_only: bool = False) -> list[str]
 	filters = {"mobile_number": ["like", "%" + "%".join(mobile) + "%"]}
 	if unlinked_only:
 		filters["user"] = ["is", "not set"]
-	rows = frappe.get_all("Guardian", filters=filters, fields=["name", "mobile_number"], order_by="creation asc")
+	rows = frappe.get_all(
+		"Guardian", filters=filters, fields=["name", "mobile_number"], order_by="creation asc"
+	)
 	return [r.name for r in rows if parse_mobile(r.mobile_number) == mobile]
 
 
@@ -87,10 +89,16 @@ def make_phone_user(full_name: str, mobile: str, roles: list[str]):
 		return user, None
 
 	first_name, _space, last_name = full_name.strip().partition(" ")
+	email = f"{mobile}@{LOGIN_DOMAIN}"
+	n = 1
+	while frappe.db.exists("User", email):
+		# the number once belonged to a login that has since moved to another number
+		n += 1
+		email = f"{mobile}.{n}@{LOGIN_DOMAIN}"
 	user = frappe.get_doc(
 		{
 			"doctype": "User",
-			"email": f"{mobile}@{LOGIN_DOMAIN}",
+			"email": email,
 			"first_name": first_name,
 			"last_name": last_name,
 			"mobile_no": mobile,
@@ -127,15 +135,23 @@ def reset_phone_login(mobile: str):
 		if not guardian:
 			frappe.throw(_("No staff login or parent uses the mobile number {0}.").format(mobile))
 		user, password = make_guardian_login(guardian)
-		return {"mobile": mobile, "temporary_password": password, "new_login": True,
-			"name": frappe.db.get_value("Guardian", guardian, "guardian_name")}
+		return {
+			"mobile": mobile,
+			"temporary_password": password,
+			"new_login": True,
+			"name": frappe.db.get_value("Guardian", guardian, "guardian_name"),
+		}
 	# A teacher who is also a parent: the same login opens their children in the parent portal.
 	for guardian in guardians_with_mobile(mobile, unlinked_only=True):
 		make_guardian_login(guardian)
 	password = make_temporary_password()
 	update_password(user, password)
-	return {"mobile": mobile, "temporary_password": password, "new_login": False,
-		"name": frappe.db.get_value("User", user, "full_name")}
+	return {
+		"mobile": mobile,
+		"temporary_password": password,
+		"new_login": False,
+		"name": frappe.db.get_value("User", user, "full_name"),
+	}
 
 
 def make_temporary_password() -> str:
