@@ -42,6 +42,8 @@
 	.gd .save button { display: block; width: 100%; max-width: 640px; margin: 0 auto; padding: 14px;
 		border: 0; border-radius: 12px; background: #1d4ed8; color: #fff; font-weight: 600; font-size: 17px; }
 	.gd .save button:disabled { background: #9ca3af; }
+	.gd .note.bday { background: #ecfdf3; color: #14532d; }
+	.gd .cake { margin-left: 6px; }
 	.gd-links { max-width: 640px; margin: 8px auto 0; display: flex; justify-content: flex-end; gap: 18px;
 		font-size: 15px; }
 	.gd-links a { color: #146c43; font-weight: 600; text-decoration: none; }
@@ -195,6 +197,7 @@
 		const saved = r.students.some((s) => s.status);
 		const counts = { Present: 0, Absent: 0, Leave: 0 };
 		Object.values(statuses).forEach((s) => counts[s]++);
+		const bdays = new Set(r.birthdays.map((b) => b.student));
 		show(
 			backLink(),
 			el("h1", {}, r.label),
@@ -205,6 +208,9 @@
 					? note("Saved" + (r.saved_by ? " by " + r.saved_by : "") + (r.saved_at ? ", " + r.saved_at : "") +
 						". You can change it and save again.", "good")
 					: note("Everyone starts as present. Tap A for absent or L for leave, then save.")),
+			r.birthdays.length ? note("🎂 " + r.birthdays.map((b) =>
+				`${b.name} ${b.when ? "turned " + b.age + " on " + b.when : "turns " + b.age + " today"}`).join(". ") +
+				". Wish them in class!", "bday") : null,
 			r.holiday ? null : [
 				el("div", { class: "counts" },
 					el("span", {}, el("b", { class: "p" }, counts.Present), " present"),
@@ -212,7 +218,8 @@
 					el("span", {}, el("b", { class: "l" }, counts.Leave), " leave")),
 				r.students.map((s) => el("div", { class: "row" },
 					el("span", { class: "roll" }, s.roll || ""),
-					el("span", { class: "student" }, s.student_name),
+					el("span", { class: "student" }, s.student_name,
+						bdays.has(s.student) ? el("span", { class: "cake", title: "Birthday", "aria-label": "Birthday" }, "🎂") : null),
 					el("span", { class: "seg" }, Object.keys(LABEL).map((status) => el("button", {
 						class: status + (statuses[s.student] === status ? " on" : ""),
 						"aria-label": s.student_name + " " + status,

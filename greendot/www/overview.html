@@ -75,6 +75,16 @@
 	.person .who small { display: block; color: var(--muted); font-size: 12.5px; }
 	.person .act { display: flex; gap: 12px; align-items: center; flex: none; font-variant-numeric: tabular-nums; }
 	a.call, a.go { color: var(--green-700); font-weight: 600; text-decoration: none; font-size: 14px; white-space: nowrap; }
+	.wish { padding: 12px 0; border-top: 1px solid var(--line); }
+	.head + .wish { border-top: 0; padding-top: 2px; }
+	.wish .kid { font-size: 15px; font-weight: 600; }
+	.wish .kid small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
+	.wish .person { border-top: 0; padding: 6px 0 0; }
+	a.send { flex: none; background: var(--green-700); color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 600;
+		font-size: 14px; text-decoration: none; white-space: nowrap; }
+	a.send:hover { background: var(--green-800); }
+	a.send.again { background: var(--green-50); color: var(--green-700); }
+	.sent { display: block; color: var(--green-700); font-size: 12.5px; margin-top: 2px; }
 	.class-head { font-size: 12.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 12px 0 2px; }
 	.drawer { background: var(--bg); border-radius: 12px; padding: 4px 12px; margin: 2px 0 8px; }
 	.drawer .person { border-top-color: #e2e8e4; }
@@ -143,9 +153,10 @@
 <!-- csrf_token -->
 <script>
 (() => {
-	const API = "/api/method/greendot.dashboard.";
+	const API = "/api/method/greendot.";
 	const $ = (id) => document.getElementById(id);
 	let data = null;
+	let birthdays = null; // get_birthdays for the same day; null if it couldn't load
 	let openClass = null; // the dues class whose list is open
 	const duesCache = {};
 
@@ -201,7 +212,8 @@
 	async function load(day) {
 		$("grid").classList.add("loading");
 		try {
-			data = await get("get_overview", day ? { day } : null);
+			[data, birthdays] = await Promise.all([get("dashboard.get_overview", day ? { day } : null),
+				get("birthdays.get_birthdays", day ? { day } : null).catch(() => null)]);
 		} catch (e) {
 			$("grid").classList.remove("loading");
 			$("filter").replaceChildren(el("div", { class: "note err", style: "margin:0" }, e.message));
@@ -224,10 +236,10 @@
 		let cards;
 		if (data.fees) {
 			const order = (card, n) => { card.style.order = n; return card; };
-			cards = [el("div", { class: "stack" }, order(attendanceCard(), 1), order(activityCard(), 4)),
-				order(feesCard(), 2), order(duesCard(), 3), order(linksCard(), 5)];
+			cards = [el("div", { class: "stack" }, order(attendanceCard(), 1), order(birthdaysCard(), 2), order(activityCard(), 5)),
+				order(feesCard(), 3), order(duesCard(), 4), order(linksCard(), 6)];
 		} else {
-			cards = [attendanceCard(), activityCard(), linksCard()];
+			cards = [attendanceCard(), birthdaysCard(), activityCard(), linksCard()];
 		}
 		$("grid").replaceChildren(...cards);
 		if (data.fees) drawChart();
@@ -281,6 +293,57 @@
 				}))));
 		}
 		return card;
+	}
+
+	// --- birthdays --------------------------------------------------------------------------
+	// "Send wish" opens WhatsApp with the wish typed out; the tap is logged so the office sees it's done.
+	function birthdaysCard() {
+		const b = birthdays;
+		const card = el("section", { class: "card", id: "birthdays" }, el("div", { class: "head" }, el("h3", {}, "Birthdays 🎂"),
+			b && b.wishes.length ? el("span", { class: "quiet" }, plural(b.wishes.reduce((n, w) => n + w.children.length, 0), "child", "children")) : null));
+		if (!b) {
+			card.append(el("p", { class: "quiet", style: "margin:0" }, "Birthdays couldn't be loaded. Reload the page to try again."));
+			return card;
+		}
+		if (!b.wishes.length) card.append(el("p", { class: "quiet", style: "margin:0" }, data.is_today ? "No birthdays today." : "No birthdays that day."));
+		for (const w of b.wishes) {
+			const names = w.children.map((c) => c.name);
+			card.append(el("div", { class: "wish" },
+				el("div", { class: "kid" }, names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names.at(-1) : names[0],
+					el("small", {}, w.children.map((c) => `${c.class_label} · ${w.belated ? "turned" : "turns"} ${c.age}`).join(" · "),
+						w.belated ? ` · birthday was ${w.when}` : "")),
+				w.parents.length ? w.parents.map((p) => el("div", { class: "person" },
+					el("span", { class: "who" }, p.name || "Parent", el("small", {}, phone(p.mobile)),
+						p.sent_by ? el("span", { class: "sent" }, `✓ Sent by ${p.sent_by}, ${p.sent_at}`) : null),
+					b.can_send ? el("a", { class: "send" + (p.sent_by ? " again" : ""), href: p.url, target: "_blank", rel: "noopener",
+						title: "Opens WhatsApp with the wish typed out", onclick: () => logWish(w, p) }, p.sent_by ? "Send again" : "Send wish") : null))
+					: el("div", { class: "quiet", style: "font-size:13px;margin-top:6px" }, "No parent's mobile on record.")));
+		}
+		if (b.missing && b.missing.length) {
+			card.append(el("details", { class: "more" },
+				el("summary", {}, `No birthday on record (${plural(b.missing.length, "child", "children")}) ›`),
+				el("p", { class: "quiet", style: "font-size:13px;margin:6px 0" },
+					"Left out until their date of birth is corrected: open the child in Desk and fix Date of Birth."),
+				el("div", { class: "people" }, b.missing.map((m) => el("div", { class: "person" },
+					el("span", { class: "who" }, m.name, el("small", {}, m.class_label + (m.recorded ? ` · recorded as ${m.recorded}` : ""))),
+					el("span", { class: "act" }, el("a", { class: "go", href: "/desk/student/" + encodeURIComponent(m.student), target: "_blank" }, "Fix ›")))))));
+		}
+		return card;
+	}
+
+	async function logWish(w, p) {
+		try {
+			const res = await fetch("/api/method/greendot.birthdays.log_wish", {
+				method: "POST", keepalive: true,
+				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
+				body: JSON.stringify({ students: w.children.map((c) => c.student), mobile: p.mobile, birthday: w.date }),
+			});
+			if (!res.ok) return;
+			Object.assign(p, (await res.json()).message);
+			const old = $("birthdays"), fresh = birthdaysCard();
+			fresh.style.order = old.style.order;
+			old.replaceWith(fresh);
+		} catch (e) { /* the wish still opened; only the "sent" mark is missing */ }
 	}
 
 	// --- fees -------------------------------------------------------------------------------
@@ -413,7 +476,7 @@
 		openClass = openClass === group ? null : group;
 		render();
 		if (openClass && !duesCache[group]) {
-			try { duesCache[group] = await get("get_dues", { student_group: group }); }
+			try { duesCache[group] = await get("dashboard.get_dues", { student_group: group }); }
 			catch (e) { duesCache[group] = []; alert(e.message); }
 			if (openClass === group) render();
 		}
@@ -421,7 +484,7 @@
 
 	async function download() {
 		let rows;
-		try { rows = await get("get_dues"); } catch (e) { return alert(e.message); }
+		try { rows = await get("dashboard.get_dues"); } catch (e) { return alert(e.message); }
 		const head = ["Class", "Roll", "Student", "Admission no", "Parent", "Mobile", "Owed", "Oldest due date", "Days overdue"];
 		const cell = (v) => {
 			let s = v == null ? "" : String(v);

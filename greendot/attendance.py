@@ -80,7 +80,9 @@ def get_classes(date: str | None = None):
 
 @frappe.whitelist()
 def get_class_attendance(student_group: str, date: str | None = None):
-	"""The class register for one day: every student, with the status saved so far."""
+	"""The class register for one day: every student, with the status saved so far, and birthdays."""
+	from greendot.birthdays import class_birthdays  # birthdays builds on this module
+
 	date = check_can_mark(student_group, date)
 	saved = dict(
 		frappe.get_all(
@@ -105,6 +107,7 @@ def get_class_attendance(student_group: str, date: str | None = None):
 		"students": [{**s, "status": saved.get(s["student"])} for s in class_students(student_group)],
 		"saved_at": format_datetime(last[0].modified, "d MMM, h:mm a") if last else None,
 		"saved_by": frappe.utils.get_fullname(last[0].modified_by) if last else None,
+		"birthdays": class_birthdays(student_group, date),
 	}
 
 

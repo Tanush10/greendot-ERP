@@ -22,6 +22,7 @@ from frappe.utils import flt, formatdate, getdate, now_datetime, today
 
 from greendot.attendance import TEACHER_ROLE, current_year, holidays_between, short_label
 from greendot.homework import homework_for_class
+from greendot.logins import parse_mobile
 from greendot.notices import notices_for_class
 from greendot.parent_portal import INVOICE
 from greendot.student_import import ADMISSION_FIELD
@@ -125,6 +126,41 @@ def parent_name(guardians) -> str | None:
 		return None
 	name = frappe.db.get_value("Guardian", guardians[0], "guardian_name") or ""
 	return None if name.startswith(PLACEHOLDER_GUARDIAN) else display_name(name)
+
+
+def parent_contacts(students) -> dict:
+	"""{student: [{mobile, name}, ...]}: their parents' mobiles, in the order the parents were added.
+
+	name is None for the stand-in "Parent of …" made at import, until the real names come in.
+	"""
+	links = frappe.get_all(
+		"Student Guardian",
+		filters={"parenttype": "Student", "parent": ["in", list(students) or [""]]},
+		fields=["parent", "guardian"],
+		order_by="idx asc",
+	)
+	guardians = {
+		g.name: g
+		for g in frappe.get_all(
+			"Guardian",
+			filters={"name": ["in", [link.guardian for link in links] or [""]]},
+			fields=["name", "guardian_name", "mobile_number"],
+		)
+	}
+	result = {}
+	for link in links:
+		guardian = guardians.get(link.guardian)
+		mobile = guardian and parse_mobile(guardian.mobile_number)
+		known = result.setdefault(link.parent, [])
+		if mobile and all(c["mobile"] != mobile for c in known):
+			name = guardian.guardian_name or ""
+			known.append(
+				{
+					"mobile": mobile,
+					"name": None if name.startswith(PLACEHOLDER_GUARDIAN) else display_name(name),
+				}
+			)
+	return result
 
 
 def display_name(name) -> str:

@@ -32,7 +32,7 @@ from greendot.attendance import (
 )
 from greendot.fee_counter import COUNTER_ROLES, PAYMENT
 from greendot.logins import parse_mobile
-from greendot.parent_home import current_classes, display_name
+from greendot.parent_home import current_classes, display_name, parent_contacts
 from greendot.parent_portal import INVOICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -177,27 +177,8 @@ def absentees(day, groups) -> list[dict]:
 
 
 def parent_mobiles(students) -> dict:
-	"""{student: [mobile, ...]} from their guardians, in the order the guardians were added."""
-	links = frappe.get_all(
-		"Student Guardian",
-		filters={"parenttype": "Student", "parent": ["in", list(students) or [""]]},
-		fields=["parent", "guardian"],
-		order_by="idx asc",
-	)
-	numbers = dict(
-		frappe.get_all(
-			"Guardian",
-			filters={"name": ["in", [link.guardian for link in links] or [""]]},
-			fields=["name", "mobile_number"],
-			as_list=True,
-		)
-	)
-	result = {}
-	for link in links:
-		mobile = parse_mobile(numbers.get(link.guardian))
-		if mobile and mobile not in result.setdefault(link.parent, []):
-			result[link.parent].append(mobile)
-	return result
+	"""{student: [mobile, ...]} from their parents, in the order the parents were added."""
+	return {s: [c["mobile"] for c in contacts] for s, contacts in parent_contacts(students).items()}
 
 
 # --- fees -------------------------------------------------------------------------------------

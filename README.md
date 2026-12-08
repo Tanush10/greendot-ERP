@@ -207,6 +207,22 @@ Pick a date to see an earlier day, up to about a year back.
 The office (Academics User) sees attendance and activity but not the fees. Teachers and parents
 can't open the page.
 
+### Birthdays
+
+The overview's **Birthdays** card (`greendot/birthdays.py`) lists the children whose birthday is
+today, with their parents' numbers. **Send wish** opens WhatsApp (the app on a phone, WhatsApp Web
+on a computer) with the wish typed out to that parent, ready to send. The tap is logged as a
+**Birthday Wish**, so the card shows "Sent by …" to the rest of the office. Nothing goes out by
+itself; sending automatically would need the WhatsApp Business API.
+
+- Birthdays on a Sunday or holiday (from the school's Holiday List) come up again on the next school
+  day as belated wishes.
+- Twins with the same parents get one message naming both.
+- Children with no date of birth, or one that can't be right (Entab's 30-12-1899, or an age over
+  21), are left out. The office sees them under **No birthday on record**, with a link to fix each
+  in Desk.
+- Class teachers see a 🎂 note on their attendance register, without the parents' numbers.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not
