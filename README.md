@@ -374,6 +374,29 @@ Head Mistress / Principal's signature, and the school's address at the foot.
   Entab's own TCs weren't kept here, so those can't be reprinted.
 - Teachers and parents can't see TCs.
 
+### Year-end promotion
+
+`/promotion` (System Managers; `greendot/promotion.py`) moves every child up into next school year.
+It sets up next year (1 April to 31 March, with its classes, as in School structure) and puts each
+child into a class for it. This year's classes, attendance and fees aren't touched, so it can run
+any time before the new year starts.
+
+- Each class's suggested destination is the next class up in the same section (Grade 5-A to Grade
+  6-A). Where that section doesn't exist next year (Grade 1-E, say), its children are shared out
+  across the next class's sections, girls and boys by name, each to the smallest section. Montessori
+  goes M-0 to M-1 and so on, M-4 Flower to Grade 1. Grade 10 leaves.
+- The office can change where a whole class goes, or open **Child by child** to keep one child back
+  or move them somewhere else.
+- **Move everyone up** runs in the background (about a minute for the whole school) and the page
+  shows how far it has got. Each child's history notes where they are going.
+- Running it again keeps children where they were put unless their choice changed, so it can be
+  used to correct a few children. Next year's roll numbers go by name until the year starts.
+- The joining date from Entab is kept (Education would otherwise reset it to the new enrolment).
+- In the new year's first six months, the page lists last year's children who weren't given a class
+  (Grade 10 who finished, and anyone left out). **Mark them as left** records them as left on 31
+  March, with "Finished Grade 10" or "Didn't continue". Once that is done, the page moves on to
+  planning the year after.
+
 ### Parent login slips
 
 `/parent-logins` (`greendot/parent_logins.py`, office staff) hands out parents' logins a class at a

@@ -482,6 +482,7 @@ def links(roles) -> list[dict]:
 		(office, "/homework", "Homework", "See or post homework"),
 		(office, "/attendance", "Attendance", "Mark or correct a class"),
 		("System Manager" in roles, "/student-import", "Student import", "From Entab's class lists"),
+		("System Manager" in roles, "/promotion", "Moving up", "Put every child into next year's class"),
 		("System Manager" in roles, "/parent-import", "Parents from Entab", "Fathers, mothers and addresses"),
 		(roles & IMPORT_ROLES, "/fee-import", "Fees from Entab", "Bring this year's fees over"),
 		("System Manager" in roles, "/staff-logins", "Staff logins", "Logins and passwords"),

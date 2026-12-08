@@ -1,0 +1,223 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Moving up{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok-bg: #dcfce7; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb; --muted: #6b7280;
+		max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #007945; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.link { font: inherit; font-size: 14px; padding: 0; border: 0; background: none; color: #007945; cursor: pointer; white-space: nowrap; }
+	.gd button:disabled { background: #9ca3af; color: #fff; cursor: default; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd td.num, .gd th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.gd select { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #cfd8d3; border-radius: 8px; background: #fff;
+		max-width: 100%; }
+	.gd select.changed { border-color: #007945; box-shadow: 0 0 0 1px #007945; }
+	.gd tr.kids > td { background: #f8faf9; padding: 4px 8px 10px 28px; }
+	.gd tr.kids table { margin: 0; }
+	.gd tr.kids td { border-bottom-color: #eef1ef; }
+	.gd .now { color: var(--muted); font-size: 13px; }
+	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd .bar > div { height: 100%; background: #007945; transition: width 0.4s; }
+	.gd .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+	.gd .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+	.gd .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+	.gd .tile span { color: var(--muted); font-size: 14px; }
+	.gd .sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 16px; font-size: 14px; margin: 8px 0; }
+	.gd .sizes span { display: flex; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 4px 0; }
+	.gd .sizes b { font-variant-numeric: tabular-nums; }
+	@media (max-width: 640px) { .gd .scroll { overflow-x: auto; } }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-promote">
+	<h1 id="gd-title">Moving up</h1>
+	<p class="muted">Puts every child into next school year's class. This year's classes, attendance and fees are not
+		touched, so you can do this any time before the new year starts and run it again to correct it.</p>
+	<div id="gd-body"><p class="muted">Loading…</p></div>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let page = null; // get_page
+	const classChoice = {}; // class group -> choice, where changed from the suggestion
+	const childChoice = {}; // student -> choice, where changed from "with the class"
+	const open = new Set(); // classes showing child by child
+
+	// --- server: reads are GETs; the CSRF token for POSTs is written at the end of the page -------
+	async function call(method, args, read) {
+		const url = "/api/method/greendot.promotion." + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args || {}), { headers: { Accept: "application/json" } })
+			: fetch(url, { method: "POST", body: JSON.stringify(args || {}),
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" } }));
+		if (res.status === 401) { location.href = "/login?redirect-to=/promotion"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = "";
+			try { msg = JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(msg || "Something went wrong. Please try again.");
+		}
+		return data.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const n = (x) => x.toLocaleString("en-IN");
+	const plural = (x, one, many) => `${n(x)} ${x === 1 ? one : many || one + "s"}`;
+	const day = (iso) => new Date(iso + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+	const labelOf = (value) => (page.targets.find((t) => t.value === value) || {}).label || value;
+
+	// --- the page ---------------------------------------------------------------------------
+	async function load() {
+		try { page = await call("get_page", {}, true); }
+		catch (e) { $("gd-body").replaceChildren(note(e.message, "err")); return; }
+		if (page.no_year) { $("gd-body").replaceChildren(note("This school year isn't set up yet.", "err")); return; }
+		draw();
+		if (["queued", "running"].includes(page.progress.state)) follow();
+	}
+
+	function draw() {
+		const { old: o, new: w } = page;
+		$("gd-title").textContent = `Moving up to ${w.name}`;
+		const kids = page.classes.reduce((s, c) => s + c.children.length, 0);
+		const leaving = page.classes.reduce((s, c) => s + c.children.filter((k) => choiceOf(c, k) === "leave").length, 0);
+		const parts = [
+			el("div", { class: "tiles" },
+				el("div", { class: "tile" }, el("b", {}, n(kids)), el("span", {}, `children in ${o.name}`)),
+				el("div", { class: "tile" }, el("b", {}, n(page.placed)), el("span", {}, `already in a ${w.name} class`)),
+				el("div", { class: "tile" }, el("b", {}, n(leaving)), el("span", {}, "leaving (Grade 10 and any you pick)"))),
+			el("p", {}, `${w.name} runs from ${day(w.start)} to ${day(w.end)}. `,
+				w.exists ? "It is set up already." : "It will be set up with the same classes and sections as this year."),
+		];
+		if (page.started && page.not_placed.length) parts.push(leftBox());
+		parts.push(el("h2", {}, "Where each class goes"),
+			el("p", { class: "muted" }, "Suggested: the next class up in the same section; where that section doesn't exist next year, " +
+				"shared out evenly across the sections (girls and boys mixed); Grade 10 leaves. Change a class, or open " +
+				"Child by child to keep a child back or move them somewhere else."),
+			el("div", { class: "scroll" }, classTable()),
+			el("div", { id: "gd-run" }, runBox()));
+		if (page.sizes.length) parts.push(el("h2", {}, `${w.name} classes so far`),
+			el("div", { class: "sizes" }, page.sizes.map((s) => el("span", {}, s.label, el("b", {}, n(s.count))))));
+		$("gd-body").replaceChildren(...parts);
+	}
+
+	const choiceOf = (c, k) => childChoice[k.student] || classChoice[c.group] || c.choice;
+
+	function classTable() {
+		const rows = [];
+		for (const c of page.classes) {
+			const chosen = classChoice[c.group] || c.choice;
+			const changed = c.children.filter((k) => childChoice[k.student]).length;
+			rows.push(el("tr", {},
+				el("td", {}, el("b", {}, c.label)),
+				el("td", { class: "num" }, n(c.children.length)),
+				el("td", {}, el("select", { class: classChoice[c.group] ? "changed" : null, "aria-label": `Where ${c.label} goes`,
+					onchange: (e) => { if (e.target.value === c.choice) delete classChoice[c.group]; else classChoice[c.group] = e.target.value; draw(); } },
+					page.targets.map((t) => el("option", { value: t.value, selected: t.value === chosen }, t.label)))),
+				el("td", {}, el("button", { type: "button", class: "link", "aria-expanded": String(open.has(c.group)),
+					onclick: () => { open.has(c.group) ? open.delete(c.group) : open.add(c.group); draw(); } },
+					(open.has(c.group) ? "Hide children" : "Child by child ›") + (changed ? ` (${changed} changed)` : "")))));
+			if (open.has(c.group)) rows.push(el("tr", { class: "kids" }, el("td", { colspan: 4 }, el("table", {}, el("tbody", {},
+				c.children.map((k) => el("tr", {},
+					el("td", { class: "num" }, k.roll || ""),
+					el("td", {}, k.name, k.placed ? el("div", { class: "now" }, `Now in ${k.placed} next year`) : null),
+					el("td", {}, el("select", { class: childChoice[k.student] ? "changed" : null, "aria-label": `Where ${k.name} goes`,
+						onchange: (e) => { if (e.target.value) childChoice[k.student] = e.target.value; else delete childChoice[k.student]; draw(); } },
+						el("option", { value: "" }, `With the class (${labelOf(chosen)})`),
+						page.targets.filter((t) => !t.value.startsWith("share:")).map((t) =>
+							el("option", { value: t.value, selected: t.value === childChoice[k.student] }, t.label)))))))))));
+		}
+		return el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, `${page.old.name} class`), el("th", { class: "num" }, "Children"),
+			el("th", {}, `Goes to in ${page.new.name}`), el("th", {}))), el("tbody", {}, rows));
+	}
+
+	function runBox() {
+		const s = page.progress;
+		const out = [];
+		if (s.state === "done") {
+			out.push(note(`Done: ${plural(s.placed, "child is", "children are")} in a ${page.new.name} class. ` +
+				(s.leaving ? `${plural(s.leaving, "child", "children")} won't be in a class next year; once ${page.new.name} starts, mark them as left here.` : ""), "good"));
+		}
+		if (s.state === "failed") out.push(note("It stopped with an error: " + (s.error || "unknown") + ". Press the button to carry on.", "err"));
+		if (s.state === "stopped") out.push(note("It was interrupted. Press the button to carry on from where it stopped.", "warn"));
+		if (s.failures && s.failures.length) out.push(note(`${plural(s.failures.length, "child", "children")} couldn't be moved: ` +
+			s.failures.map((f) => `${f.name} (${f.reason})`).join("; "), "err"));
+		out.push(el("button", { type: "button", class: "main", id: "gd-go", onclick: go },
+			page.placed ? `Update ${page.new.name} classes` : `Move everyone up to ${page.new.name}`));
+		if (page.placed) out.push(el("p", { class: "muted" }, "Children already in a class next year stay there unless you changed where they go."));
+		return out;
+	}
+
+	function leftBox() {
+		const list = page.not_placed;
+		return el("div", { class: "box", style: "margin:16px 0" },
+			el("b", {}, `${plural(list.length, "child", "children")} from ${page.old.name} with no class in ${page.new.name}`),
+			el("p", { class: "muted", style: "margin:4px 0 8px" }, "Grade 10 who finished, and anyone left out. If they have left, mark them " +
+				`as left on ${day(page.old.end)}; if not, give them a class above and press Update.`),
+			el("details", {}, el("summary", {}, "See who"), el("ul", {}, list.map((c) => el("li", {}, `${c.name}, ${c.class}`)))),
+			el("button", { type: "button", class: "main", onclick: async (e) => {
+				if (!confirm(`Mark ${plural(list.length, "child", "children")} as left school on ${day(page.old.end)}?`)) return;
+				e.target.disabled = true;
+				try { const r = await call("mark_left", {}); await load(); $("gd-body").prepend(note(`${plural(r.marked, "child", "children")} marked as left.`, "good")); }
+				catch (err) { e.target.disabled = false; e.target.after(note(err.message, "err")); }
+			} }, "Mark them as left"));
+	}
+
+	async function go() {
+		const changes = Object.keys(classChoice).length + Object.keys(childChoice).length;
+		if (!confirm(`Put the children into their ${page.new.name} classes` + (changes ? `, with your ${plural(changes, "change")}` : "") + "?")) return;
+		$("gd-go").disabled = true;
+		try {
+			await call("start", { choices: classChoice, children: childChoice });
+			follow();
+		} catch (e) { $("gd-go").disabled = false; $("gd-run").prepend(note(e.message, "err")); }
+	}
+
+	async function follow() {
+		let s;
+		try { s = await call("progress", {}, true); } catch (e) { return setTimeout(follow, 3000); }
+		if (s.state === "queued" || s.state === "running") {
+			const pct = s.total ? Math.round((s.done * 100) / s.total) : 0;
+			$("gd-run").replaceChildren(el("p", {}, s.current || (s.total ? `Moving up: ${n(s.done)} of ${n(s.total)} children` : "Starting…")),
+				el("div", { class: "bar" }, el("div", { style: `width:${pct}%` })), el("p", { class: "muted" }, "You can leave this page; it carries on."));
+			return setTimeout(follow, 2000);
+		}
+		for (const k of Object.keys(classChoice)) delete classChoice[k];
+		for (const k of Object.keys(childChoice)) delete childChoice[k];
+		await load();
+	}
+
+	load();
+})();
+</script>
+{% endblock %}
