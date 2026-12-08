@@ -26,6 +26,7 @@ from frappe import _
 from frappe.utils import add_days, cint, formatdate, getdate, today, validate_email_address
 
 from greendot.attendance import current_year, short_label
+from greendot.leads import after_admit
 from greendot.logins import LOGIN_DOMAIN, guardians_with_mobile, parse_mobile
 from greendot.parent_home import PLACEHOLDER_GUARDIAN, current_classes, display_name
 from greendot.parent_messages import sender_name
@@ -36,7 +37,7 @@ from greendot.students import RELATIONS, age_on, check_office, note_change, put_
 ENQUIRY = "Admission Enquiry"
 OPEN = ("New", "Follow up", "Visited")
 ADMITTED, NOT_JOINING = "Admitted", "Not joining"
-SOURCES = ("Walk-in", "Phone call", "Website", "Referral", "Other")
+SOURCES = ("Walk-in", "Phone call", "Website", "Facebook / Instagram", "Referral", "Other")
 FOLLOW_UP_STATUSES = (*OPEN, NOT_JOINING)
 SEPARATE_RUN = 900  # admission numbers from here up are a separate run in Entab's data
 AGES_AT_JOINING = range(1, 18)
@@ -128,6 +129,7 @@ def enquiry_row(r) -> dict:
 		"asked": formatdate(r.creation, "d MMM yyyy"),
 		"student": r.student,
 		"admission_number": r.admission_number,
+		"from_lead_manager": bool(r.get("lead_id")),
 	}
 
 
@@ -450,6 +452,7 @@ def admit(
 	doc.flags.ignore_permissions = True
 	doc.save()
 	note_change(student, _("Admitted from enquiry {0} to {1}.").format(doc.name, short_label(student_group)))
+	after_admit(doc.name)
 	return get_enquiry(name)
 
 

@@ -179,6 +179,12 @@ after_migrate = ["greendot.install.after_migrate"]
 # Scheduled Tasks
 # ---------------
 
+scheduler_events = {
+	"cron": {
+		"*/10 * * * *": ["greendot.leads.scheduled"],
+	},
+}
+
 # scheduler_events = {
 # 	"all": [
 # 		"greendot.tasks.all"

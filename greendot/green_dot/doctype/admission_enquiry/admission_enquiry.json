@@ -25,7 +25,9 @@
   "notes",
   "section_admission",
   "student",
-  "admission_number"
+  "admission_number",
+  "lead_id",
+  "lead_reported"
  ],
  "fields": [
   {
@@ -117,7 +119,7 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Heard about us",
-   "options": "\nWalk-in\nPhone call\nWebsite\nReferral\nOther"
+   "options": "\nWalk-in\nPhone call\nWebsite\nFacebook / Instagram\nReferral\nOther"
   },
   {
    "fieldname": "next_follow_up",
@@ -152,9 +154,26 @@
    "fieldtype": "Data",
    "label": "Admission number",
    "read_only": 1
+  },
+  {
+   "fieldname": "lead_id",
+   "fieldtype": "Data",
+   "label": "Lead Manager lead",
+   "read_only": 1,
+   "unique": 1,
+   "no_copy": 1,
+   "description": "The lead in the Lead Manager this enquiry came from."
+  },
+  {
+   "fieldname": "lead_reported",
+   "fieldtype": "Check",
+   "label": "Admission sent to the Lead Manager",
+   "read_only": 1,
+   "no_copy": 1,
+   "default": "0"
   }
  ],
- "modified": "2026-12-08 13:00:00.000000",
+ "modified": "2026-12-09 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "Admission Enquiry",

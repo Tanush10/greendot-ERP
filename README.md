@@ -435,6 +435,43 @@ Applicant forms are left as they are, unused.)
   in use is refused.
 - The first admission into next year creates its Academic Year (1 April to 31 March) and classes.
 
+### Lead Manager
+
+The school's Lead Manager (the separate `greendot-leads` app on Supabase, where the admissions team
+works each enquiry from New to Admitted) is connected to Admissions here (`greendot/leads.py`).
+Nothing in the Lead Manager is changed: the ERP signs in to it as one of its staff and uses its
+normal API, so its own security rules apply.
+
+- **Lead Manager → ERP.** Every 10 minutes, leads the team has marked **Applied** or **Admitted**
+  come into `/enquiries` as enquiries due for follow-up today, marked "from the Lead Manager", ready
+  to admit. Each lead comes in once; corrections made here aren't overwritten. A family the office
+  had already typed in (same mobile and child's name) is linked, not doubled. The grade maps
+  Playschool → M-0, Montessori 1–3 → M-1 to M-3, Grade 1–10 as they are. Leads for Grade 11–12, or
+  with no 10-digit mobile, are listed on the page as "couldn't bring in". A lead without the child's
+  name comes in as "Child of …", with a note to correct it before admitting.
+- **ERP → Lead Manager.** When the office admits the child here, the lead is marked Admitted there
+  with a note: "Admitted in the school ERP: Grade 5-A, admission no. 001/GDIS/2027-28". If the Lead
+  Manager can't be reached, admitting still works and the lead is updated on the next run.
+- The line under the search box on `/enquiries` shows when it last checked and what happened, with
+  **Bring in now**.
+
+**Connecting it** (once, on the live site):
+
+1. In the Lead Manager's Supabase project, make a login for the ERP (Authentication → Users → Add
+   user, with its own email and a long password, "Auto confirm" ticked). Then add it as a counsellor,
+   in the SQL Editor:
+   ```sql
+   insert into public.staff (id, full_name, role)
+   select id, 'School ERP', 'counsellor' from auth.users where email = 'the-erp-login-email';
+   ```
+   It shows in the Lead Manager's staff list as "School ERP", and its notes and status changes are in
+   each lead's history under that name.
+2. In the ERP, open Desk → **Lead Manager Settings** (or "Connect it ›" on `/enquiries` as System
+   Manager). Fill in the Supabase Project URL, the **anon / publishable** key (the one the Lead
+   Manager dashboard uses, never the service_role or secret key), that login's email and password.
+   To bring in only some campuses, list them one per line. Tick **Bring in leads** and save.
+3. Press **Bring in now** on `/enquiries`.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not

@@ -1,0 +1,109 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 10:00:00.000000",
+ "description": "Connects Admissions to the school's Lead Manager (Supabase). The Lead Manager itself is not changed.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "field_order": [
+  "enabled",
+  "supabase_url",
+  "anon_key",
+  "column_break_1",
+  "login_email",
+  "login_password",
+  "campuses",
+  "section_last",
+  "last_sync",
+  "last_result",
+  "last_ok"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Bring in leads from the Lead Manager",
+   "default": "0",
+   "description": "Every 10 minutes, leads marked Applied or Admitted in the Lead Manager come into Admissions (/enquiries). When the office admits a child here, the lead is marked Admitted there."
+  },
+  {
+   "fieldname": "supabase_url",
+   "fieldtype": "Data",
+   "label": "Lead Manager address",
+   "description": "The Supabase Project URL, like https://abcd1234.supabase.co (Supabase: Project Settings, API)."
+  },
+  {
+   "fieldname": "anon_key",
+   "fieldtype": "Small Text",
+   "label": "Anon (publishable) key",
+   "description": "The same key the Lead Manager dashboard uses (VITE_SUPABASE_ANON_KEY). Never the service_role or secret key."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "login_email",
+   "fieldtype": "Data",
+   "label": "Lead Manager login email",
+   "options": "Email",
+   "description": "A Lead Manager staff login made for the ERP (counsellor role)."
+  },
+  {
+   "fieldname": "login_password",
+   "fieldtype": "Password",
+   "label": "Its password"
+  },
+  {
+   "fieldname": "campuses",
+   "fieldtype": "Small Text",
+   "label": "Only these campuses",
+   "description": "One per line, as the Lead Manager writes them (for example Gunjur / Varthur). Leave empty to bring in every campus. Leads without a campus always come in."
+  },
+  {
+   "fieldname": "section_last",
+   "fieldtype": "Section Break",
+   "label": "Last time"
+  },
+  {
+   "fieldname": "last_sync",
+   "fieldtype": "Datetime",
+   "label": "Last checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_result",
+   "fieldtype": "Small Text",
+   "label": "What happened",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_ok",
+   "fieldtype": "Check",
+   "label": "Worked",
+   "read_only": 1,
+   "default": "0"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Lead Manager Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -24,6 +24,10 @@
 	.sec:hover { background: var(--green-50); }
 	.sec.danger { color: var(--red); }
 	.due-line { margin: 12px 0 0; font-size: 14px; color: var(--red); font-weight: 600; }
+	.leads-line { margin: 10px 0 0; font-size: 13px; color: var(--muted, #6b7280); display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+	.leads-line button, .leads-line a { font: inherit; font-weight: 600; color: var(--green, #007945); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: none; }
+	.leads-line button:disabled { color: inherit; cursor: default; }
+	.leads-line .err { color: var(--red); }
 	.row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font: inherit;
 		background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; cursor: pointer; color: var(--ink); }
 	.row:first-of-type { border-top: 0; }
@@ -83,6 +87,7 @@
 			<button type="button" class="sec" id="new">+ New enquiry</button>
 		</div>
 		<p class="due-line" id="due" hidden></p>
+		<p class="leads-line" id="leads" hidden></p>
 	</section>
 	<div id="body"></div>
 	<footer>Green Dot International School, Bengaluru</footer>
@@ -111,7 +116,7 @@
 			for (const [k, v] of Object.entries(args || {})) body.append(k, v == null ? "" : v);
 			options = { method: "POST", body, headers: { Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
 		}
-		const res = await fetch(API + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
+		const res = await fetch((method.startsWith("greendot.") ? "/api/method/" : API) + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
 		if (res.status === 401) { location.href = "/login?redirect-to=/enquiries"; return; }
 		const body = await res.json().catch(() => ({}));
 		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
@@ -187,7 +192,7 @@
 		const sub = r.status === "Admitted" ? `Admitted · ${r.admission_number || ""}` : r.follow_up_label || `Asked ${r.asked}`;
 		return el("button", { type: "button", class: "row", onclick: () => openEnquiry(r.name) },
 			el("span", { class: "what" }, el("b", {}, r.child_name),
-				el("small", {}, `${r.class_label} · ${r.year} · ${r.parent_name}`),
+				el("small", {}, `${r.class_label} · ${r.year} · ${r.parent_name}` + (r.from_lead_manager ? " · from the Lead Manager" : "")),
 				el("small", { class: r.due ? "due" : "" }, sub)),
 			pill(r.status));
 	}
@@ -367,6 +372,30 @@
 		}
 	}
 
+	// --- the Lead Manager -------------------------------------------------------------------
+	async function drawLeads() {
+		let s;
+		try { s = await call("greendot.leads.get_status", {}); } catch (e) { return; }
+		const box = $("leads");
+		if (!s.on) {
+			box.hidden = !s.can_set_up;
+			box.replaceChildren(el("span", {}, "The Lead Manager isn't connected."),
+				el("a", { href: "/desk/lead-manager-settings" }, "Connect it ›"));
+			return;
+		}
+		box.hidden = false;
+		box.replaceChildren(
+			el("span", {}, "Lead Manager: " + (s.last_label ? `checked ${s.last_label}. ` : "not checked yet. "),
+				s.last_result ? el("span", { class: s.last_ok ? "" : "err" }, s.last_result) : null),
+			el("button", { type: "button", onclick: async (e) => {
+				e.target.disabled = true; e.target.textContent = "Checking…";
+				try { const r = await call("greendot.leads.sync_now", {}, true); if (r.brought && mode === "list") showList(); }
+				catch (err) { /* shown in the line below */ }
+				drawLeads();
+			} }, "Bring in now"),
+			s.can_set_up ? el("a", { href: "/desk/lead-manager-settings" }, "Settings ›") : "");
+	}
+
 	// --- start ------------------------------------------------------------------------------
 	async function start() {
 		try { page = await call("get_page"); }
@@ -377,6 +406,7 @@
 		}
 		$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(showList, 250); });
 		$("new").addEventListener("click", showNew);
+		drawLeads();
 		const params = new URLSearchParams(location.search);
 		if (params.get("enquiry")) await openEnquiry(params.get("enquiry"));
 		else if (params.get("new")) showNew();
