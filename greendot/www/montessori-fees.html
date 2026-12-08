@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Fees · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	:root { --overdue: #b42318; --not-due: #b7791f; --bar: var(--green-700); --track: var(--green-100); }
+	main { max-width: 1040px; }
+	.wrap { max-width: 1008px; }
+	.grid { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+	.grid > .card { min-width: 0; }
+	@media (min-width: 900px) {
+		.grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 0 8px; }
+		.grid .card { margin: 14px 8px 0; }
+		.grid .wide { grid-column: 1 / -1; }
+	}
+	.loading { opacity: .55; transition: opacity .15s; }
+	.filter { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
+	.filter .day { font-size: 18px; font-weight: 650; }
+	.filter .day small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+	.filter select { width: auto; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #cfd8d3; border-radius: 10px; background: #fff; }
+	.filter .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+	a.btn.small { padding: 9px 16px; font-size: 15px; width: auto; text-decoration: none; }
+	table.branches { width: 100%; border-collapse: collapse; font-size: 14px; }
+	table.branches th, table.branches td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	table.branches th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+	table.branches th:first-child, table.branches td:first-child { text-align: left; }
+	table.branches td.bad { color: var(--overdue); }
+	table.branches tfoot td { font-weight: 650; border-bottom: 0; }
+	table.branches button { font: inherit; color: var(--green-700); font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+	.scroll { overflow-x: auto; }
+	/* class names carry the branch ("M1 · Bidaraguppe"), so they need more room than on the overview */
+	#dues .bar-row { grid-template-columns: minmax(96px, 150px) 1fr auto; }
+	/* figures */
+	.hero { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+	.hero b { font-size: 52px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--green-800); }
+	.hero span { color: var(--muted); font-size: 15px; }
+	.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; }
+	@media (min-width: 600px) { .tiles.four { grid-template-columns: repeat(4, 1fr); } }
+	.tile { background: var(--bg); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+	.tile .label { font-size: 13px; color: var(--muted); }
+	.tile .value { font-size: 22px; font-weight: 650; letter-spacing: -.01em; margin-top: 2px; white-space: nowrap; }
+	.tile .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+	.tile.bad .value { color: var(--red); }
+
+	/* meters and bar rows */
+	.meter { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; }
+	.meter i { display: block; height: 100%; background: var(--bar); border-radius: 999px; }
+	.meter-head { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; gap: 8px; }
+	.meter-head b { font-weight: 600; }
+	.section-title { font-size: 14px; font-weight: 650; margin: 18px 0 8px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+	.section-title small { font-weight: 400; color: var(--muted); font-size: 13px; }
+	.bars { display: grid; gap: 2px; }
+	.bar-row { display: grid; grid-template-columns: 88px 1fr auto; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; width: 100%;
+		background: none; border: 0; font: inherit; font-size: 14px; color: var(--ink); text-align: left; }
+	button.bar-row { cursor: pointer; border-radius: 8px; }
+	button.bar-row:hover .track, button.bar-row:focus-visible .track { filter: brightness(1.08); }
+	.bar-row .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.bar-row .track { height: 14px; display: flex; gap: 2px; min-width: 0; }
+	.bar-row .track i { display: block; height: 100%; min-width: 3px; }
+	.bar-row .track i:last-child { border-radius: 0 4px 4px 0; }
+	.bar-row .fig { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.bar-row .fig small { display: block; font-size: 12px; color: var(--muted); }
+	.bar-row[aria-expanded=true] .name { font-weight: 650; }
+	.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin: 0 0 8px; flex-wrap: wrap; }
+	.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+
+	/* lists */
+	.people { display: grid; gap: 0; }
+	.person { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+	.person:first-child { border-top: 0; }
+	.person .who { min-width: 0; }
+	.person .who small { display: block; color: var(--muted); font-size: 12.5px; }
+	.person .act { display: flex; gap: 12px; align-items: center; flex: none; font-variant-numeric: tabular-nums; }
+	a.call, a.go { color: var(--green-700); font-weight: 600; text-decoration: none; font-size: 14px; white-space: nowrap; }
+	.wish { padding: 12px 0; border-top: 1px solid var(--line); }
+	.head + .wish { border-top: 0; padding-top: 2px; }
+	.wish .kid { font-size: 15px; font-weight: 600; }
+	.wish .kid small { display: block; color: var(--muted); font-size: 13px; font-weight: 400; margin-top: 2px; }
+	.wish .person { border-top: 0; padding: 6px 0 0; }
+	a.send { flex: none; background: var(--green-700); color: #fff; border-radius: 999px; padding: 8px 16px; font-weight: 600;
+		font-size: 14px; text-decoration: none; white-space: nowrap; }
+	a.send:hover { background: var(--green-800); }
+	a.send.again { background: var(--green-50); color: var(--green-700); }
+	a.send.small { padding: 5px 13px; font-size: 13px; }
+	.due { padding: 10px 0; border-top: 1px solid #e2e8e4; font-size: 14px; }
+	.due:first-child { border-top: 0; }
+	.due-top { display: flex; justify-content: space-between; gap: 10px; }
+	.due-top b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.due small { display: block; color: var(--muted); font-size: 12.5px; }
+	.due-acts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 7px; }
+	.sent { display: block; color: var(--green-700); font-size: 12.5px; margin-top: 2px; }
+	.class-head { font-size: 12.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 12px 0 2px; }
+	.drawer { background: var(--bg); border-radius: 12px; padding: 4px 12px; margin: 2px 0 8px; }
+	.drawer .person { border-top-color: #e2e8e4; }
+	details.more { margin-top: 14px; }
+	details.more summary { cursor: pointer; color: var(--green-700); font-weight: 600; font-size: 14px; list-style: none; padding: 4px 0; }
+	details.more summary::-webkit-details-marker { display: none; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0;
+		border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+	.empty { color: var(--muted); font-size: 14px; margin: 6px 0 0; }
+	.holiday { padding: 14px; border-radius: 12px; background: var(--bg); color: var(--muted); }
+
+	/* the month chart */
+	.chart { position: relative; }
+	.chart svg { display: block; width: 100%; overflow: visible; }
+	.chart .grid-line { stroke: var(--line); stroke-width: 1; }
+	.chart .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+	.chart .month { fill: var(--muted); font-size: 11px; }
+	.chart .month.now { fill: var(--ink); font-weight: 650; }
+	.chart .col { fill: var(--bar); }
+	.chart .col, .chart text, .chart .grid-line { pointer-events: none; }
+	.chart .hit { fill: transparent; cursor: default; outline: none; }
+	.chart .hit:focus-visible, .chart .hit.on { fill: rgba(20, 108, 67, .07); }
+	.chart .tip-label { fill: var(--ink); font-size: 11.5px; font-weight: 600; }
+	.tooltip { position: absolute; pointer-events: none; background: #fff; border-radius: 10px; padding: 7px 10px; font-size: 13px;
+		box-shadow: 0 2px 10px rgba(11, 61, 38, .16); white-space: nowrap; transform: translate(-50%, -100%); z-index: 2; }
+	.tooltip b { display: block; font-size: 15px; }
+	.tooltip span { color: var(--muted); }
+	table.view { width: 100%; border-collapse: collapse; font-size: 14px; }
+	table.view td, table.view th { padding: 6px 0; border-bottom: 1px solid var(--line); text-align: left; font-variant-numeric: tabular-nums; }
+	table.view th { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+	table.view td:last-child, table.view th:last-child { text-align: right; }
+
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori">Dashboard</a>
+				<a href="/fee-counter?school=montessori" id="counter-link" hidden>Fee counter</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Fees</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first filter" id="filter"><p class="quiet">Loading…</p></section>
+	<div class="grid" id="grid"></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.";
+	const $ = (id) => document.getElementById(id);
+	let data = null;
+	let branch = new URLSearchParams(location.search).get("branch") || "all";
+	let openClass = null; // the dues class whose list is open
+	let duesCache = {};
+
+	// --- helpers ----------------------------------------------------------------------------
+	async function get(method, args) {
+		return answer(await fetch(API + method + (args ? "?" + new URLSearchParams(args) : ""), { headers: { Accept: "application/json" } }));
+	}
+	async function answer(res) {
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-fees"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = "";
+			try { msg = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(msg || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	function svg(tag, attrs, ...children) {
+		const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value != null) node.setAttribute(key, value);
+		}
+		node.append(...children.flat().filter((c) => c != null));
+		return node;
+	}
+	const rupees = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+	function short(n) { // ₹4.1 Cr, ₹12.5 L, ₹47K
+		const trim = (x, d) => x.toFixed(d).replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+		if (n >= 1e7) return "₹" + trim(n / 1e7, n >= 1e8 ? 1 : 2) + " Cr";
+		if (n >= 1e5) return "₹" + trim(n / 1e5, 1) + " L";
+		if (n >= 1e3) return "₹" + trim(n / 1e3, n >= 1e4 ? 0 : 1) + "K";
+		return rupees(n);
+	}
+	const money = (n) => (n >= 1e5 ? short(n) : rupees(n));
+	const plural = (n, one, many) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many || one + "s"}`;
+	const phone = (m) => m.replace(/(\d{5})(\d{5})/, "$1 $2");
+	const call = (m, text) => m ? el("a", { class: "call", href: "tel:+91" + m, title: "Call " + phone(m) }, text || phone(m)) : null;
+	const tile = (label, value, sub, opts = {}) => el("div", { class: "tile" + (opts.bad ? " bad" : ""), title: opts.title },
+		el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+
+	// --- loading ----------------------------------------------------------------------------
+	async function load() {
+		$("grid").classList.add("loading");
+		try { data = await get("montessori_fees.get_page", { branch }); }
+		catch (e) {
+			$("grid").classList.remove("loading");
+			$("filter").replaceChildren(el("div", { class: "note err", style: "margin:0" }, e.message));
+			return;
+		}
+		$("grid").classList.remove("loading");
+		branch = data.branch;
+		$("counter-link").hidden = !data.can_take;
+		render();
+	}
+
+	function render() {
+		const many = data.branches.length > 1;
+		$("filter").replaceChildren(
+			el("div", { class: "day" }, branch === "all" ? (many ? "All branches" : data.branches[0] || "") : branch,
+				el("small", {}, `${data.year_name} school year · as of today`)),
+			el("div", { class: "controls" },
+				many ? el("select", { "aria-label": "Branch", onchange: (e) => { branch = e.target.value; openClass = null; duesCache = {};
+					history.replaceState(null, "", branch === "all" ? location.pathname : "?branch=" + encodeURIComponent(branch)); load(); } },
+					el("option", { value: "all" }, "All branches"),
+					data.branches.map((b) => el("option", { value: b, selected: b === branch }, b))) : null,
+				data.can_take ? el("a", { class: "btn small", href: "/fee-counter?school=montessori" }, "Take fees") : null));
+		$("grid").replaceChildren(feesCard(), branchesCard(), duesCard());
+		drawChart();
+	}
+
+	// --- fees collected ----------------------------------------------------------------------
+	function feesCard() {
+		const f = data;
+		const maxMode = Math.max(...f.modes.map((m) => m.amount), 1);
+		return el("section", { class: "card", id: "fees" },
+			el("div", { class: "head" }, el("h3", {}, "Fees collected")),
+			el("div", { class: "tiles" },
+				tile("Today", money(f.day), plural(f.receipts_day, "receipt"), { title: rupees(f.day) }),
+				tile(f.month_name, money(f.month), null, { title: rupees(f.month) }),
+				tile("This school year", money(f.year), f.before_erp ? `${f.year_name}, plus ${money(f.before_erp)} paid before the ERP` : `${f.year_name} so far`, { title: rupees(f.year) }),
+				tile("Still owed", money(f.dues.total), f.dues.overdue ? `${money(f.dues.overdue)} overdue` : "None overdue", { bad: f.dues.overdue > 0, title: rupees(f.dues.total) })),
+			el("div", { class: "section-title" }, `Each month, ${f.year_name}`,
+				el("button", { type: "button", class: "small-btn", id: "chart-toggle", onclick: toggleTable }, showTable ? "Chart" : "Table")),
+			el("div", { class: "chart", id: "chart" }),
+			el("div", { class: "section-title" }, `${f.month_name} by how they paid`),
+			f.modes.length ? el("div", { class: "bars" }, f.modes.map((m) => el("div", { class: "bar-row", title: `${m.mode}: ${rupees(m.amount)} from ${plural(m.count, "receipt")}` },
+				el("span", { class: "name" }, m.mode),
+				el("span", { class: "track" }, el("i", { style: `width:${(m.amount * 100) / maxMode}%;background:var(--bar)` })),
+				el("span", { class: "fig" }, money(m.amount), el("small", {}, plural(m.count, "receipt"))))))
+			: el("p", { class: "empty" }, `Nothing collected at the counter in ${f.month_name} yet.`));
+	}
+
+	let showTable = false;
+	function toggleTable() {
+		showTable = !showTable;
+		$("chart-toggle").textContent = showTable ? "Chart" : "Table";
+		drawChart();
+	}
+
+	function drawChart() {
+		const box = $("chart");
+		if (!box) return;
+		const months = data.months;
+		if (showTable) {
+			box.replaceChildren(el("table", { class: "view" },
+				el("thead", {}, el("tr", {}, el("th", {}, "Month"), el("th", {}, "Collected"))),
+				el("tbody", {}, months.filter((m) => !m.future).map((m) => el("tr", {}, el("td", {}, m.name), el("td", {}, rupees(m.amount)))))));
+			return;
+		}
+		const width = Math.max(260, box.clientWidth || 320), plotH = 150, top = 18, axisH = 22, left = 44;
+		const max = Math.max(...months.map((m) => m.amount), 0);
+		const step = niceStep(max / 3 || 1);
+		const yMax = Math.max(step * Math.ceil(max / step), step);
+		const band = (width - left) / months.length;
+		const barW = Math.min(24, band * 0.62);
+		const y = (v) => top + plotH - (v / yMax) * plotH;
+		const tip = el("div", { class: "tooltip", hidden: true });
+		const ticks = [];
+		for (let v = 0; v <= yMax + 1e-6; v += step) {
+			ticks.push(svg("line", { class: "grid-line", x1: left, x2: width, y1: y(v), y2: y(v) }),
+				svg("text", { class: "tick", x: left - 8, y: y(v) + 4, "text-anchor": "end" }, v ? short(v) : "0"));
+		}
+		const marks = months.map((m, i) => {
+			const cx = left + band * i + band / 2;
+			const h = (m.amount / yMax) * plotH;
+			const parts = [];
+			if (m.amount > 0) {
+				const r = Math.min(4, h, barW / 2), x0 = cx - barW / 2, x1 = cx + barW / 2, yb = top + plotH, yt = yb - h;
+				parts.push(svg("path", { class: "col", d: `M${x0},${yb}V${yt + r}Q${x0},${yt} ${x0 + r},${yt}H${x1 - r}Q${x1},${yt} ${x1},${yt + r}V${yb}Z` }));
+			}
+			if (m.current && m.amount > 0) parts.push(svg("text", { class: "tip-label", x: cx, y: y(m.amount) - 6, "text-anchor": "middle" }, short(m.amount)));
+			parts.push(svg("text", { class: "month" + (m.current ? " now" : ""), x: cx, y: top + plotH + 16, "text-anchor": "middle" }, m.label));
+			const show = () => {
+				hit.classList.add("on");
+				tip.replaceChildren(el("b", {}, m.future ? "—" : rupees(m.amount)), el("span", {}, m.name));
+				tip.style.left = cx + "px"; tip.style.top = Math.max(y(m.amount), top) - 8 + "px"; tip.hidden = false;
+			};
+			const hide = () => { hit.classList.remove("on"); tip.hidden = true; };
+			const hit = svg("rect", { class: "hit", x: left + band * i, y: top, width: band, height: plotH, tabindex: m.future ? null : 0,
+				"aria-label": `${m.name}: ${rupees(m.amount)}`, onpointerenter: show, onpointermove: show, onpointerleave: hide, onfocus: show, onblur: hide });
+			return [hit, ...parts];
+		});
+		box.replaceChildren(svg("svg", { viewBox: `0 0 ${width} ${top + plotH + axisH}`, height: top + plotH + axisH, role: "img",
+			"aria-label": "Fees collected each month" }, ticks, marks.flat()), tip);
+	}
+	function niceStep(raw) {
+		const p = Math.pow(10, Math.floor(Math.log10(raw)));
+		return [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw);
+	}
+	let resizeTimer;
+	window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => data && drawChart(), 150); });
+
+	// --- branches ----------------------------------------------------------------------------
+	function branchesCard() {
+		const rows = data.branch_rows;
+		const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+		const pick = (b) => () => { branch = b; openClass = null; duesCache = {};
+			history.replaceState(null, "", "?branch=" + encodeURIComponent(b)); load(); };
+		return el("section", { class: "card", id: "branches" },
+			el("div", { class: "head" }, el("h3", {}, rows.length > 1 ? "Branches" : "This year's fees")),
+			el("p", { class: "quiet", style: "margin:-6px 0 12px" }, `Fees billed for ${data.year_name}, what has been paid on them (at the counter or before the ERP) and what is owed now.`),
+			el("div", { class: "scroll" }, el("table", { class: "branches" },
+				el("thead", {}, el("tr", {}, ["Branch", "Children", "Fees", "Paid", "Owed", "Overdue"].map((h) => el("th", {}, h)))),
+				el("tbody", {}, rows.map((r) => el("tr", {},
+					el("td", {}, rows.length > 1 ? el("button", { type: "button", onclick: pick(r.branch) }, r.branch) : r.branch),
+					el("td", {}, r.children.toLocaleString("en-IN")), el("td", { title: rupees(r.fees) }, money(r.fees)),
+					el("td", { title: rupees(r.paid) }, money(r.paid)), el("td", { title: rupees(r.owed) }, money(r.owed)),
+					el("td", { class: r.overdue > 0 ? "bad" : null, title: rupees(r.overdue) }, r.overdue > 0 ? money(r.overdue) : "—")))),
+				rows.length > 1 ? el("tfoot", {}, el("tr", {}, el("td", {}, "Total"), el("td", {}, sum("children").toLocaleString("en-IN")),
+					el("td", {}, money(sum("fees"))), el("td", {}, money(sum("paid"))), el("td", {}, money(sum("owed"))),
+					el("td", {}, sum("overdue") > 0 ? money(sum("overdue")) : "—"))) : null)));
+	}
+
+	// --- dues ---------------------------------------------------------------------------------
+	function duesCard() {
+		const d = data.dues;
+		const max = Math.max(...d.classes.map((c) => c.amount), 1);
+		const card = el("section", { class: "card wide", id: "dues" },
+			el("div", { class: "head" }, el("h3", {}, "Who still owes"),
+				d.students ? el("button", { type: "button", class: "small-btn", onclick: download }, "Download list") : null),
+			el("p", { class: "quiet", style: "margin:-6px 0 14px" }, d.students
+				? `${money(d.total)} from ${plural(d.students, "child", "children")}, as of now. Tap a class to see who.`
+				: "Nobody owes anything right now."));
+		if (!d.students) return card;
+		card.append(el("div", { class: "legend" },
+			el("span", { style: "--c:var(--overdue)" }, "Overdue"), el("span", { style: "--c:var(--not-due)" }, "Not due yet")));
+		const rows = el("div", { class: "bars" });
+		for (const c of d.classes) {
+			const notDue = c.amount - c.overdue;
+			rows.append(el("button", { type: "button", class: "bar-row", "aria-expanded": String(openClass === c.student_group),
+				title: `${c.label}: ${rupees(c.overdue)} overdue, ${rupees(notDue)} not due yet`, onclick: () => toggleClass(c.student_group) },
+				el("span", { class: "name" }, c.label),
+				el("span", { class: "track", style: `width:${(c.amount * 100) / max}%` },
+					c.overdue > 0 ? el("i", { style: `flex:${c.overdue};background:var(--overdue)` }) : null,
+					notDue > 0 ? el("i", { style: `flex:${notDue};background:var(--not-due)` }) : null),
+				el("span", { class: "fig" }, money(c.amount), el("small", {}, plural(c.students, "child", "children")))));
+			if (openClass === c.student_group) rows.append(drawer(c.student_group));
+		}
+		card.append(rows);
+		return card;
+	}
+
+	function drawer(group) {
+		const box = el("div", { class: "drawer" });
+		const list = duesCache[group];
+		if (!list) { box.append(el("p", { class: "empty", style: "padding:8px 0" }, "Loading…")); return box; }
+		box.append(...list.map((s) => el("div", { class: "due" },
+			el("div", { class: "due-top" }, el("span", {}, s.roll ? `${s.roll}. ${s.name}` : s.name), el("b", {}, rupees(s.amount))),
+			el("small", {}, [s.parent, s.overdue ? `overdue since ${s.oldest}` : s.oldest && `due ${s.oldest}`].filter(Boolean).join(" · ")),
+			s.reminded ? el("span", { class: "sent" }, `✓ Reminded by ${s.reminded.by}, ${s.reminded.label}`) : null,
+			el("div", { class: "due-acts" },
+				s.reminder ? el("a", { class: "send small" + (s.reminded ? " again" : ""), href: s.reminder.url, target: "_blank", rel: "noopener",
+					title: "Opens WhatsApp with the reminder typed out", onclick: () => logReminder(s) }, s.reminded ? "Remind again" : "Remind") : null,
+				s.mobiles[0] ? call(s.mobiles[0], "Call") : null,
+				data.can_take ? el("a", { class: "go", href: "/fee-counter?school=montessori&student=" + encodeURIComponent(s.student) }, "Take fees") : null))));
+		return box;
+	}
+
+	async function toggleClass(group) {
+		openClass = openClass === group ? null : group;
+		$("dues").replaceWith(duesCard());
+		if (openClass && !duesCache[group]) {
+			try { duesCache[group] = await get("montessori_fees.get_dues", { branch, student_group: group }); }
+			catch (e) { duesCache[group] = []; alert(e.message); }
+			if (openClass === group) $("dues").replaceWith(duesCard());
+		}
+	}
+
+	async function logReminder(s) {
+		try {
+			const res = await fetch(API + "parent_messages.log_reminder", {
+				method: "POST", keepalive: true,
+				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
+				body: JSON.stringify({ student: s.student, mobile: s.reminder.mobile }),
+			});
+			if (!res.ok) return;
+			const r = (await res.json()).message;
+			s.reminded = { by: r.sent_by, label: r.sent_at };
+			$("dues").replaceWith(duesCard());
+		} catch (e) { /* the message still opened; only the "sent" mark is missing */ }
+	}
+
+	async function download() {
+		let rows;
+		try { rows = await get("montessori_fees.get_dues", { branch }); } catch (e) { return alert(e.message); }
+		const head = ["Branch", "Class", "Roll", "Child", "Reg. No.", "Parent", "Mobile", "Owed", "Oldest due date", "Days overdue", "Last reminder"];
+		const cell = (v) => {
+			let s = v == null ? "" : String(v);
+			if (/^[=+\-@]/.test(s)) s = "'" + s; // keep spreadsheets from treating text as a formula
+			return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+		};
+		const lines = [head, ...rows.map((r) => [r.branch, r.class_label, r.roll, r.name, r.reg, r.parent, r.mobiles.join(" / "), r.amount, r.oldest, r.days,
+			r.reminded ? `${r.reminded.date} by ${r.reminded.by}` : ""])]
+			.map((r) => r.map(cell).join(","));
+		const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+		const a = el("a", { href: URL.createObjectURL(blob), download: `montessori-fees-owed-${data.today}.csv` });
+		document.body.append(a); a.click(); a.remove();
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", load);
+})();
+</script>
+</body>
+</html>

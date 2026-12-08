@@ -24,6 +24,7 @@
 	.school { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
 	.school img { display: block; height: 56px; width: auto; }
 	.school span { font-size: 13px; color: var(--muted); }
+	.school .name { font-size: 22px; font-weight: 700; color: var(--green-800); letter-spacing: -.01em; }
 	.no { text-align: right; font-size: 13px; color: var(--muted); }
 	.no h1 { margin: 0 0 4px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
 	.no b { color: var(--ink); font-weight: 600; }
@@ -69,15 +70,20 @@
 </head>
 <body>
 <nav class="bar">
-	{% if staff %}<a href="/fee-counter">← Fee counter</a>{% else %}<a href="/parent">← Back</a>{% endif %}
+	{% if staff %}<a href="{{ counter_url }}">← Fee counter</a>{% else %}<a href="/parent">← Back</a>{% endif %}
 	<button type="button" onclick="window.print()">Print</button>
 </nav>
 <article class="receipt">
 	{% if cancelled %}<div class="void" aria-label="This receipt was cancelled">CANCELLED</div>{% endif %}
 	<div class="top">
 		<div class="school">
+			{% if montessori %}
+			<b class="name">Green Dot Montessori</b>
+			<span>{{ branch | e }} branch, Bengaluru, Karnataka</span>
+			{% else %}
 			<img src="/assets/greendot/images/logo.png" alt="{{ school | e }}">
 			<span>Bengaluru, Karnataka</span>
+			{% endif %}
 		</div>
 		<div class="no">
 			<h1>Fee receipt</h1>
@@ -88,7 +94,7 @@
 	<div class="who">
 		<div><span>Student</span><b>{{ student | e }}</b></div>
 		<div><span>Class</span><b>{{ (class_label or "—") | e }}</b></div>
-		{% if admission_number %}<div><span>Admission no.</span><b>{{ admission_number | e }}</b></div>{% endif %}
+		{% if admission_number %}<div><span>{% if montessori %}Reg. No.{% else %}Admission no.{% endif %}</span><b>{{ admission_number | e }}</b></div>{% endif %}
 		{% if parent %}<div><span>Parent</span><b>{{ parent | e }}</b></div>{% endif %}
 	</div>
 

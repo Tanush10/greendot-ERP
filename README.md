@@ -222,7 +222,8 @@ Each payment is an ordinary ERPNext **Payment Entry** against the student's bill
 the receipt number. The page also shows the day's collection with totals by mode, for the evening
 cash count; pick a date to see another day. A bounced cheque or a mistake is cancelled in Desk by the
 Accounts Manager (Payment Entry → Cancel); the receipt then prints as cancelled. Parents open their
-own receipts from the fees on `/parent`.
+own receipts from the fees on `/parent`. Green Dot Montessori uses the same counter at
+`/fee-counter?school=montessori` (see Green Dot Montessori below).
 
 Setup (done by migrate): the payment modes Cash, Cheque, UPI and Online. Cash goes to the cash
 account; the others go to the school's bank ledger. If the chart of accounts has no bank ledger yet,
@@ -614,7 +615,23 @@ plan; this is the first part.
   Desk, otherwise to the school's company. Montessori children's dues are left out of the
   International School's dues list (`/overview`).
 
-Still to come, in this order: the Montessori fee counter and dues, enquiries, documents and reports. Staff appraisals are in the
+- **Fees** (`/montessori-fees`, `greendot/montessori_fees.py`): the same as the fees on the
+  International School's overview, for the Montessori branches. Fees collected today, this month and
+  this school year (plus what the workbook says was paid before the ERP), each month as a chart and
+  this month by how they paid; each branch's fees for the year, paid, owed and overdue; and **who
+  still owes**, class by class, with a WhatsApp reminder from Green Dot Montessori, a call link and
+  **Take fees**, and the whole list to download. The Director, Central Admin, Accountant and the
+  accounts office see every branch (with a branch picker); a Branch Head or Centre Head sees their own
+  branches and sends reminders for them.
+- **Fee counter** (`/fee-counter?school=montessori`): the International School's counter, for
+  Montessori children (found by name, Reg. No. or a parent's mobile), taken by the Montessori
+  Accountant, Director or Central Admin as well as the accounts office. Its receipts say Green Dot
+  Montessori and the branch, and its day's collection counts Montessori receipts only. Each school's
+  counter refuses the other school's children, and the International School's overview no longer
+  counts Montessori receipts. A Montessori role has no rights on payments in Desk, so the counter
+  saves its receipt as Administrator and then puts it in their name.
+
+Still to come, in this order: enquiries, documents and reports. Staff appraisals are in the
 plan's third level.
 
 ### Frappe Cloud

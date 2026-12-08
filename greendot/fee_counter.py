@@ -10,6 +10,10 @@ Payment Entry's number is the receipt number. A bounced cheque is cancelled in D
 
 The page also lists the day's collection, with totals by mode, for the evening cash count.
 Parents can open the receipts for their own children's payments from /parent.
+
+Green Dot Montessori uses the same counter at /fee-counter?school=montessori: each school's counter
+finds only its own children and counts only its own receipts in the day's collection. The Montessori
+Accountant, Director and Central Admin can take Montessori fees as well as the accounts office.
 """
 
 import json
@@ -31,12 +35,14 @@ from frappe.utils import (
 )
 
 from greendot.logins import guardians_with_mobile, parse_mobile
+from greendot.montessori import REG_FIELD
 from greendot.parent_home import bill_lines, bill_title, current_classes, display_name, inr
 from greendot.parent_portal import INVOICE, children_of
 from greendot.student_import import ADMISSION_FIELD
 
 PAYMENT = "Payment Entry"
 COUNTER_ROLES = {"Accounts User", "Accounts Manager", "System Manager"}
+MONTESSORI = "montessori"  # the ?school= of Green Dot Montessori's counter
 CHEQUE_BANK_FIELD = "cheque_bank"  # custom field on Payment Entry, made in install.py
 BANK_LEDGER = "School Bank Account"  # made only if the school has no bank ledger yet; rename it freely
 
@@ -51,20 +57,54 @@ BACKDATE_DAYS = 60  # how far back a payment may be dated (one missed at the cou
 CHEQUE_DAYS = 90  # cheques are valid for three months, either side of today
 
 
-def check_counter():
-	if not COUNTER_ROLES & set(frappe.get_roles()):
+def counter_roles(school) -> set:
+	if school == MONTESSORI:
+		from greendot.montessori import ACCOUNTANT, CENTRAL_ADMIN, DIRECTOR
+
+		return COUNTER_ROLES | {ACCOUNTANT, CENTRAL_ADMIN, DIRECTOR}
+	return COUNTER_ROLES
+
+
+def which_school(school) -> str:
+	return MONTESSORI if school == MONTESSORI else ""
+
+
+def can_take(school, user=None) -> bool:
+	return bool(counter_roles(school) & set(frappe.get_roles(user)))
+
+
+def check_counter(school=""):
+	if not can_take(school):
 		frappe.throw(_("Only the accounts office can take fees."), frappe.PermissionError)
 
 
+def school_of(student) -> str:
+	"""MONTESSORI for a Green Dot Montessori child (they have a branch), else "" (the International School)."""
+	return MONTESSORI if frappe.db.get_value("Student", student, "gd_branch") else ""
+
+
+def check_school(student, school):
+	if not frappe.db.exists("Student", student):
+		frappe.throw(_("No such student."))
+	if school_of(student) != school:
+		frappe.throw(
+			_("That child is at Green Dot Montessori: use its fee counter.")
+			if not school
+			else _("That child is at the International School: use its fee counter.")
+		)
+
+
 @frappe.whitelist(methods=["GET"])
-def get_page():
-	check_counter()
+def get_page(school: str | None = None):
+	school = which_school(school)
+	check_counter(school)
 	return {
 		"name": get_fullname(frappe.session.user),
+		"school": school,
 		"today": today(),
 		"earliest": add_days(today(), -BACKDATE_DAYS),
 		"modes": [{"mode": m, **info} for m, info in MODES.items()],
-		"collection": collection(today()),
+		"collection": collection(today(), school),
 	}
 
 
@@ -72,13 +112,14 @@ def get_page():
 
 
 @frappe.whitelist(methods=["GET"])
-def search(query: str):
+def search(query: str, school: str | None = None):
 	"""Students matching a name ("aarav red"), an admission number or a parent's mobile."""
-	check_counter()
-	return student_rows(find_students(query))[:20]
+	school = which_school(school)
+	check_counter(school)
+	return student_rows(find_students(query, school))[:20]
 
 
-def find_students(query) -> list[str]:
+def find_students(query, school="") -> list[str]:
 	"""Students matching a name ("aarav red"), an admission number, a student ID or a parent's mobile."""
 	query = " ".join(cstr(query).split())[:60]
 	if len(query) < 2:
@@ -96,22 +137,21 @@ def find_students(query) -> list[str]:
 		)
 	if frappe.db.exists("Student", query):
 		found.add(query)
-	found.update(
-		frappe.get_all("Student", filters={ADMISSION_FIELD: ["like", f"%{query}%"]}, pluck="name", limit=20)
-	)
+	number = REG_FIELD if school == MONTESSORI else ADMISSION_FIELD
+	found.update(frappe.get_all("Student", filters={number: ["like", f"%{query}%"]}, pluck="name", limit=20))
 	words = [w for w in re.split(r"[\s.]+", query) if w]
 	found.update(
 		frappe.get_all(
 			"Student", filters=[["student_name", "like", f"%{w}%"] for w in words], pluck="name", limit=30
 		)
 	)
-	# Green Dot Montessori's children are looked after on its own pages
+	# each school's counter finds its own children: Green Dot Montessori's have a branch
 	montessori = set(
 		frappe.get_all(
 			"Student", filters={"name": ["in", list(found) or [""]], "gd_branch": ["is", "set"]}, pluck="name"
 		)
 	)
-	return [s for s in found if s not in montessori]
+	return [s for s in found if (s in montessori) == (school == MONTESSORI)]
 
 
 def student_rows(students) -> list[dict]:
@@ -120,7 +160,7 @@ def student_rows(students) -> list[dict]:
 	rows = frappe.get_all(
 		"Student",
 		filters={"name": ["in", students]},
-		fields=["name", "student_name", "enabled", ADMISSION_FIELD],
+		fields=["name", "student_name", "enabled", ADMISSION_FIELD, REG_FIELD],
 	)
 	classes = current_classes([r.name for r in rows])
 	dues = dues_by_student([r.name for r in rows])
@@ -128,7 +168,7 @@ def student_rows(students) -> list[dict]:
 		{
 			"name": r.name,
 			"full_name": display_name(r.student_name),
-			"admission_number": r.get(ADMISSION_FIELD),
+			"admission_number": r.get(ADMISSION_FIELD) or r.get(REG_FIELD),
 			"class_label": classes.get(r.name, {}).get("label") or ("Left school" if not r.enabled else ""),
 			"enabled": r.enabled,
 			"due": dues.get(r.name, 0),
@@ -151,11 +191,11 @@ def dues_by_student(students) -> dict:
 
 
 @frappe.whitelist(methods=["GET"])
-def get_student(student: str):
+def get_student(student: str, school: str | None = None):
 	"""One student at the counter: who they are, their parents, what is due and past receipts."""
-	check_counter()
-	if not frappe.db.exists("Student", student):
-		frappe.throw(_("No such student."))
+	school = which_school(school)
+	check_counter(school)
+	check_school(student, school)
 	doc = frappe.get_doc("Student", student)
 	klass = current_classes([student]).get(student, {})
 	guardians = [g.guardian for g in doc.get("guardians", [])]
@@ -179,11 +219,12 @@ def get_student(student: str):
 		pluck="parent",
 		distinct=True,
 	)
+	siblings = [s for s in siblings if school_of(s) == school]  # a brother at the other school pays there
 	bills = unpaid_bills(student)
 	return {
 		"name": student,
 		"full_name": display_name(doc.student_name),
-		"admission_number": doc.get(ADMISSION_FIELD),
+		"admission_number": doc.get(ADMISSION_FIELD) or doc.get(REG_FIELD),
 		"class_label": klass.get("label") or ("Left school" if not doc.enabled else "No class this year"),
 		"roll": klass.get("roll"),
 		"enabled": doc.enabled,
@@ -277,12 +318,12 @@ def take_payment(
 	bank_name: str | None = None,
 	received_on: str | None = None,
 	note: str | None = None,
+	school: str | None = None,
 ):
 	"""Record a payment against the chosen bills, oldest first, and return the receipt."""
-	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
-	from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
-
-	check_counter()
+	school = which_school(school)
+	check_counter(school)
+	check_school(student, school)
 	if mode not in MODES:
 		frappe.throw(_("Choose how they paid."))
 	amount = flt(cstr(amount).replace(",", "").replace("₹", "").strip() or 0, 2)
@@ -328,7 +369,40 @@ def take_payment(
 			allocations.append((bill["invoice"], flt(share, 2)))
 		left = flt(left - share, 2)
 
+	user = frappe.session.user
+	# ERPNext checks Desk rights on payments and bills while making and saving one, which the
+	# Montessori Accountant, Director and Central Admin haven't. The counter's own checks above are
+	# enough, so their receipt is saved as Administrator and then put in their name.
+	as_admin = school == MONTESSORI and not frappe.has_permission(PAYMENT, "create")
+	if as_admin:
+		from greendot.montessori_children import as_administrator
+
+		with as_administrator():
+			pe = save_payment(allocations, received_on, mode, amount, reference_no, reference_date, bank_name)
+			pe.remarks = payment_remarks(student, mode, reference_no, reference_date, bank_name, note)
+			pe.insert()
+			pe.submit()
+		frappe.db.set_value(PAYMENT, pe.name, {"owner": user, "modified_by": user}, update_modified=False)
+	else:
+		pe = save_payment(allocations, received_on, mode, amount, reference_no, reference_date, bank_name)
+		pe.remarks = payment_remarks(student, mode, reference_no, reference_date, bank_name, note)
+		pe.insert()
+		pe.submit()
+	return {
+		"receipt": pe.name,
+		"amount": inr(amount),
+		"mode": mode,
+		"url": receipt_url(pe.name),
+	}
+
+
+def save_payment(allocations, received_on, mode, amount, reference_no, reference_date, bank_name):
+	"""The Payment Entry for these (bill, share) pairs, ready to insert."""
+	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+	from erpnext.accounts.doctype.sales_invoice.sales_invoice import get_bank_cash_account
+
 	pe = get_payment_entry(INVOICE, allocations[0][0])
+	setup_payment_modes(pe.company)  # Green Dot Montessori may have its own company
 	pe.posting_date = received_on
 	pe.mode_of_payment = mode
 	pe.paid_to = get_bank_cash_account(mode, pe.company)["account"]
@@ -344,19 +418,14 @@ def take_payment(
 	pe.reference_date = reference_date
 	pe.set(CHEQUE_BANK_FIELD, bank_name if mode == "Cheque" else None)
 	pe.custom_remarks = 1
-	pe.remarks = payment_remarks(student, mode, reference_no, reference_date, bank_name, note)
-	pe.insert()
-	pe.submit()
-	return {
-		"receipt": pe.name,
-		"amount": inr(amount),
-		"mode": mode,
-		"url": receipt_url(pe.name),
-	}
+	return pe
 
 
 def payment_remarks(student, mode, reference_no, reference_date, bank_name, note) -> str:
-	name, admission = frappe.db.get_value("Student", student, ["student_name", ADMISSION_FIELD])
+	name, admission, reg = frappe.db.get_value(
+		"Student", student, ["student_name", ADMISSION_FIELD, REG_FIELD]
+	)
+	admission = admission or reg
 	parts = [f"Fees for {display_name(name)}" + (f" ({admission})" if admission else "") + "."]
 	how = paid_by(mode, reference_no, reference_date, bank_name)
 	if how:
@@ -381,13 +450,15 @@ def paid_by(mode, reference_no, reference_date, bank_name=None) -> str:
 
 
 @frappe.whitelist(methods=["GET"])
-def get_collection(day: str | None = None):
-	check_counter()
-	return collection(day or today())
+def get_collection(day: str | None = None, school: str | None = None):
+	school = which_school(school)
+	check_counter(school)
+	return collection(day or today(), school)
 
 
-def collection(day) -> dict:
-	"""Every receipt on a day, newest first, with totals by mode for the cash count."""
+def collection(day, school="") -> dict:
+	"""Every receipt on a day at this school's counter, newest first, with totals by mode for the cash
+	count."""
 	day = getdate(day)
 	rows = frappe.db.sql(
 		f"""
@@ -401,6 +472,17 @@ def collection(day) -> dict:
 		{"doctype": INVOICE, "day": day},
 		as_dict=True,
 	)
+	montessori = set(
+		frappe.get_all(
+			"Student",
+			filters={
+				"name": ["in", [r.student for r in rows if r.student] or [""]],
+				"gd_branch": ["is", "set"],
+			},
+			pluck="name",
+		)
+	)
+	rows = [r for r in rows if (r.student in montessori) == (school == MONTESSORI)]
 	names = dict(
 		frappe.get_all(
 			"Student",
@@ -459,15 +541,20 @@ def fee_receipt(name, user) -> dict:
 		fields=["name", "student", "fee_schedule", "grand_total", "outstanding_amount", "discount_amount"],
 	)
 	students = {b.student for b in bills if b.student}
-	staff = frappe.has_permission(PAYMENT, "read", doc=pe, user=user)
-	if not staff and not students & set(children_of(user)):
-		raise frappe.PermissionError
 	student = sorted(students)[0] if students else None
 	info = (
-		frappe.db.get_value("Student", student, ["student_name", ADMISSION_FIELD], as_dict=True)
+		frappe.db.get_value(
+			"Student", student, ["student_name", ADMISSION_FIELD, REG_FIELD, "gd_branch"], as_dict=True
+		)
 		if student
 		else {}
 	)
+	branch = info.get("gd_branch") if info else None
+	staff = frappe.has_permission(PAYMENT, "read", doc=pe, user=user) or (
+		bool(branch) and montessori_fee_staff(branch, user)
+	)
+	if not staff and not students & set(children_of(user)):
+		raise frappe.PermissionError
 	terms = fee_terms(bills)
 	by_invoice = {b.name: b for b in bills}
 	lines = bill_lines(bills)
@@ -500,10 +587,13 @@ def fee_receipt(name, user) -> dict:
 	return {
 		"receipt": pe.name,
 		"cancelled": pe.docstatus == 2,
-		"school": pe.company,
+		"school": "Green Dot Montessori" if branch else pe.company,
+		"montessori": bool(branch),
+		"branch": branch,
+		"counter_url": "/fee-counter?school=montessori" if branch else "/fee-counter",
 		"date": formatdate(pe.posting_date, "d MMMM yyyy"),
 		"student": display_name(info.get("student_name")) if info else pe.party_name,
-		"admission_number": info.get(ADMISSION_FIELD) if info else None,
+		"admission_number": (info.get(ADMISSION_FIELD) or info.get(REG_FIELD)) if info else None,
 		"class_label": current_classes([student]).get(student, {}).get("label") if student else None,
 		"parent": next((display_name(p) for p in parents if p and not p.startswith("Parent of ")), None),
 		"rows": rows,
@@ -518,16 +608,24 @@ def fee_receipt(name, user) -> dict:
 	}
 
 
+def montessori_fee_staff(branch, user) -> bool:
+	"""Whether this person looks after the fees of this Montessori branch."""
+	from greendot.montessori_fees import fee_branches
+
+	return branch in fee_branches(user)
+
+
 # --- setup (install.py) -----------------------------------------------------------------------
 
 
-def setup_payment_modes():
+def setup_payment_modes(company=None):
 	"""Cash, Cheque, UPI and Online, each with its account, so the counter can post to them.
 
 	Cash goes to the company's cash account. Cheque, UPI and Online go to the school's bank ledger;
 	if the chart of accounts has none yet, one called "School Bank Account" is made, which the
-	accountant can rename to the real bank. Modes that already have an account keep it."""
-	company = frappe.defaults.get_global_default("company")
+	accountant can rename to the real bank. Modes that already have an account keep it. `company` is
+	the school's (the default) unless given: Green Dot Montessori's, if it has its own."""
+	company = company or frappe.defaults.get_global_default("company")
 	if not company or not frappe.db.exists("Company", company):
 		return  # before the setup wizard
 	accounts = {"Cash": frappe.get_cached_value("Company", company, "default_cash_account")}

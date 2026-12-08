@@ -146,7 +146,7 @@ def log_absence(student: str, mobile: str):
 # --- fee reminders ----------------------------------------------------------------------------
 
 
-def reminder_text(name, class_label, amount, oldest, overdue) -> str:
+def reminder_text(name, class_label, amount, oldest, overdue, school=SCHOOL_NAME) -> str:
 	who = f"{name} ({class_label})" if class_label else name
 	when = (
 		f"has been due since {formatdate(oldest, 'd MMMM yyyy')}"
@@ -154,20 +154,20 @@ def reminder_text(name, class_label, amount, oldest, overdue) -> str:
 		else f"is due on {formatdate(oldest, 'd MMMM yyyy')}"
 	)
 	return (
-		f"Dear Parent, a gentle reminder from {SCHOOL_NAME}: {rupees(amount)} in fees for {who} {when}. "
+		f"Dear Parent, a gentle reminder from {school}: {rupees(amount)} in fees for {who} {when}. "
 		"Please pay at the school office at the earliest. If you have already paid, please ignore this "
 		"message. Thank you."
 	)
 
 
-def reminder(name, class_label, mobile, amount, oldest, overdue_amount) -> dict | None:
+def reminder(name, class_label, mobile, amount, oldest, overdue_amount, school=SCHOOL_NAME) -> dict | None:
 	"""The reminder for one child in the dues list: WhatsApp link to the first parent's number."""
 	if not mobile or not oldest:
 		return None
 	return {
 		"mobile": mobile,
 		"url": whatsapp_url(
-			mobile, reminder_text(name, class_label, amount, oldest, flt(overdue_amount) > 0)
+			mobile, reminder_text(name, class_label, amount, oldest, flt(overdue_amount) > 0, school)
 		),
 	}
 
@@ -177,7 +177,14 @@ def log_reminder(student: str, mobile: str):
 	"""Record that a fee reminder was opened in WhatsApp for this child, to this number."""
 	from greendot.dashboard import can_see_fees, student_dues
 
-	if not can_see_fees():
+	branch = frappe.db.get_value("Student", student, "gd_branch")
+	if branch:  # Green Dot Montessori: its fee staff, for their branches
+		from greendot.montessori_fees import fee_branches
+
+		allowed = branch in fee_branches()
+	else:
+		allowed = can_see_fees()
+	if not allowed:
 		frappe.throw(_("Only accounts and the principal can send fee reminders."), frappe.PermissionError)
 	owed = student_dues([student])
 	if not owed:

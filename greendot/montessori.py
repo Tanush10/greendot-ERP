@@ -304,6 +304,16 @@ def links() -> list[dict]:
 			"hint": "The day's register, leave requests, month summary",
 		},
 	]
+	from greendot.montessori_fees import can_view as can_view_fees
+
+	if can_view_fees():
+		out.append(
+			{
+				"url": "/montessori-fees",
+				"title": "Fees",
+				"hint": "Collected, owed by each branch and class, reminders",
+			}
+		)
 	if {"System Manager", DIRECTOR} & set(frappe.get_roles()):
 		out.append(
 			{

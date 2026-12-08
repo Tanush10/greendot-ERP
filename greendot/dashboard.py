@@ -245,12 +245,14 @@ def parent_mobiles(students) -> dict:
 
 # --- fees -------------------------------------------------------------------------------------
 
-# Fee payments: submitted receipts against students' bills. Other receipts in the books aren't fees.
+# Fee payments: submitted receipts against students' bills. Other receipts in the books aren't fees,
+# and Green Dot Montessori's (children with a branch) are counted on its own fees page.
 FEE_RECEIPTS = f"""
 	from `tab{PAYMENT}` pe
 	where pe.docstatus = 1 and pe.payment_type = 'Receive' and exists (
 		select 1 from `tab{PAYMENT} Reference` ref join `tab{INVOICE}` si on si.name = ref.reference_name
-		where ref.parent = pe.name and ref.reference_doctype = '{INVOICE}' and ifnull(si.student, '') != '')
+			join `tabStudent` st on st.name = si.student
+		where ref.parent = pe.name and ref.reference_doctype = '{INVOICE}' and ifnull(st.gd_branch, '') = '')
 """
 
 

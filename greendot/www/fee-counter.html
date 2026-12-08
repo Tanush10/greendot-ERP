@@ -79,7 +79,7 @@
 		<div class="brand">
 			<img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot International School">
 			<nav class="top-links">
-				<a href="/overview">Overview</a>
+				<a href="/overview" id="home-link">Overview</a>
 				<a href="/desk">Desk</a>
 				<button type="button" id="logout">Log out</button>
 			</nav>
@@ -98,7 +98,7 @@
 	</section>
 	<div id="student"></div>
 	<section class="card" id="collection"><p class="quiet">Loading…</p></section>
-	<footer>Green Dot International School, Bengaluru</footer>
+	<footer id="footer">Green Dot International School, Bengaluru</footer>
 </main>
 
 <script>window.frappe = window.frappe || {};</script>
@@ -107,6 +107,9 @@
 (() => {
 	const API = "/api/method/greendot.fee_counter.";
 	const $ = (id) => document.getElementById(id);
+	// Green Dot Montessori's counter is this page with ?school=montessori: its own children and collection
+	const school = new URLSearchParams(location.search).get("school") === "montessori" ? "montessori" : "";
+	const number = school ? "Reg." : "Adm.";
 	let page = null; // get_page
 	let student = null; // get_student
 	let chosen = new Set(); // invoices ticked
@@ -118,8 +121,12 @@
 		const options = post
 			? { method: "POST", body: args, headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }
 			: { headers: { Accept: "application/json" } };
+		if (school) {
+			if (post) args.append("school", school);
+			else args = { ...(args || {}), school };
+		}
 		const res = await fetch(API + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
-		if (res.status === 401) { location.href = "/login?redirect-to=/fee-counter"; return; }
+		if (res.status === 401) { location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname + location.search); return; }
 		const body = await res.json().catch(() => ({}));
 		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
 		return body.message;
@@ -160,9 +167,9 @@
 		catch (e) { return $("results").replaceChildren(errorNote(e.message)); }
 		if (query !== lastQuery) return;
 		$("results").replaceChildren(...(results.length ? results.map((r) => el("button", { type: "button", class: "result", onclick: () => open(r.name) },
-			el("span", {}, el("b", {}, r.full_name), el("small", {}, [r.class_label, r.admission_number && "Adm. " + r.admission_number].filter(Boolean).join(" · "))),
+			el("span", {}, el("b", {}, r.full_name), el("small", {}, [r.class_label, r.admission_number && number + " " + r.admission_number].filter(Boolean).join(" · "))),
 			r.due_label ? el("span", { class: "pill due" }, r.due_label + " due") : el("span", { class: "pill paid" }, "No dues")))
-			: [el("p", { class: "quiet" }, "No student found. Try part of the name, or the admission number.")]));
+			: [el("p", { class: "quiet" }, `No ${school ? "child" : "student"} found. Try part of the name, or the ${school ? "Reg. No." : "admission number"}.`)]));
 	}
 
 	async function open(name, keepDone) {
@@ -195,7 +202,7 @@
 		const who = el("section", { class: "card first" },
 			el("div", { class: "head", style: "align-items:flex-start;margin-bottom:0" },
 				el("div", { class: "who" }, el("h2", {}, s.full_name),
-					el("span", { class: "sub" }, [s.class_label, s.roll && "Roll " + s.roll, s.admission_number && "Adm. " + s.admission_number].filter(Boolean).join(" · "))),
+					el("span", { class: "sub" }, [s.class_label, s.roll && "Roll " + s.roll, s.admission_number && number + " " + s.admission_number].filter(Boolean).join(" · "))),
 				el("button", { type: "button", class: "change", onclick: close }, "Change")),
 			s.parents.length ? el("div", { class: "people" }, s.parents.map((p) => el("div", {},
 				p.name, p.relation ? ` (${p.relation})` : "", p.mobile ? [" · ", el("a", { href: "tel:+91" + p.mobile }, p.mobile.replace(/(\d{5})(\d{5})/, "$1 $2"))] : ""))) : null,
@@ -346,6 +353,15 @@
 			return;
 		}
 		$("who").textContent = page.name || "Fees";
+		if (school) {
+			document.title = "Fee counter · Green Dot Montessori";
+			document.querySelector(".hello p").textContent = "Green Dot Montessori · Fee counter";
+			$("home-link").href = "/montessori-fees";
+			$("home-link").textContent = "Fees";
+			$("footer").textContent = "Green Dot Montessori, Bengaluru";
+			$("q").placeholder = "Name, Reg. No. or parent's mobile";
+			document.querySelector("label[for=q]").textContent = "Find a child";
+		}
 		renderCollection(page.collection);
 		const wanted = new URLSearchParams(location.search).get("student");
 		if (wanted) open(wanted); else $("q").focus();
