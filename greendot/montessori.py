@@ -173,10 +173,40 @@ def get_dashboard(branch=None, day=None):
 		},
 		"rows": rows,
 		"events": upcoming_events(shown, day),
+		"staff_today": staff_today(shown, day),
+		"birthdays": staff_birthdays(shown),
 		"links": links(),
 		"can_set_up": bool({"System Manager", DIRECTOR} & set(frappe.get_roles())),
 		"has_international": international_access(),
 	}
+
+
+def staff_today(shown, day) -> dict:
+	"""The day's staff attendance in these branches, and leave waiting for an answer."""
+	staff = frappe.get_all(
+		"Employee",
+		filters={"branch": ["in", shown or [""]], "gd_montessori": 1, "status": "Active"},
+		pluck="name",
+	)
+	marks = frappe.get_all(
+		"Attendance",
+		filters={"employee": ["in", staff or [""]], "attendance_date": day, "docstatus": 1},
+		pluck="status",
+	)
+	return {
+		"marked": len(marks),
+		"present": sum(1 for m in marks if m in ("Present", "Half Day")),
+		"away": sum(1 for m in marks if m in ("Absent", "On Leave")),
+		"waiting": frappe.db.count(
+			"Montessori Staff Leave", {"branch": ["in", shown or [""]], "status": "Pending"}
+		),
+	}
+
+
+def staff_birthdays(shown) -> list[dict]:
+	from greendot.montessori_staff import birthdays
+
+	return birthdays(shown, central=bool(ALL_BRANCHES & set(frappe.get_roles())))
 
 
 def branch_row(branch, year, day) -> dict:
@@ -262,6 +292,16 @@ def links() -> list[dict]:
 			"url": "/montessori-circulars",
 			"title": "Circulars",
 			"hint": "To parents and staff, who has read them",
+		},
+		{
+			"url": "/montessori-staff",
+			"title": "Staff",
+			"hint": "Profiles, qualifications, training, documents",
+		},
+		{
+			"url": "/montessori-staff-attendance",
+			"title": "Staff attendance and leave",
+			"hint": "The day's register, leave requests, month summary",
 		},
 	]
 	if {"System Manager", DIRECTOR} & set(frappe.get_roles()):

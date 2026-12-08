@@ -143,7 +143,8 @@
 		}
 		const tiles = el("section", { class: "card wide" }, el("div", { class: "tiles" },
 			tile("Children", num(t.students), many && state.branch === "all" ? `in ${d.branches.length} branches` : `in ${t.classes} classes`),
-			tile("Staff", num(t.staff), t.staff ? "working now" : "staff records come next"),
+			tile("Staff", num(t.staff), !t.staff ? "add them on the Staff page" : d.staff_today.marked
+				? `${d.staff_today.present} in today` + (d.staff_today.away ? `, ${d.staff_today.away} away` : "") : "attendance not marked yet"),
 			tile(state.day ? "Attendance that day" : "Attendance today", pct(t.attendance),
 				t.classes ? `${t.classes_marked} of ${t.classes} classes marked` : "no classes yet"),
 			tile("New enquiries", num(t.enquiries.count), `${t.enquiries.month}` + (t.enquiries.admitted ? `, ${t.enquiries.admitted} admitted` : ""))));
@@ -162,14 +163,23 @@
 			el("span", { class: "when" }, e.when), el("span", {}, e.title, el("small", {}, e.branch)))))
 			: el("p", { class: "empty" }, "Nothing on the calendar in the next four weeks.");
 
+		const st = d.staff_today;
+		const staffNews = el("ul", { class: "events" },
+			st.waiting ? el("li", {}, el("span", { class: "when" }, "Leave"),
+				el("span", {}, el("a", { href: "/montessori-staff-attendance?tab=leave", style: "color:var(--green-700);font-weight:600" },
+					`${st.waiting} leave request${st.waiting === 1 ? "" : "s"} waiting ›`))) : null,
+			d.birthdays.map((b) => el("li", {}, el("span", { class: "when" }, b.when),
+				el("span", {}, "🎂 " + b.name, el("small", {}, b.branch),
+					b.wish ? el("a", { href: b.wish, target: "_blank", rel: "noopener", style: "color:var(--green-700);font-weight:600;font-size:13px" }, "Wish on WhatsApp ›") : null))));
 		const quick = el("div", { class: "quick" },
 			d.links.map((l) => el("a", { href: l.url }, el("b", {}, l.title + " ›"), el("small", {}, l.hint))),
-			el("div", { class: "soon" }, "Coming next: fees, staff."));
+			el("div", { class: "soon" }, "Coming next: fees."));
 
-		$("grid").replaceChildren(tiles,
+		$("grid").replaceChildren(...[tiles,
 			card(state.branch === "all" && many ? "Branch overview" : "This branch", {}, table),
 			card("Upcoming events", {}, events),
-			card("Quick access", { wide: true }, quick));
+			st.waiting || d.birthdays.length ? card("Staff this week", {}, staffNews) : null,
+			card("Quick access", { wide: true }, quick)].filter(Boolean));
 	}
 
 	$("logout").addEventListener("click", async () => {

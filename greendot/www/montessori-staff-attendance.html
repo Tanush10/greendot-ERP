@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Staff attendance · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 680px; }
+	.wrap { max-width: 648px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+	.tabs { display: flex; gap: 6px; margin: 0 0 14px; flex-wrap: wrap; }
+	.tabs button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--green-800); cursor: pointer; }
+	.tabs button[aria-pressed=true] { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+	.tabs .count { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px; background: var(--amber); color: #fff; font-size: 12px; line-height: 20px; }
+	.day-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+	.day-bar input { width: auto; }
+	.who { flex: 1; min-width: 0; }
+	.who b { font-weight: 600; display: block; overflow-wrap: anywhere; }
+	.who small { color: var(--muted); font-size: 12.5px; display: block; }
+	.who small.leave { color: var(--amber); font-weight: 600; }
+	.staff { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+	.staff:first-of-type { border-top: 0; }
+	.seg4 { display: grid; grid-template-columns: repeat(4, 38px); border: 1px solid #cfd8d3; border-radius: 10px; overflow: hidden; flex: none; }
+	.seg4 button { font: inherit; font-size: 13.5px; font-weight: 650; height: 36px; border: 0; background: #fff; color: var(--muted); cursor: pointer; }
+	.seg4 button + button { border-left: 1px solid #cfd8d3; }
+	.seg4 button[aria-pressed=true].P { background: var(--green-700); color: #fff; }
+	.seg4 button[aria-pressed=true].A { background: var(--red); color: #fff; }
+	.seg4 button[aria-pressed=true].H { background: #b07800; color: #fff; }
+	.seg4 button[aria-pressed=true].L { background: #5b6b63; color: #fff; }
+	.key { font-size: 12.5px; color: var(--muted); margin: 10px 0 0; }
+	.summary { font-size: 14px; color: var(--muted); margin: 0 0 8px; }
+	.table-wrap { overflow-x: auto; margin: 0 -4px; }
+	table.month { border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+	table.month th, table.month td { padding: 5px 4px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+	table.month th:first-child, table.month td:first-child { text-align: left; position: sticky; left: 0; background: #fff; padding-right: 10px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+	table.month th { color: var(--muted); font-weight: 600; }
+	table.month th.shut { color: #b9c3be; }
+	table.month td.A { color: var(--red); font-weight: 700; } table.month td.H { color: #b07800; font-weight: 700; } table.month td.L { color: #5b6b63; font-weight: 700; }
+	table.month td.P { color: var(--green-700); }
+	table.month .tot { font-weight: 650; color: var(--ink); background: var(--bg); }
+	table.month .tot.last { border-right: 8px solid #fff; }
+	.req { padding: 12px 0; border-top: 1px solid var(--line); }
+	.req:first-of-type { border-top: 0; padding-top: 0; }
+	.req .top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+	.req .top b { font-weight: 600; }
+	.req small { display: block; color: var(--muted); font-size: 13px; }
+	.req p { margin: 6px 0 0; font-size: 14.5px; overflow-wrap: anywhere; }
+	.req .acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+	.req .acts input { flex: 1; min-width: 140px; }
+	.ok-btn { font: inherit; font-size: 14px; font-weight: 650; padding: 9px 16px; border-radius: 999px; border: 0; background: var(--green-700); color: #fff; cursor: pointer; }
+	.no-btn { font: inherit; font-size: 14px; font-weight: 650; padding: 9px 16px; border-radius: 999px; border: 1px solid #e3b4ae; background: #fff; color: var(--red); cursor: pointer; }
+	.link-red { font: inherit; font-size: 13px; background: none; border: 0; padding: 0; color: var(--red); cursor: pointer; }
+	.pill-s { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+	.pill-s.Pending { background: var(--amber-50); color: var(--amber); }
+	.pill-s.Approved { background: var(--green-50); color: var(--green-800); }
+	.pill-s.Declined { background: var(--red-50); color: var(--red); }
+	.pill-s.Cancelled { background: #eef1ef; color: var(--muted); }
+	.form { padding: 14px; border-radius: 14px; background: var(--green-50); }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.check { display: flex; gap: 10px; align-items: center; font-size: 15px; margin: 0 0 14px; cursor: pointer; }
+	.check input { width: 18px; height: 18px; accent-color: var(--green-700); }
+	.savebar { position: sticky; bottom: 0; background: #fff; padding: 12px 0 4px; margin-top: 8px; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-staff">Staff</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1 id="h1">Staff attendance and leave</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_staff_attendance.";
+	const root = document.getElementById("root");
+	const LETTERS = [["Present", "P"], ["Absent", "A"], ["Half Day", "H"], ["On Leave", "L"]];
+	let page = null, tab = "register", marks = {}, msg = null, month = null, monthData = null, asking = false;
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-staff-attendance"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (key === "checked") node.checked = !!value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = () => msg ? el("div", { class: "note " + (msg.kind || "ok"), role: msg.kind === "err" ? "alert" : "status" }, msg.text) : null;
+
+	async function load(branch, date) {
+		try { page = await call("get_page", { branch, date }); }
+		catch (e) { return root.replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err", style: "margin:0" }, e.message))); }
+		document.getElementById("dashboard").hidden = !page.dashboard;
+		if (!page.head) tab = "mine";
+		if (page.register) resetMarks();
+		draw();
+	}
+	function resetMarks() {
+		marks = {};
+		page.register.staff.forEach((s) => (marks[s.employee] = s.status || (s.leave ? (s.half_leave ? "Half Day" : "On Leave") : "Present")));
+	}
+
+	function draw() {
+		const waiting = page.head ? page.requests.waiting.filter((r) => r.can_decide).length : 0;
+		const tabs = page.head ? el("div", { class: "tabs", role: "group", "aria-label": "Show" },
+			[["register", "Today's register"], ["month", "Month"], ["leave", "Leave requests"], ...(page.me ? [["mine", "My leave"]] : [])].map(([v, label]) =>
+				el("button", { type: "button", "aria-pressed": String(tab === v), onclick: () => { tab = v; msg = null; if (v === "month" && !monthData) loadMonth(); draw(); } },
+					label, v === "leave" && waiting ? el("span", { class: "count" }, String(waiting)) : null))) : null;
+		const body = tab === "register" ? registerCard() : tab === "month" ? monthCard() : tab === "leave" ? requestsCard() : mineCard();
+		root.replaceChildren(el("section", { class: "card first" }, tabs, note(), body));
+	}
+
+	// --- the day's register --------------------------------------------------------------------
+	function registerCard() {
+		const r = page.register;
+		const branchPicker = page.branches.length > 1 ? el("select", { "aria-label": "Branch", onchange: (e) => { msg = null; load(e.target.value, r.date); } },
+			page.branches.map((b) => el("option", { value: b.value, selected: b.value === page.branch }, b.label))) : el("b", {}, r.label);
+		const changed = r.staff.some((s) => s.status !== marks[s.employee]);
+		const counts = Object.fromEntries(LETTERS.map(([k]) => [k, r.staff.filter((s) => marks[s.employee] === k).length]));
+		return [
+			el("div", { class: "day-bar" }, branchPicker,
+				el("input", { type: "date", value: r.date, max: page.today, "aria-label": "Day", onchange: (e) => { msg = null; load(page.branch, e.target.value); } }),
+				r.date !== page.today ? el("button", { type: "button", class: "small-btn", onclick: () => load(page.branch) }, "Today") : null),
+			el("p", { class: "summary" }, r.date_label + (r.saved_at ? ` · saved by ${r.saved_by}, ${r.saved_at}` : " · not saved yet")),
+			r.closed ? el("div", { class: "note", style: "background:var(--amber-50);color:var(--amber)" }, `Closed: ${r.closed}. No attendance is taken.`)
+			: !r.staff.length ? el("p", { class: "quiet" }, "No staff in this branch yet. Add them on the Staff page.")
+			: [
+				r.staff.map((s) => el("div", { class: "staff" },
+					el("div", { class: "who" }, el("b", {}, s.name), el("small", { class: s.leave ? "leave" : null }, s.leave || s.designation || "")),
+					el("div", { class: "seg4", role: "group", "aria-label": s.name },
+						LETTERS.map(([status, letter]) => el("button", { type: "button", class: letter, title: status, "aria-label": status,
+							"aria-pressed": String(marks[s.employee] === status), onclick: () => { marks[s.employee] = status; msg = null; draw(); } }, letter))))),
+				el("p", { class: "key" }, "P present · A absent · H half day · L on leave. Approved leave is filled in."),
+				el("div", { class: "savebar" },
+					el("p", { class: "summary", style: "margin:0 0 8px" }, `${counts.Present} present, ${counts.Absent} absent, ${counts["Half Day"]} half day, ${counts["On Leave"]} on leave`),
+					el("button", { type: "button", class: "btn", disabled: !changed && !!r.saved_at, onclick: save }, r.saved_at ? (changed ? "Save changes" : "Saved") : "Save register")),
+			],
+		];
+	}
+	async function save(e) {
+		e.target.disabled = true;
+		const r = page.register;
+		const changed = Object.fromEntries(r.staff.filter((s) => s.status !== marks[s.employee]).map((s) => [s.employee, marks[s.employee]]));
+		try { page.register = await call("save_register", { branch: page.branch, date: r.date, marks: changed }, true); resetMarks(); msg = { text: "Saved." }; monthData = null; }
+		catch (err) { msg = { text: err.message, kind: "err" }; }
+		draw();
+	}
+
+	// --- the month -----------------------------------------------------------------------------
+	async function loadMonth(m) {
+		month = m || month || page.months[0].value;
+		try { monthData = await call("month_summary", { branch: page.branch, month }); }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		draw();
+	}
+	function monthCard() {
+		const m = monthData;
+		const picker = el("div", { class: "day-bar" },
+			page.branches.length > 1 ? el("select", { "aria-label": "Branch", onchange: async (e) => { await load(e.target.value); await loadMonth(); } },
+				page.branches.map((b) => el("option", { value: b.value, selected: b.value === page.branch }, b.label))) : null,
+			el("select", { "aria-label": "Month", onchange: (e) => loadMonth(e.target.value) }, page.months.map((x) => el("option", { value: x.value, selected: x.value === month }, x.label))),
+			m && m.rows.length ? el("button", { type: "button", class: "small-btn", onclick: download }, "Download for Excel") : null);
+		if (!m) return [picker, el("p", { class: "quiet" }, "Loading…")];
+		return [picker,
+			el("p", { class: "summary" }, `${m.label}, ${m.month_label}: marked on ${m.marked_days} of ${m.open_days} working days so far.`
+				+ (m.not_marked.length ? ` Not marked: ${m.not_marked.slice(-8).join(", ")}${m.not_marked.length > 8 ? "…" : ""}.` : "")),
+			m.rows.length ? el("div", { class: "table-wrap" }, el("table", { class: "month" },
+				el("thead", {}, el("tr", {}, el("th", {}, "Name"), el("th", { class: "tot" }, "%"), el("th", { class: "tot" }, "P"), el("th", { class: "tot" }, "A"),
+					el("th", { class: "tot" }, "H"), el("th", { class: "tot last" }, "L"), m.days.map((d) => el("th", { class: d.closed ? "shut" : null }, String(d.day))))),
+				el("tbody", {}, m.rows.map((r) => el("tr", {}, el("td", { title: r.name }, r.name),
+					el("td", { class: "tot" }, r.percent == null ? "–" : r.percent + "%"), el("td", { class: "tot" }, String(r.counts.Present)),
+					el("td", { class: "tot" }, String(r.counts.Absent)), el("td", { class: "tot" }, String(r.counts["Half Day"])),
+					el("td", { class: "tot last" }, String(r.counts["On Leave"])),
+					r.cells.map((c) => el("td", { class: c || null }, c))))))) : el("p", { class: "quiet" }, "No staff in this branch."),
+		];
+	}
+	function download() {
+		const m = monthData;
+		const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+		const lines = [["Name", "Designation", ...m.days.map((d) => d.day), "Present", "Absent", "Half day", "Leave", "%"].map(q).join(",")];
+		m.rows.forEach((r) => lines.push([r.name, r.designation || "", ...r.cells, r.counts.Present, r.counts.Absent, r.counts["Half Day"], r.counts["On Leave"], r.percent == null ? "" : r.percent].map(q).join(",")));
+		const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + lines.join("\n")], { type: "text/csv" })), download: `Staff attendance ${m.label} ${m.month_label}.csv` });
+		document.body.append(a); a.click(); a.remove();
+	}
+
+	// --- leave requests (heads) ----------------------------------------------------------------
+	function requestsCard() {
+		const q = page.requests;
+		const row = (r, decide) => {
+			const noteBox = el("input", { type: "text", placeholder: "Note (optional)", maxlength: 300, "aria-label": "Note" });
+			return el("div", { class: "req" },
+				el("div", { class: "top" }, el("span", {}, el("b", {}, r.who), el("small", {}, `${r.when} · ${r.days} day${r.days === 1 ? "" : "s"} · ${r.branch} · asked ${r.asked}`)),
+					el("span", { class: "pill-s " + r.status }, r.status)),
+				r.reason ? el("p", {}, r.reason) : null,
+				r.decided ? el("small", { style: "margin-top:4px" }, r.decided + (r.note ? `: "${r.note}"` : "")) : null,
+				decide ? (r.can_decide ? el("div", { class: "acts" }, noteBox,
+					el("button", { type: "button", class: "ok-btn", onclick: () => decideLeave(r, 1, noteBox.value) }, "Approve"),
+					el("button", { type: "button", class: "no-btn", onclick: () => decideLeave(r, 0, noteBox.value) }, "Decline"))
+					: el("small", { style: "margin-top:6px" }, "Your own request goes to another head or the director.")) : null);
+		};
+		return [
+			el("h3", { style: "margin:0 0 8px;font-size:16px" }, "Waiting for an answer"),
+			q.waiting.length ? q.waiting.map((r) => row(r, true)) : el("p", { class: "quiet" }, "No leave requests waiting."),
+			q.decided.length ? [el("h3", { style: "margin:20px 0 8px;font-size:16px" }, "Answered lately"), q.decided.map((r) => row(r, false))] : null,
+		];
+	}
+	async function decideLeave(r, approve, noteText) {
+		try { const out = await call("decide_leave", { name: r.name, approve, note: noteText }, true); page.requests = out.requests; msg = { text: `${r.who}'s leave ${approve ? "approved" : "declined"}.` }; }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		if (approve) await load(page.branch, page.register && page.register.date).catch(() => {});
+		else draw();
+	}
+
+	// --- my leave ------------------------------------------------------------------------------
+	function mineCard() {
+		if (!page.me) return el("p", { class: "quiet", style: "margin:0" }, "Your login isn't linked to a staff record yet. Ask your branch head to add you on the Staff page with this mobile number.");
+		const f = el("form", { class: "form", onsubmit: async (e) => {
+			e.preventDefault();
+			const v = Object.fromEntries(new FormData(f));
+			v.half_day = f.querySelector("[name=half_day]").checked ? 1 : 0;
+			f.querySelector(".btn").disabled = true;
+			try { const out = await call("apply_leave", v, true); page.my_leave = out.my_leave; asking = false; msg = { text: "Sent to your branch head." }; }
+			catch (err) { msg = { text: err.message, kind: "err" }; }
+			draw();
+		} },
+			el("label", { class: "field" }, el("span", {}, "Reason"), el("textarea", { name: "reason", rows: 2, maxlength: 300, required: true, placeholder: "e.g. Not well, family function" })),
+			el("div", { class: "two" },
+				el("label", { class: "field" }, el("span", {}, "From"), el("input", { type: "date", name: "from_date", required: true, value: page.today })),
+				el("label", { class: "field" }, el("span", {}, "To ", el("small", {}, "(if longer)")), el("input", { type: "date", name: "to_date" }))),
+			el("label", { class: "check" }, el("input", { type: "checkbox", name: "half_day" }), "Half day"),
+			el("div", { style: "display:flex;gap:10px" }, el("button", { class: "btn", style: "flex:1" }, "Ask for leave"),
+				el("button", { type: "button", class: "small-btn", onclick: () => { asking = false; msg = null; draw(); } }, "Cancel")));
+		return [
+			el("div", { class: "head" }, el("h3", {}, page.my_name ? `${page.my_name}'s leave` : "My leave"),
+				asking ? null : el("button", { type: "button", class: "small-btn", onclick: () => { asking = true; msg = null; draw(); } }, "+ Ask for leave")),
+			asking ? f : null,
+			page.my_leave.length ? page.my_leave.map((l) => el("div", { class: "req" },
+				el("div", { class: "top" }, el("span", {}, el("b", {}, l.when), el("small", {}, `${l.days} day${l.days === 1 ? "" : "s"} · asked ${l.asked}`)),
+					el("span", { class: "pill-s " + l.status }, l.status)),
+				l.reason ? el("p", {}, l.reason) : null,
+				l.decided ? el("small", { style: "margin-top:4px" }, l.decided + (l.note ? `: "${l.note}"` : "")) : null,
+				l.can_cancel ? el("div", { class: "acts" }, el("button", { type: "button", class: "link-red", onclick: async () => {
+					if (!confirm("Take back this leave request?")) return;
+					try { const out = await call("cancel_leave", { name: l.name }, true); page.my_leave = out.my_leave; msg = { text: "Taken back." }; }
+					catch (err) { msg = { text: err.message, kind: "err" }; }
+					draw();
+				} }, "Take it back")) : null))
+				: asking ? null : el("p", { class: "quiet", style: "margin:12px 0 0" }, "No leave asked for yet."),
+		];
+	}
+
+	document.getElementById("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", () => {
+		if (new URLSearchParams(location.search).get("tab") === "leave") tab = "leave";
+		load();
+	});
+})();
+</script>
+</body>
+</html>

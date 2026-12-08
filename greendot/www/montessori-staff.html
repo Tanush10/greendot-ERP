@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Staff · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 640px; }
+	.wrap { max-width: 608px; }
+	input[type=search], input[type=tel], input[type=email], input[type=number] { width: 100%; font: inherit; color: var(--ink);
+		background: #fff; border: 1px solid #cfd8d3; border-radius: 12px; padding: 11px 12px; -webkit-appearance: none; }
+	input[type=search] { font-size: 17px; padding: 12px 14px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
+	.small-btn.red { color: var(--red); background: var(--red-50); }
+	.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+	.toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
+	.toggle input { accent-color: var(--green-700); width: 16px; height: 16px; }
+	.person-row { display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; font: inherit; background: none; border: 0;
+		border-top: 1px solid var(--line); padding: 10px 2px; cursor: pointer; color: var(--ink); }
+	.person-row:first-of-type { border-top: 0; }
+	.person-row:hover b { color: var(--green-700); }
+	.person-row .who { flex: 1; min-width: 0; }
+	.person-row b { font-weight: 600; display: block; overflow-wrap: anywhere; }
+	.person-row small { color: var(--muted); font-size: 13px; }
+	.avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--green-50); color: var(--green-800); display: grid; place-items: center;
+		font-weight: 700; font-size: 14px; flex: none; overflow: hidden; }
+	.avatar img { width: 100%; height: 100%; object-fit: cover; }
+	.avatar.big { width: 72px; height: 72px; font-size: 22px; }
+	.tag { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--green-50); color: var(--green-800); white-space: nowrap; }
+	.tag.off { background: #eef1ef; color: var(--muted); }
+	.bday { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+	.bday:first-of-type { border-top: 0; padding-top: 0; }
+	.bday small { display: block; color: var(--muted); font-size: 12.5px; }
+	.wa { font-size: 13px; font-weight: 600; color: #fff; background: #1a7f4b; border-radius: 999px; padding: 6px 11px; text-decoration: none; white-space: nowrap; }
+	.back { font: inherit; font-size: 14px; font-weight: 600; color: var(--green-700); background: none; border: 0; padding: 0; cursor: pointer; margin-bottom: 12px; }
+	.top-person { display: flex; gap: 14px; align-items: center; }
+	.top-person h2 { margin: 0; font-size: 20px; }
+	.top-person p { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+	.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; font-size: 14.5px; }
+	.facts dt { font-size: 12.5px; color: var(--muted); }
+	.facts dd { margin: 1px 0 0; overflow-wrap: anywhere; }
+	.facts .wide { grid-column: 1 / -1; }
+	.item { padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+	.item:first-of-type { border-top: 0; padding-top: 0; }
+	.item b { font-weight: 600; }
+	.item small { display: block; color: var(--muted); font-size: 13px; }
+	.counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+	.counts div { background: var(--bg); border-radius: 12px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+	.counts b { display: block; font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+	.form { padding: 14px; border-radius: 14px; background: var(--green-50); margin-top: 4px; }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.form .row-btns { display: flex; gap: 10px; align-items: center; }
+	.form .row-btns .btn { flex: 1; font-size: 16px; padding: 12px; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 11px 16px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--green-800); cursor: pointer; }
+	.list-row { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: #fff; margin-bottom: 8px; }
+	.list-row .two input, .list-row .three input { min-width: 0; }
+	.three { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+	.doc { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+	.doc:first-of-type { border-top: 0; }
+	.doc a { color: var(--green-700); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+	.doc small { display: block; color: var(--muted); font-size: 12.5px; }
+	.upload select { width: 100%; }
+	.upload .field { margin-bottom: 10px; }
+	.pick { display: inline-flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--green-700); border: 1px dashed #b9c8bf;
+		border-radius: 12px; padding: 10px 14px; cursor: pointer; background: #fff; margin-right: 10px; }
+	.pick input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+	.link-red { font: inherit; font-size: 13px; background: none; border: 0; padding: 0; color: var(--red); cursor: pointer; }
+	.pill-s { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+	.pill-s.Pending { background: var(--amber-50); color: var(--amber); }
+	.pill-s.Approved { background: var(--green-50); color: var(--green-800); }
+	.pill-s.Declined { background: var(--red-50); color: var(--red); }
+	.pill-s.Cancelled { background: #eef1ef; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-staff-attendance" id="attendance-link">Attendance and leave</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1 id="h1">Staff</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_staff.";
+	const root = document.getElementById("root");
+	let page = null, person = null, view = "list", msg = null, query = "", showLeft = false, editing = null, branch = "all";
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-staff"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (key === "checked") node.checked = !!value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = () => msg ? el("div", { class: "note " + (msg.kind || "ok"), role: msg.kind === "err" ? "alert" : "status" }, msg.text) : null;
+	const avatar = (p, big) => el("div", { class: "avatar" + (big ? " big" : "") }, p.photo ? el("img", { src: p.photo, alt: "" }) : p.initials);
+	const field = (label, input, hint) => el("label", { class: "field" }, el("span", {}, label, hint ? el("small", {}, " " + hint) : null), input);
+	const select = (name, options, value, blank) => el("select", { name },
+		blank != null ? el("option", { value: "" }, blank) : null,
+		options.map((o) => el("option", { value: o, selected: o === value }, o)));
+
+	async function load() {
+		try { page = await call("get_page", { branch, show_left: showLeft ? 1 : 0 }); }
+		catch (e) { return root.replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err", style: "margin:0" }, e.message))); }
+		document.getElementById("dashboard").hidden = !page.dashboard;
+		if (!page.viewer && page.me) return open(page.me);
+		draw();
+	}
+	async function open(employee) {
+		try { person = await call("get_person", { employee }); view = "person"; editing = null; msg = null; draw(); window.scrollTo({ top: 0 }); }
+		catch (e) { msg = { text: e.message, kind: "err" }; draw(); }
+	}
+	function draw() {
+		document.getElementById("h1").textContent = view === "list" ? "Staff" : person ? person.name : "Staff";
+		if (view === "add") return root.replaceChildren(detailsForm(null));
+		if (view === "person" && person) return root.replaceChildren(...personView());
+		if (!page.viewer) return root.replaceChildren(el("section", { class: "card first" },
+			el("p", { class: "quiet", style: "margin:0" }, "Your staff record isn't set up yet. Ask your branch head to add you, with this login's mobile number.")));
+		root.replaceChildren(...listView().filter(Boolean));
+	}
+
+	// --- the list ------------------------------------------------------------------------------
+	function listView() {
+		const q = query.trim().toLowerCase();
+		const rows = page.staff.filter((s) => !q || [s.name, s.designation, s.mobile, s.branch].some((v) => (v || "").toLowerCase().includes(q)));
+		const groups = {};
+		rows.forEach((s) => (groups[s.branch] = groups[s.branch] || []).push(s));
+		const search = el("input", { type: "search", placeholder: "Find by name, role or mobile", value: query, "aria-label": "Find staff",
+			oninput: (e) => { query = e.target.value; const pos = e.target.selectionStart; draw(); const s = root.querySelector("input[type=search]"); s.focus(); s.setSelectionRange(pos, pos); } });
+		return [
+			page.birthdays.length ? el("section", { class: "card first" },
+				el("div", { class: "head" }, el("h3", {}, "Birthdays this week")),
+				page.birthdays.map((b) => el("div", { class: "bday" },
+					el("span", {}, "🎂 ", el("b", {}, b.name), el("small", {}, `${b.when} · ${b.branch}`)),
+					b.wish ? el("a", { class: "wa", href: b.wish, target: "_blank", rel: "noopener" }, "Wish on WhatsApp") : null))) : null,
+			el("section", { class: "card" + (page.birthdays.length ? "" : " first") },
+				note(),
+				el("div", { class: "head" }, el("h3", {}, `${rows.length} ${showLeft ? "people" : "on the staff"}`),
+					page.can_edit ? el("button", { type: "button", class: "small-btn", onclick: () => { view = "add"; msg = null; draw(); } }, "+ Add staff") : null),
+				page.branches.length > 1 ? el("div", { class: "chips", style: "margin-bottom:10px" },
+					[["all", "All branches"], ...page.branches.map((b) => [b, b])].map(([v, label]) =>
+						el("button", { type: "button", "aria-pressed": String(branch === v), onclick: () => { branch = v; load(); } }, label))) : null,
+				search,
+				el("div", { class: "tools" }, el("label", { class: "toggle" },
+					el("input", { type: "checkbox", checked: showLeft, onchange: (e) => { showLeft = e.target.checked; load(); } }), "Show staff who have left")),
+				Object.keys(groups).length ? Object.entries(groups).map(([b, list]) => [
+					Object.keys(groups).length > 1 ? el("div", { class: "list-head", style: "margin:16px 0 2px;font-size:13px;font-weight:650;color:var(--muted)" }, b) : null,
+					list.map((s) => el("button", { type: "button", class: "person-row", onclick: () => open(s.employee) },
+						avatar(s),
+						el("span", { class: "who" }, el("b", {}, s.name),
+							el("small", {}, [s.designation, s.joined ? "since " + s.joined : null].filter(Boolean).join(" · "))),
+						s.left ? el("span", { class: "tag off" }, "Left") : s.login ? el("span", { class: "tag", title: "Has a login" }, s.login) : null))])
+					: el("p", { class: "quiet", style: "margin-top:14px" }, page.staff.length ? "No one matches." : "No staff added yet.")),
+		];
+	}
+
+	// --- one person ----------------------------------------------------------------------------
+	function personView() {
+		const p = person, d = p.details;
+		const edit = (what, label) => p.can_edit ? el("button", { type: "button", class: "small-btn", onclick: () => { editing = what; msg = null; draw(); } }, label || "Edit") : null;
+		const section = (title, side, ...body) => el("section", { class: "card" }, el("div", { class: "head" }, el("h3", {}, title), side), ...body);
+		const fact = (label, value, wide) => value ? [el("dt", { class: wide ? "wide" : null }, label), el("dd", { class: wide ? "wide" : null }, value)] : null;
+		return [
+			el("section", { class: "card first" },
+				page.viewer ? el("button", { type: "button", class: "back", onclick: () => { view = "list"; person = null; msg = null; load(); } }, "‹ All staff") : null,
+				note(),
+				el("div", { class: "top-person" }, avatar(p, true), el("div", {},
+					el("h2", {}, p.name), el("p", {}, [d.designation, p.facts.branch].filter(Boolean).join(" · ")),
+					el("p", {}, p.left ? `Left on ${p.left.date || "?"}` + (p.left.reason ? ` (${p.left.reason})` : "") : p.facts.service || ""))),
+				p.login ? el("p", { class: "quiet", style: "margin:12px 0 0;font-size:13.5px" }, `Logs in with ${p.login.mobile} as ${p.login.role}.`) : null,
+				p.can_edit ? el("div", { class: "tools" },
+					el("button", { type: "button", class: "small-btn", onclick: () => { editing = "details"; msg = null; draw(); } }, "Edit details"),
+					p.left ? el("button", { type: "button", class: "small-btn", onclick: () => act("mark_current", {}) }, "Back on the staff")
+						: el("button", { type: "button", class: "small-btn red", onclick: () => { editing = "left"; msg = null; draw(); } }, "Mark as left")) : null,
+				editing === "left" ? leftForm() : null),
+			editing === "details" ? detailsForm(p) : section("Details", null, el("dl", { class: "facts" },
+				fact("Mobile", d.mobile ? el("a", { href: "tel:" + d.mobile, style: "color:var(--green-700)" }, d.mobile) : null),
+				fact("Email", d.email), fact("Joined", p.facts.joined), fact("Birthday", p.facts.birthday),
+				fact("Blood group", d.blood_group), fact("Gender", d.gender),
+				fact("Address", d.address, true),
+				fact("Emergency contact", d.contact_name ? `${d.contact_name}${d.contact_relation ? " (" + d.contact_relation + ")" : ""}${d.contact_mobile ? " · " + d.contact_mobile : ""}` : null, true))),
+			listSection("education", "Qualifications", p.education, (r) => el("div", { class: "item" }, el("b", {}, r.qualification),
+				el("small", {}, [r.level, r.school, r.year, r.score].filter(Boolean).join(" · "))), "No qualifications added yet.", edit),
+			listSection("experience", "Experience before Green Dot", p.experience, (r) => el("div", { class: "item" }, el("b", {}, r.school),
+				el("small", {}, [r.role, r.years].filter(Boolean).join(" · "))), "No earlier experience added.", edit),
+			listSection("training", "Training", p.training, (r) => el("div", { class: "item" }, el("b", {}, r.title),
+				el("small", {}, [r.provider, r.date_label, r.hours ? r.hours + " hours" : null].filter(Boolean).join(" · "))), "No training recorded yet.", edit),
+			section("Documents", null, documents()),
+			section(`Attendance in ${p.month.label}`, el("a", { class: "small-btn", href: "/montessori-staff-attendance", style: "text-decoration:none" }, p.me ? "My leave ›" : "Register ›"),
+				p.month.marked ? el("div", { class: "counts" }, [["Present", "Present"], ["Absent", "Absent"], ["Half Day", "Half day"], ["On Leave", "Leave"]].map(([k, label]) =>
+					el("div", {}, el("b", {}, String(p.month.counts[k] || 0)), label))) : el("p", { class: "quiet", style: "margin:0" }, "Not marked yet this month."),
+				p.leave.length ? el("div", { style: "margin-top:14px" }, el("b", { style: "font-size:14px" }, "Leave"),
+					p.leave.slice(0, 6).map((l) => el("div", { class: "item", style: "display:flex;justify-content:space-between;gap:10px" },
+						el("span", {}, el("b", {}, l.when), el("small", {}, l.reason)), el("span", { class: "pill-s " + l.status }, l.status)))) : null),
+		].filter(Boolean);
+	}
+
+	function listSection(key, title, rows, show, empty, edit) {
+		if (editing === key) return listForm(key, title, rows);
+		return el("section", { class: "card" }, el("div", { class: "head" }, el("h3", {}, title), edit(key)),
+			rows.length ? rows.map(show) : el("p", { class: "quiet", style: "margin:0" }, empty));
+	}
+
+	async function act(method, args) {
+		try { person = await call(method, { employee: person.employee, ...args }, true); msg = { text: "Saved." }; editing = null; }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		draw();
+	}
+
+	function leftForm() {
+		const f = el("form", { class: "form", style: "margin-top:14px", onsubmit: (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(f)); act("mark_left", v); } },
+			field("Last day", el("input", { type: "date", name: "relieving_date", required: true, value: page.today })),
+			field("Reason", el("input", { type: "text", name: "reason", maxlength: 300 }), "(optional)"),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, "Mark as left"),
+				el("button", { type: "button", class: "sec", onclick: () => { editing = null; draw(); } }, "Cancel")));
+		return f;
+	}
+
+	function detailsForm(p) {
+		const d = p ? p.details : { first_name: "", last_name: "", gender: "Female", date_of_birth: "", date_of_joining: page.today, designation: "",
+			branch: branch !== "all" ? branch : (page.every ? "" : page.branches[0] || ""), mobile: "", email: "", address: "", blood_group: "", contact_name: "", contact_relation: "", contact_mobile: "" };
+		const f = el("form", { class: p ? "card" : "card first", onsubmit: async (e) => {
+			e.preventDefault();
+			const values = Object.fromEntries(new FormData(f));
+			f.querySelector(".btn").disabled = true;
+			try {
+				person = await call("save_person", { values, employee: p ? p.employee : null }, true);
+				msg = { text: p ? "Saved." : `${person.name} added.` }; editing = null; view = "person";
+				if (!p) page = await call("get_page", { branch, show_left: showLeft ? 1 : 0 });
+			} catch (err) { msg = { text: err.message, kind: "err" }; f.querySelector(".btn").disabled = false; }
+			draw(); if (!p || msg.kind !== "err") window.scrollTo({ top: 0 });
+		} },
+			el("div", { class: "head" }, el("h3", {}, p ? "Edit details" : "Add a member of staff"),
+				el("button", { type: "button", class: "small-btn", onclick: () => { editing = null; if (!p) view = "list"; msg = null; draw(); } }, "Cancel")),
+			msg && msg.kind === "err" ? note() : null,
+			el("div", { class: "two" },
+				field("First name", el("input", { type: "text", name: "first_name", value: d.first_name, required: true, maxlength: 60, autocomplete: "off" })),
+				field("Last name", el("input", { type: "text", name: "last_name", value: d.last_name, maxlength: 60, autocomplete: "off" }))),
+			el("div", { class: "two" },
+				field("What they do", el("input", { type: "text", name: "designation", value: d.designation, required: true, list: "designations", placeholder: "e.g. Teacher" })),
+				field("Branch", el("select", { name: "branch" }, page.every ? el("option", { value: "" }, "Central office") : null,
+					page.branches.map((b) => el("option", { value: b, selected: b === d.branch }, b))))),
+			el("datalist", { id: "designations" }, page.designations.map((x) => el("option", { value: x }))),
+			el("div", { class: "two" },
+				field("Joined on", el("input", { type: "date", name: "date_of_joining", value: d.date_of_joining, required: true })),
+				field("Date of birth", el("input", { type: "date", name: "date_of_birth", value: d.date_of_birth, max: page.today }), "(for birthdays)")),
+			el("div", { class: "two" },
+				field("Gender", select("gender", page.genders, d.gender)),
+				field("Blood group", select("blood_group", page.blood_groups, d.blood_group, "Not known"))),
+			field("Mobile", el("input", { type: "tel", name: "mobile", value: d.mobile, inputmode: "numeric", placeholder: "10-digit mobile" }), "(their login, if they have one, is linked by this number)"),
+			field("Email", el("input", { type: "email", name: "email", value: d.email }), "(optional)"),
+			field("Address", el("textarea", { name: "address", rows: 2, maxlength: 300 }, d.address)),
+			el("div", { class: "two" },
+				field("Emergency contact", el("input", { type: "text", name: "contact_name", value: d.contact_name, maxlength: 80, placeholder: "Name" })),
+				field("Relation", el("input", { type: "text", name: "contact_relation", value: d.contact_relation, maxlength: 40, placeholder: "e.g. Husband" }))),
+			field("Their mobile", el("input", { type: "tel", name: "contact_mobile", value: d.contact_mobile, inputmode: "numeric" })),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, p ? "Save" : "Add")));
+		return f;
+	}
+
+	function listForm(key, title, rows) {
+		const work = rows.map((r) => ({ ...r }));
+		const blank = { education: { qualification: "", level: "", school: "", year: "", score: "" }, experience: { school: "", role: "", years: "" }, training: { title: "", provider: "", date: "", hours: "" } }[key];
+		if (!work.length) work.push({ ...blank });
+		const box = el("div");
+		const input = (r, k, attrs) => el("input", { type: "text", value: r[k] == null ? "" : r[k], oninput: (e) => (r[k] = e.target.value), ...attrs });
+		const rowFor = (r, i) => el("div", { class: "list-row" },
+			key === "education" ? [input(r, "qualification", { placeholder: "Qualification, e.g. B.Ed, AMI diploma", "aria-label": "Qualification" }),
+				el("div", { class: "three" }, input(r, "school", { placeholder: "College or university", "aria-label": "College" }),
+					input(r, "year", { placeholder: "Year", inputmode: "numeric", "aria-label": "Year" }), input(r, "score", { placeholder: "% / grade", "aria-label": "Score" })),
+				el("select", { "aria-label": "Level", onchange: (e) => (r.level = e.target.value) }, el("option", { value: "" }, "Level (optional)"),
+					page.levels.map((l) => el("option", { value: l, selected: l === r.level }, l)))]
+			: key === "experience" ? [input(r, "school", { placeholder: "School or employer", "aria-label": "School" }),
+				el("div", { class: "two" }, input(r, "role", { placeholder: "Role", "aria-label": "Role" }), input(r, "years", { placeholder: "How long, e.g. 3 years", "aria-label": "How long" }))]
+			: [input(r, "title", { placeholder: "Training, e.g. AMI refresher, First aid", "aria-label": "Training" }),
+				el("div", { class: "three" }, input(r, "provider", { placeholder: "Given by", "aria-label": "Given by" }),
+					el("input", { type: "date", value: r.date || "", max: page.today, "aria-label": "Date", oninput: (e) => (r.date = e.target.value) }),
+					input(r, "hours", { placeholder: "Hours", inputmode: "decimal", "aria-label": "Hours" }))],
+			el("button", { type: "button", class: "link-red", style: "justify-self:start", onclick: () => { work.splice(i, 1); redraw(); } }, "Remove"));
+		const redraw = () => box.replaceChildren(...work.map(rowFor));
+		redraw();
+		return el("section", { class: "card" }, el("div", { class: "head" }, el("h3", {}, title)),
+			el("div", { class: "form" }, box,
+				el("button", { type: "button", class: "small-btn", style: "margin-bottom:12px", onclick: () => { work.push({ ...blank }); redraw(); } }, "+ Add another"),
+				el("div", { class: "row-btns" },
+					el("button", { type: "button", class: "btn", onclick: () => act("save_lists", { [key]: work }) }, "Save"),
+					el("button", { type: "button", class: "sec", onclick: () => { editing = null; draw(); } }, "Cancel"))));
+	}
+
+	function documents() {
+		const p = person;
+		let kind = "Photo";
+		const status = el("span", { class: "quiet", style: "font-size:13px" });
+		const file = el("input", { type: "file", accept: "image/*,application/pdf,.doc,.docx", "aria-label": "Choose file", onchange: async (e) => {
+			const f = e.target.files[0]; if (!f) return;
+			status.textContent = "Uploading…";
+			try {
+				const data = await readAs(await shrink(f));
+				person = await call("upload_document", { employee: p.employee, kind, filename: f.name.replace(/\.(heic|heif|png|webp)$/i, (m) => /image\/jpeg/.test(data.slice(0, 30)) ? ".jpg" : m), data }, true);
+				msg = { text: kind + " added." }; draw();
+			} catch (err) { status.textContent = err.message; }
+		} });
+		return [
+			p.documents.length ? p.documents.map((d) => el("div", { class: "doc" },
+				el("span", {}, el("a", { href: d.url, target: "_blank", rel: "noopener" }, d.kind + (d.name ? ": " + d.name : "")), el("small", {}, `${d.size} · added ${d.when}`)),
+				p.can_edit ? el("button", { type: "button", class: "link-red", onclick: async () => { if (confirm(`Remove ${d.kind}?`)) act("remove_document", { file: d.file }); } }, "Remove") : null))
+				: el("p", { class: "quiet", style: "margin:0" }, "No documents yet."),
+			p.can_edit ? el("div", { class: "form upload", style: "margin-top:12px" },
+				el("label", { class: "field" }, el("span", {}, "Add a document"),
+					el("select", { "aria-label": "What it is", onchange: (e) => (kind = e.target.value) }, page.kinds.map((k) => el("option", { value: k }, k)))),
+				el("label", { class: "pick" }, file, "Choose a photo or file"), status) : null,
+		];
+	}
+	const readAs = (blob) => new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result); r.onerror = fail; r.readAsDataURL(blob); });
+	async function shrink(file) {
+		if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+		try {
+			const bitmap = await createImageBitmap(file);
+			const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+			const canvas = Object.assign(document.createElement("canvas"), { width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+			canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+			return blob && blob.size < file.size ? blob : file;
+		} catch (e) { return file; }
+	}
+
+	document.getElementById("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", async () => {
+		const wanted = new URLSearchParams(location.search).get("employee");
+		await load();
+		if (wanted && page && page.viewer) open(wanted);
+	});
+})();
+</script>
+</body>
+</html>

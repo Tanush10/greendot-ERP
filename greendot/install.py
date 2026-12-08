@@ -12,6 +12,7 @@ from greendot.logins import configure_phone_login
 from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG, REG_FIELD, SECOND_TEACHER_FIELD
 from greendot.montessori import ROLES as MONTESSORI_ROLES
 from greendot.montessori_attendance import EARLY_FIELD, LATE_FIELD
+from greendot.montessori_staff import LOGIN_FIELD, STAFF_FLAG, TRAINING, TRAINING_FIELD
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -200,6 +201,37 @@ def make_custom_fields():
 					"fieldtype": "Check",
 					"insert_after": LATE_FIELD,
 					"allow_on_submit": 1,
+				},
+			],
+		},
+		update=True,
+	)
+	create_custom_fields(
+		{
+			"Employee": [
+				{
+					"fieldname": STAFF_FLAG,
+					"label": "Green Dot Montessori staff",
+					"fieldtype": "Check",
+					"insert_after": "branch",
+					"in_standard_filter": 1,
+					"description": "Shown on /montessori-staff. An empty branch is the central office.",
+				},
+				{
+					"fieldname": LOGIN_FIELD,
+					"label": "Green Dot Montessori login",
+					"fieldtype": "Link",
+					"options": "User",
+					"insert_after": STAFF_FLAG,
+					"depends_on": STAFF_FLAG,
+					"description": "Linked by mobile number. Used for their own page and leave requests.",
+				},
+				{
+					"fieldname": TRAINING_FIELD,
+					"label": "Training",
+					"fieldtype": "Table",
+					"options": TRAINING,
+					"insert_after": "external_work_history",
 				},
 			],
 		},

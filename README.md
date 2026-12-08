@@ -493,7 +493,7 @@ plan; this is the first part.
   | Central admin | All branches, day to day |
   | Accountant | Fees and money reports, all branches |
   | Branch head, Centre head | Their branch |
-  | Teacher | Their branch; attendance, progress reports and circulars to parents for the classes they teach |
+  | Teacher | Their branch; attendance, progress reports and circulars to parents for the classes they teach; their own staff page and leave |
 
   A branch role is limited by a User Permission on Branch, so Desk limits them too.
 - **Central dashboard** (`/montessori`): children, staff, attendance today and this month's
@@ -568,7 +568,32 @@ plan; this is the first part.
   parent's number (as on `/overview`, nothing is sent by itself). Read status is kept per child
   (either parent counts) and per member of staff, in Montessori Circular Read.
 
-Still to come, in this order: staff; then fees, enquiries, documents and reports.
+- **Staff** (`/montessori-staff`, `greendot/montessori_staff.py`): each member of staff is an
+  ERPNext **Employee** (HRMS's own record, so payroll can follow), ticked "Green Dot Montessori
+  staff", with their branch (empty for the central office) and what they do. Their page has their
+  details and photo, joining date and time here, birthday, blood group, emergency contact,
+  **qualifications**, **experience** before Green Dot, **training** (a "Training" table on Employee)
+  and **documents** (CV, certificates, appointment letter, ID proof…, private files opened only
+  through the page). A login is linked by mobile number (the Employee's "Green Dot Montessori login"
+  field, not HRMS's user_id, whose saves would give the login the Employee role). The director and
+  central admin see and change every branch; branch and centre heads their branch; the accountant
+  looks; a teacher sees only their own page. **Birthdays** this week show here and on the
+  dashboard, with a WhatsApp wish on the day. Staff who leave are marked with their last day and
+  kept.
+- **Staff attendance and leave** (`/montessori-staff-attendance`,
+  `greendot/montessori_staff_attendance.py`): the heads mark each branch's staff for the day (P
+  present, A absent, H half day, L on leave; everyone starts present and approved leave is filled
+  in), for any past day of the school year but not closed days. The records are HRMS's
+  **Attendance**; a change cancels and amends, so the history is kept. A **month** table per branch
+  (with totals and %, downloadable for Excel) shows which working days weren't marked. Anyone on the
+  staff with a login asks for **leave** from their phone (dates or a half day, and the reason) and
+  can take it back until it starts; the heads of their branch approve or decline it with a note, and
+  a head's own leave goes to another head or the director. Leave is kept in Montessori Staff Leave,
+  not HRMS's Leave Application, which needs leave types and allocations the school doesn't use yet.
+  The dashboard shows staff in and away today and leave waiting for an answer.
+
+Still to come, in this order: fees, enquiries, documents and reports. Staff appraisals are in the
+plan's third level.
 
 ### Frappe Cloud
 
