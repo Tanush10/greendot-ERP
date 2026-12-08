@@ -30,6 +30,7 @@
 	.gd details summary { cursor: pointer; color: #007945; margin: 8px 0; }
 	.gd a { color: #007945; text-decoration: underline; }
 	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd input[type=file] { max-width: 100%; }
 	.gd .bar > div { height: 100%; background: #007945; transition: width 0.4s; }
 </style>
 {% endblock %}
@@ -52,7 +53,7 @@
 	</div>
 	<div id="gd-result"></div>
 
-	<p class="muted">Fees in the workbook are not brought in yet. Running it again with a newer workbook adds only
+	<p class="muted">Fees are brought in next, from the same workbook: <a href="/montessori-fee-import">Bring in fees</a>. Running it again with a newer workbook adds only
 		the children who aren't here yet.</p>
 	<p class="muted"><a href="/montessori">Montessori dashboard</a> · <a href="/montessori-setup">Branches and logins</a></p>
 </div>

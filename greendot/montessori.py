@@ -320,6 +320,14 @@ def links() -> list[dict]:
 				"hint": "From the school's master workbook",
 			}
 		)
+	if {"System Manager", "Accounts Manager", ACCOUNTANT} & set(frappe.get_roles()):
+		out.append(
+			{
+				"url": "/montessori-fee-import",
+				"title": "Bring in fees",
+				"hint": "This year's fees and payments from the master workbook",
+			}
+		)
 	if international_access():
 		out.append({"url": "/schools", "title": "Switch school", "hint": "Green Dot International School"})
 	return out

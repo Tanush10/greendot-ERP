@@ -511,7 +511,7 @@ plan; this is the first part.
   alphabetical roll number, and a Guardian for the father and the mother by mobile number. A parent
   already here (a brother or sister at the International School) is reused, so one parent login
   shows both children. Running it again adds only children not already in that branch (same name
-  and Reg. No.). Fees are not brought in yet.
+  and Reg. No.). Fees come in separately, from the same workbook (below).
 - **Children** (`/montessori-children`, `greendot/montessori_children.py`): find a child by name,
   Reg. No. or a parent's mobile, or open a branch's class. A child's page has their details,
   **health and emergencies** (blood group, allergies, which also flag the child in class lists,
@@ -592,7 +592,29 @@ plan; this is the first part.
   not HRMS's Leave Application, which needs leave types and allocations the school doesn't use yet.
   The dashboard shows staff in and away today and leave waiting for an answer.
 
-Still to come, in this order: fees, enquiries, documents and reports. Staff appraisals are in the
+- **Fees from the workbook** (`/montessori-fee-import`, `greendot/montessori_fee_import.py`; System
+  Manager, Accounts Manager or Montessori Accountant), after the children are in: upload the same
+  Student Master Data workbook. Under each child's row the sheet has the year's **Total Tution Fees**
+  and **Total Tranportaion Fees** (on the child's row, on the first instalment row, or as each
+  instalment's share; all three are read) and payments (Amount, Payment mode, Date, Receipt No.)
+  under Tuition, Books, Uniform, Transport, Application fee and Annual Day, on any of the child's rows.
+  Each child gets one bill (Sales Invoice) for the year, dated the first day of the school year and
+  due on the date you give, with a line per fee; books, uniform, application and Annual Day are
+  billed at what was paid, as the sheet has no price for them. Each payment (a receipt number on a
+  day) is a Journal Entry against the bill from the **Montessori fees collected before the ERP**
+  ledger, keeping its date, mode and receipt number, which parents see on `/parent`. These aren't
+  receipts here, so a day's collection doesn't count them; the accountant moves that ledger's balance
+  to the bank and cash accounts with the opening balances. Amounts like "10000+12900" are added up; a
+  child with a cell that can't be read (a word or date in an amount column, a number too big to be a
+  fee) is left out and listed with the row, to correct and upload again. The preview shows each
+  branch's fees, paid and owed, fee by fee, and lists (with downloads) children not found here,
+  overpayments, Balance Fees that differ from fees less payments and payments with no date. Running it
+  again skips children already billed; **Remove** cancels the bills and their payments (not any paid
+  at a counter since). The bills go to a company named **Green Dot Montessori** if one is set up in
+  Desk, otherwise to the school's company. Montessori children's dues are left out of the
+  International School's dues list (`/overview`).
+
+Still to come, in this order: the Montessori fee counter and dues, enquiries, documents and reports. Staff appraisals are in the
 plan's third level.
 
 ### Frappe Cloud

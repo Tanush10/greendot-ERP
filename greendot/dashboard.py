@@ -319,14 +319,19 @@ def fee_overview(day) -> dict:
 	}
 
 
+# Green Dot Montessori's children (they have a branch) are not in the school's dues list
+MONTESSORI_OFF = "and student not in (select name from `tabStudent` where ifnull(gd_branch, '') != '')"
+
+
 def student_dues(students=None) -> list[dict]:
-	"""Every student who owes something now (or just these): the total and the oldest due date."""
+	"""Every student who owes something now (or just these): the total and the oldest due date.
+	The whole school's list leaves out Green Dot Montessori's children."""
 	return frappe.db.sql(
 		f"""select student, sum(outstanding_amount) as amount, min(due_date) as oldest,
 			sum(case when due_date < %(today)s then outstanding_amount else 0 end) as overdue
 		from `tab{INVOICE}`
 		where docstatus = 1 and outstanding_amount > 0 and ifnull(student, '') != ''
-			{"and student in %(students)s" if students is not None else ""}
+			{"and student in %(students)s" if students is not None else MONTESSORI_OFF}
 		group by student""",
 		{"today": today(), "students": tuple(students or [""])},
 		as_dict=True,

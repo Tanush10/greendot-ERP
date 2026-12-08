@@ -1,0 +1,318 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Montessori fees{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb;
+		--muted: #6b7280; max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #007945; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.plain { font: inherit; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px;
+		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button:disabled { background: #9ca3af; cursor: default; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd td.num, .gd th.num { text-align: right; }
+	.gd .scroll { overflow-x: auto; }
+	.gd details summary { cursor: pointer; color: #007945; margin: 8px 0; }
+	.gd a { color: #007945; text-decoration: underline; }
+	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd label.field { display: block; margin: 12px 0 4px; font-weight: 600; }
+	.gd input[type=date] { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+	.gd tfoot td { font-weight: 600; }
+	.gd input[type=file] { max-width: 100%; }
+	.gd .bar > div { height: 100%; background: #007945; transition: width 0.4s; }
+</style>
+{% endblock %}
+{% block page_content %}
+<div class="gd" id="gd-montessori-fees">
+	<h1>Green Dot Montessori fees</h1>
+	<p class="muted">Brings this year's fees in from the same Student Master Data workbook the children came from:
+		a fee bill for each child, and every payment written in the workbook with its date, mode and receipt
+		number.</p>
+	<div id="gd-status"></div>
+
+	<h2>Upload the workbook</h2>
+	<div class="box">
+		<ol>
+			<li>Bring the children in first (<a href="/montessori-import">Bring in children</a>): fees are matched to
+				children by branch, name and Reg. No.</li>
+			<li>Choose the Excel workbook (.xlsx), as the school keeps it. You'll see each branch's fees, what was paid
+				and what is still owed, and any rows to correct. Nothing changes until you press <b>Bring in</b>.</li>
+		</ol>
+		<input type="file" id="gd-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+	</div>
+	<div id="gd-result"></div>
+
+	<p class="muted">The workbook gives tuition and bus fees for the year; books, uniform, application and Annual Day
+		are billed at what was paid. Payments from the workbook show on the parent page with their date and receipt
+		number, but they are not receipts here, so they don't count in a day's collection.</p>
+	<p class="muted"><a href="/montessori">Montessori dashboard</a></p>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let file = null; // the workbook, as a data URL
+	let page = null;
+
+	async function call(method, args, read) {
+		const url = "/api/method/greendot.montessori_fee_import." + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args), { headers: { Accept: "application/json" } })
+			: fetch(url, {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+				body: JSON.stringify(args),
+			}));
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-fee-import"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+	const clean = (nodes) => nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const show = (target, ...nodes) => target.replaceChildren(...clean(nodes));
+	const n = (x) => Number(x).toLocaleString("en-IN");
+	const rs = (x) => "₹" + Number(x).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+	const pl = (count, one, many) => n(count) + " " + (count === 1 ? one : many);
+
+	function table(headers, rows, numeric, foot) {
+		const cls = (i) => (numeric && numeric.includes(i) ? "num" : null);
+		const line = (cells) => el("tr", {}, cells.map((c, i) => el("td", { class: cls(i) }, c ?? "")));
+		return el("div", { class: "scroll" }, el("table", {},
+			el("thead", {}, el("tr", {}, headers.map((h, i) => el("th", { class: cls(i) }, h)))),
+			el("tbody", {}, rows.map(line)),
+			foot ? el("tfoot", {}, line(foot)) : null));
+	}
+
+	function download(name, header, rows) {
+		const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+		const text = [header].concat(rows).map((r) => r.map(q).join(",")).join("\r\n");
+		const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })), download: name });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	}
+
+	function listed(list, intro, kind, file, valueLabel) {
+		if (!list.length) return null;
+		const headers = ["Branch", "Row", "Name"].concat(valueLabel ? [valueLabel] : []);
+		const rows = list.map((r) => [r.branch, r.row, r.name].concat(valueLabel ? [r.value ?? r.reason] : []));
+		return [
+			note(intro, kind),
+			el("details", {}, el("summary", {}, "Show them"),
+				table(headers, rows),
+				el("button", { class: "plain", onclick: () => download(file, headers, rows) }, "Download this list")),
+		];
+	}
+
+	// Things to check: [key, one, many, what happens, column]
+	const CHECKS = [
+		["not_here", "child in the workbook isn't here", "children in the workbook aren't here",
+			"Their fees are left out. Bring the children in first (or correct their name or Reg. No. so they match), then upload again.", null],
+		["repeated", "child appears twice", "children appear twice", "Billed once, from the first.", "Same as"],
+		["no_fees", "child has no fees in the workbook", "children have no fees in the workbook", "No bill is made for them.", null],
+		["overpaid", "child paid more than the fee written", "children paid more than the fee written",
+			"Billed at what was paid, so they owe nothing for it.", "Fee"],
+		["balance_differs", "child's Balance Fees in the sheet differs from the fees less payments",
+			"children's Balance Fees in the sheet differ from the fees less payments",
+			"Billed from the fees and payments; worth a look.", "Balance"],
+		["undated", "child has a payment with no date (or one that can't be right)",
+			"children have a payment with no date (or one that can't be right)",
+			"Those payments are dated the first day of the school year.", null],
+	];
+
+	// --- what is here already -----------------------------------------------------------------
+	async function load() {
+		try {
+			page = await call("get_page", {}, true);
+		} catch (e) {
+			return show($("gd-status"), note(e.message, "err"));
+		}
+		showStatus();
+		const s = page.progress;
+		if (s && (s.state === "queued" || s.state === "running")) follow();
+	}
+
+	function showStatus() {
+		const b = page.brought_in;
+		if (!b) return show($("gd-status"), note("No Montessori fees have been brought in for " + (page.year || "this year") + " yet."));
+		const t = b.totals;
+		show($("gd-status"),
+			el("h2", {}, "Brought in for " + page.year),
+			table(["Branch", "Children", "Fees", "Paid", "Still owed"],
+				b.branches.map((r) => [r.branch, n(r.children), rs(r.charged), rs(r.paid), rs(r.owed)]),
+				[1, 2, 3, 4], ["Total", n(t.children), rs(t.charged), rs(t.paid), rs(t.owed)]),
+			el("p", { class: "muted" }, "Billed to " + page.company + "." +
+				(b.paid_here ? " " + pl(b.paid_here, "child has", "children have") + " paid at a counter since; " +
+					"Remove keeps their bills." : "")),
+			el("button", { class: "plain", id: "gd-remove", onclick: removeAll }, "Remove the fees brought in"));
+	}
+
+	async function removeAll() {
+		if (!confirm("Cancel every Montessori fee bill brought in from the workbook this year, with its payments? " +
+			"Bills paid at a counter since are kept. You can bring them in again afterwards.")) return;
+		const button = $("gd-remove");
+		button.disabled = true;
+		try {
+			await call("remove", {});
+		} catch (e) {
+			button.disabled = false;
+			return $("gd-status").append(note(e.message, "err"));
+		}
+		follow();
+	}
+
+	// --- upload and preview --------------------------------------------------------------------
+	$("gd-file").addEventListener("change", (e) => {
+		const chosen = e.target.files[0];
+		if (!chosen) return;
+		const reader = new FileReader();
+		reader.onload = () => { file = reader.result; showPreview(); };
+		reader.readAsDataURL(chosen);
+	});
+
+	async function showPreview() {
+		show($("gd-result"), note("Reading the workbook…"));
+		let p;
+		try {
+			p = await call("preview", { file });
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		const t = p.totals;
+		const sum = (k) => p.branches.reduce((a, b) => a + b[k], 0);
+		const problems = p.problems;
+		const leftOut = sum("left_out");
+		show($("gd-result"),
+			el("h2", {}, "Check before bringing them in"),
+			p.errors.length
+				? [note("These need fixing in the workbook before anything can be brought in:", "err"),
+					table(["Branch", "Problem"], p.errors.map((r) => [r.branch, r.reason]))]
+				: note(pl(p.bills, "fee bill", "fee bills") + " to make for " + p.year + ", with " +
+					pl(p.payments, "payment", "payments") + ": fees " + rs(t.charged) + ", paid " + rs(t.paid) +
+					", still owed " + rs(t.owed) + ". They go to " + p.company + ".", p.bills ? "good" : null),
+			p.branches.length ? table(
+				["Branch", "Children found", "Billed already", "To bill", "Left out", "Fees", "Paid", "Still owed"],
+				p.branches.map((b) => [b.branch, n(b.children), b.already ? n(b.already) : "", n(b.bills),
+					b.left_out ? n(b.left_out) : "", rs(b.charged), rs(b.paid), rs(b.owed)]),
+				[1, 2, 3, 4, 5, 6, 7],
+				["Total", n(sum("children")), sum("already") ? n(sum("already")) : "", n(sum("bills")),
+					leftOut ? n(leftOut) : "", rs(t.charged), rs(t.paid), rs(t.owed)]) : null,
+			p.heads.length ? el("details", {}, el("summary", {}, "Fee by fee"),
+				table(["Fee", "Billed", "Paid"], p.heads.map((h) => [h.head, rs(h.charged), rs(h.paid)]), [1, 2])) : null,
+			problems.length ? listed(problems,
+				pl(leftOut, "child is", "children are") + " left out: a cell in their rows can't be read. Correct these in " +
+				"the workbook and upload it again; children already billed are skipped.", "err",
+				"montessori-fee-problems.csv", "Problem") : null,
+			CHECKS.map(([key, one, many, what, label]) => {
+				const list = p.notes[key] || [];
+				return listed(list, pl(list.length, one, many) + ". " + what, "warn", "montessori-fees-" + key.replace("_", "-") + ".csv", label);
+			}),
+			!p.errors.length && p.bills > 0 ? el("div", { class: "box" },
+				el("label", { class: "field", for: "gd-due" }, "When is the rest of the year's fees due?"),
+				el("p", { class: "muted" }, "Bills still owing after this date show as overdue to the office and to parents."),
+				el("input", { type: "date", id: "gd-due", min: page && page.year_start, max: page && page.year_end }),
+				el("div", {}, el("button", { class: "main", id: "gd-start", onclick: start },
+					"Bring in " + pl(p.bills, "fee bill", "fee bills")))) : null,
+		);
+	}
+
+	// --- the import and removal ------------------------------------------------------------------
+	async function start() {
+		const due = $("gd-due").value;
+		if (!due) return $("gd-due").focus();
+		const button = $("gd-start");
+		button.disabled = true;
+		button.textContent = "Starting…";
+		try {
+			await call("start", { file, due_on: due });
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = "Bring them in";
+			return $("gd-result").prepend(note(e.message, "err"));
+		}
+		$("gd-file").value = "";
+		follow();
+	}
+
+	async function follow() {
+		let s;
+		try {
+			s = await call("progress", {}, true);
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		if (s.state === "none") return;
+		const removing = s.kind === "remove";
+		const pct = s.total ? Math.round((100 * s.done) / s.total) : 0;
+		const failures = s.failures || [];
+		const failed = failures.length ? [
+			note(pl(failures.length, removing ? "bill" : "child", removing ? "bills" : "children") +
+				(removing ? " could not be removed." : " could not be billed. Everyone else is done; upload the workbook again to try them again."), "err"),
+			table(removing ? ["Bill", "Problem"] : ["Branch", "Row", "Name", "Problem"],
+				failures.map((f) => removing ? [f.name, f.reason] : [f.branch, f.row, f.name, f.reason])),
+		] : null;
+		if (s.state === "queued" || s.state === "running") {
+			show($("gd-result"),
+				el("h2", {}, removing ? "Removing the fees…" : "Bringing the fees in…"),
+				el("div", { class: "bar" }, el("div", { style: "width:" + pct + "%" })),
+				el("p", {}, n(s.done) + " of " + n(s.total) + (removing ? " bills" : " children") +
+					". You can leave this page open; it takes a few minutes."),
+				failed);
+			return setTimeout(follow, 2000);
+		}
+		show($("gd-result"),
+			el("h2", {}, s.state === "done" ? "Done" : "Stopped"),
+			s.state === "done"
+				? note(removing
+					? pl(s.done - failures.length - (s.kept || 0), "bill", "bills") + " removed" +
+						(s.kept ? "; " + pl(s.kept, "was", "were") + " kept because paid at a counter since" : "") + "."
+					: pl(s.made || 0, "child", "children") + " billed.", "good")
+				: note("It stopped after " + n(s.done) + " of " + n(s.total) + (s.error ? " (" + s.error + ")" : "") +
+					(removing ? ". Press Remove again to carry on." : ". Upload the same workbook again to carry on; children already billed are skipped."), "err"),
+			failed);
+		load();
+	}
+
+	load();
+})();
+</script>
+{% endblock %}

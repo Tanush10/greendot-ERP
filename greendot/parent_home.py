@@ -368,17 +368,18 @@ def bill_lines(invoices) -> dict:
 
 def invoice_payments(invoices) -> dict:
 	"""{invoice: [payment]}: receipts from the fee counter, and what was paid in Entab before the move
-	(fee_import.py; no receipt here) or adjusted by the accounts office, oldest first."""
+	(fee_import.py; no receipt here), what the Montessori workbook says was paid
+	(montessori_fee_import.py), or adjusted by the accounts office, oldest first."""
 	rows = frappe.db.sql(
 		"""
 		select ref.reference_name, pe.name, pe.posting_date, pe.mode_of_payment, ref.allocated_amount,
-			pe.creation, 0 as journal
+			pe.creation, 0 as journal, null as paid_on
 		from `tabPayment Entry Reference` ref
 		join `tabPayment Entry` pe on pe.name = ref.parent
 		where pe.docstatus = 1 and ref.reference_doctype = %(doctype)s and ref.reference_name in %(invoices)s
 		union all
 		select jea.reference_name, je.name, je.posting_date, je.user_remark,
-			jea.credit_in_account_currency - jea.debit_in_account_currency, je.creation, 1
+			jea.credit_in_account_currency - jea.debit_in_account_currency, je.creation, 1, je.cheque_date
 		from `tabJournal Entry Account` jea
 		join `tabJournal Entry` je on je.name = jea.parent
 		where je.docstatus = 1 and jea.reference_type = %(doctype)s and jea.reference_name in %(invoices)s
@@ -387,9 +388,29 @@ def invoice_payments(invoices) -> dict:
 		{"doctype": INVOICE, "invoices": tuple(invoices)},
 		as_dict=True,
 	)
+	from greendot.montessori_fee_import import MARK as MONTESSORI_MARK  # it imports this module
+
 	payments = {}
 	for r in rows:
-		if r.journal:
+		if r.journal and (r.mode_of_payment or "").startswith(MONTESSORI_MARK):
+			paid_on = r.paid_on or r.posting_date
+			mode = re.search(r" by ([^,:]+)", r.mode_of_payment or "")
+			receipt = re.search(r", receipt ([^:]+):", r.mode_of_payment or "")
+			payment = {
+				"date": formatdate(paid_on, "d MMM yyyy"),
+				"amount": inr(r.allocated_amount),
+				"label": "Paid " + formatdate(paid_on, "d MMM yyyy") if r.paid_on else "Paid",
+				"mode": ", ".join(
+					x
+					for x in (
+						mode[1] if mode else None,
+						f"receipt {receipt[1]}" if receipt else None,
+					)
+					if x
+				),
+				"receipt_url": None,
+			}
+		elif r.journal:
 			entab = (r.mode_of_payment or "").startswith(ENTAB_MARK)
 			payment = {
 				"date": formatdate(r.posting_date, "d MMM yyyy"),

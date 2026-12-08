@@ -16,7 +16,8 @@ For each sheet, the import:
   sisters share them. A parent already here (a child at the International School too) is reused,
   so one parent login later shows both children.
 
-Fees are not brought in yet.
+Fees are brought in separately, from the same workbook, at /montessori-fee-import
+(montessori_fee_import.py).
 
 Uploading shows a preview and changes nothing. The import then runs in the background, branch by
 branch, and is safe to run again: a child already in that branch (same name and registration
