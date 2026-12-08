@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Circulars · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 640px; }
+	.wrap { max-width: 608px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+	.seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #cfd8d3; border-radius: 12px; overflow: hidden; }
+	.seg button { font: inherit; font-size: 15px; padding: 10px; border: 0; background: #fff; color: var(--ink); cursor: pointer; }
+	.seg button + button { border-left: 1px solid #cfd8d3; }
+	.seg button[aria-pressed=true] { background: var(--green-700); color: #fff; font-weight: 600; }
+	.label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 0 0 14px; cursor: pointer; }
+	.check input { width: 18px; height: 18px; accent-color: var(--green-700); margin: 2px 0 0; flex: none; }
+	.check small { color: var(--muted); }
+	.branch-name { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 10px 0 6px; }
+	.file { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+	.file label { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--green-700);
+		border: 1px dashed #b9c8bf; border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+	.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+	.file .name { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+	.post { border-top: 1px solid var(--line); padding: 14px 0; }
+	.post:first-of-type { border-top: 0; padding-top: 0; }
+	.post h4 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+	.post .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+	.post .text { margin: 8px 0; font-size: 15px; }
+	.post .text.clip { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+	.post a.open { color: var(--green-700); font-weight: 600; text-decoration: none; font-size: 14px; }
+	.tools { display: flex; gap: 16px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+	.tools button { font: inherit; font-size: 14px; font-weight: 600; background: none; border: 0; padding: 0; color: var(--green-700); cursor: pointer; }
+	.tools button.red { color: var(--red); }
+	.meter { margin-top: 10px; font-size: 13.5px; }
+	.meter .row { display: flex; justify-content: space-between; gap: 10px; }
+	.meter .row span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.bar { position: relative; height: 6px; border-radius: 999px; background: #e7ece9; margin: 5px 0 8px; overflow: hidden; }
+	.bar i { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
+	.bar .read { background: var(--green-100, #cfe8da); }
+	.bar .acked { background: var(--green-700); }
+	.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--amber-50); color: var(--amber); margin-left: 6px; vertical-align: 2px; }
+	.tag.off { background: #eef1ef; color: var(--muted); }
+	.ack { display: block; width: 100%; margin-top: 10px; font: inherit; font-size: 15px; font-weight: 650; color: #fff; background: var(--green-700);
+		border: 0; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+	.ack:disabled { opacity: .6; }
+	.acked { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--green-800); }
+	.back { font: inherit; font-size: 14px; font-weight: 600; color: var(--green-700); background: none; border: 0; padding: 0; cursor: pointer; margin-bottom: 10px; }
+	.klass { margin-top: 16px; }
+	.klass h4 { margin: 0 0 4px; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; }
+	.klass h4 small { font-weight: 400; color: var(--muted); font-size: 13px; }
+	.kid { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14.5px; align-items: flex-start; }
+	.kid .who { min-width: 0; }
+	.kid .who b { font-weight: 600; overflow-wrap: anywhere; }
+	.kid .who small { display: block; color: var(--muted); font-size: 12.5px; }
+	.kid .wa { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex: none; }
+	.kid .wa a { font-size: 13px; font-weight: 600; color: #fff; background: #1a7f4b; border-radius: 999px; padding: 6px 11px; text-decoration: none; white-space: nowrap; }
+	.kid .wa a.sent { background: #e7ece9; color: var(--muted); }
+	.pill-s { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; flex: none; }
+	.pill-s.done { background: var(--green-50); color: var(--green-800); }
+	.pill-s.read { background: var(--amber-50); color: var(--amber); }
+	.pill-s.no { background: var(--red-50); color: var(--red); }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-attendance" id="attendance" hidden>Attendance</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Circulars</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_circulars.";
+	const root = document.getElementById("root");
+	let page = null, open = null, msg = null, writing = false, filter = "todo";
+	let draft = null, upload = null;
+	const reminded = new Set();
+
+	function fresh() {
+		return { title: "", message: "", parents: true, staff: false, branch: page.every ? "" : (page.branches[0] || ""),
+			whole: page.head, classes: new Set(), ack: false, ack_by: "", until: page.show_until_default };
+	}
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: args instanceof FormData ? args : JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "",
+				...(args instanceof FormData ? {} : { "Content-Type": "application/json" }) } };
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(args || {})), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-circulars"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (key === "checked") node.checked = !!value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	async function shrink(file) {
+		if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+		try {
+			const bitmap = await createImageBitmap(file);
+			const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+			const canvas = Object.assign(document.createElement("canvas"),
+				{ width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+			canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.85));
+			if (!blob || blob.size >= file.size) return file;
+			return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+		} catch (e) { return file; }
+	}
+
+	async function load(note) {
+		try { page = await call("get_page"); msg = note ? { text: note } : null; }
+		catch (e) { return root.replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err", style: "margin:0" }, e.message))); }
+		document.getElementById("dashboard").hidden = !page.dashboard;
+		document.getElementById("attendance").hidden = !page.can_send;
+		if (!draft) draft = fresh();
+		draw();
+		const unread = page.for_me.filter((c) => !c.read).map((c) => c.name);
+		if (unread.length) call("mark_read", { names: unread }, true).catch(() => {});
+	}
+
+	function draw() {
+		if (open) return root.replaceChildren(detail());
+		root.replaceChildren(...[
+			page.for_me.length ? forMe() : null,
+			page.can_send ? (writing ? form() : el("section", { class: "card" + (page.for_me.length ? "" : " first") },
+				msg ? el("div", { class: "note " + (msg.kind || "ok"), role: "status" }, msg.text) : null,
+				el("button", { type: "button", class: "btn", onclick: () => { writing = true; msg = null; draw(); } }, "+ New circular"))) : null,
+			sent(),
+		].filter(Boolean));
+	}
+
+	// --- circulars for this member of staff ---------------------------------------------------
+	function forMe() {
+		return el("section", { class: "card first" },
+			el("div", { class: "head" }, el("h3", {}, "For you")),
+			page.for_me.map((c) => el("article", { class: "post" },
+				el("h4", {}, c.title), el("div", { class: "sub" }, `${c.posted_on} · ${c.by}`),
+				el("div", { class: "text" }, c.message),
+				c.attachment ? el("a", { class: "open", href: c.attachment, target: "_blank", rel: "noopener" }, "Open the attachment") : null,
+				c.needs_ack ? (c.acknowledged ? el("p", { class: "acked" }, "✓ " + c.acknowledged) : ackButton(c)) : null)));
+	}
+	function ackButton(c) {
+		const b = el("button", { type: "button", class: "ack", onclick: async () => {
+			b.disabled = true; b.textContent = "Saving…";
+			try { const r = await call("acknowledge", { name: c.name }, true); c.acknowledged = r.acknowledged; draw(); }
+			catch (e) { b.disabled = false; b.textContent = e.message; }
+		} }, "I have read this and acknowledge it" + (c.ack_by ? ` (by ${c.ack_by})` : ""));
+		return b;
+	}
+
+	// --- writing one ---------------------------------------------------------------------------
+	function form() {
+		const d = draft;
+		const title = el("input", { type: "text", maxlength: 140, required: true, value: d.title, placeholder: "e.g. Annual day on 20 December",
+			oninput: (e) => (d.title = e.target.value) });
+		const text = el("textarea", { maxlength: 5000, required: true, rows: 6, placeholder: "Write the circular as parents (or staff) should read it.",
+			oninput: (e) => (d.message = e.target.value) });
+		text.value = d.message;
+		const fileName = el("span", { class: "name" }, upload ? upload.name : "");
+		const fileInput = el("input", { type: "file", accept: "image/*,application/pdf", onchange: async (e) => {
+			const file = e.target.files[0];
+			fileName.textContent = file ? "Preparing…" : "";
+			upload = file ? await shrink(file) : null;
+			fileName.textContent = upload ? `${upload.name} (${Math.max(1, Math.round(upload.size / 1024))} KB)` : "";
+		} });
+		const toggle = (key, label) => el("button", { type: "button", "aria-pressed": String(d[key]),
+			onclick: () => { d[key] = !d[key]; draw(); } }, label);
+		const shown = page.classes.filter((c) => !d.branch || c.branch === d.branch);
+		const byBranch = {};
+		shown.forEach((c) => (byBranch[c.branch] = byBranch[c.branch] || []).push(c));
+		const chip = (c) => el("button", { type: "button", "aria-pressed": String(d.classes.has(c.student_group)),
+			onclick: () => { d.classes.has(c.student_group) ? d.classes.delete(c.student_group) : d.classes.add(c.student_group); draw(); } }, c.label);
+		const pickClasses = !page.head || !d.whole;
+		const button = el("button", { class: "btn", type: "submit" }, "Send circular");
+
+		return el("form", { class: "card first", onsubmit: async (e) => {
+			e.preventDefault();
+			const data = new FormData();
+			data.append("title", d.title);
+			data.append("message", d.message);
+			data.append("for_parents", d.parents ? "1" : "0");
+			data.append("for_staff", d.staff && page.head ? "1" : "0");
+			if (page.head) data.append("branch", d.branch);
+			const classes = pickClasses && d.parents ? [...d.classes].filter((g) => shown.some((c) => c.student_group === g)) : [];
+			data.append("classes", JSON.stringify(classes));
+			data.append("needs_ack", d.ack ? "1" : "0");
+			if (d.ack && d.ack_by) data.append("ack_by", d.ack_by);
+			if (d.until) data.append("show_until", d.until);
+			if (upload) data.append("file", upload, upload.name);
+			button.disabled = true; button.textContent = "Sending…";
+			try {
+				await call("post", data, true);
+				draft = null; upload = null; writing = false;
+				await load(d.parents ? "Sent. Parents see it on their page now, and you'll see here who has read it." : "Sent to the staff.");
+				window.scrollTo({ top: 0, behavior: "smooth" });
+			} catch (err) {
+				button.disabled = false; button.textContent = "Send circular";
+				msg = { text: err.message, kind: "err" };
+				const note = e.target.querySelector(".note.err") || el("div", { class: "note err", role: "alert" });
+				note.textContent = err.message;
+				e.target.prepend(note);
+			}
+		} },
+			el("div", { class: "head" }, el("h3", {}, "New circular"),
+				el("button", { type: "button", class: "small-btn", onclick: () => { writing = false; msg = null; draw(); } }, "Cancel")),
+			el("label", { class: "field" }, el("span", {}, "Title"), title),
+			el("label", { class: "field" }, el("span", {}, "Circular"), text),
+			el("div", { class: "field" }, el("span", { class: "label" }, "Photo or PDF ", el("small", { style: "font-weight:400;color:var(--muted)" }, "(optional)")),
+				el("div", { class: "file" }, el("label", {}, fileInput, upload ? "Change file" : "Attach a file"), fileName,
+					upload ? el("button", { type: "button", class: "small-btn", onclick: () => { upload = null; draw(); } }, "Remove") : null)),
+			page.head ? el("div", { class: "field" }, el("span", { class: "label" }, "For"),
+				el("div", { class: "seg" }, toggle("parents", "Parents"), toggle("staff", "Staff"))) : null,
+			page.head && (page.every || page.branches.length > 1) ? el("label", { class: "field" }, el("span", {}, "Branch"),
+				el("select", { onchange: (e) => { d.branch = e.target.value; draw(); } },
+					page.every ? el("option", { value: "", selected: !d.branch }, "All branches") : null,
+					page.branches.map((b) => el("option", { value: b, selected: d.branch === b }, b)))) : null,
+			d.parents ? el("div", { class: "field" },
+				el("span", { class: "label" }, page.head ? "Which parents" : "Your classes"),
+				page.head ? el("div", { class: "seg" },
+					el("button", { type: "button", "aria-pressed": String(d.whole), onclick: () => { d.whole = true; draw(); } }, d.branch ? "Whole branch" : "Every branch"),
+					el("button", { type: "button", "aria-pressed": String(!d.whole), onclick: () => { d.whole = false; draw(); } }, "Chosen classes")) : null,
+				pickClasses ? (shown.length ? Object.entries(byBranch).map(([b, list]) => [
+					Object.keys(byBranch).length > 1 || page.head ? el("div", { class: "branch-name" }, b) : null,
+					el("div", { class: "chips", style: "margin-top:8px" }, list.map(chip))])
+					: el("p", { class: "quiet" }, "No classes for you this year. Ask your branch head to make you a class teacher.")) : null) : null,
+			el("label", { class: "check" }, el("input", { type: "checkbox", checked: d.ack, onchange: (e) => { d.ack = e.target.checked; draw(); } }),
+				el("span", {}, "Ask them to acknowledge it", el("small", {}, " (an “I acknowledge” button; you see who hasn't)"))),
+			el("div", { class: "two" },
+				d.ack ? el("label", { class: "field" }, el("span", {}, "Acknowledge by ", el("small", {}, "(optional)")),
+					el("input", { type: "date", min: page.today, max: d.until || page.latest, value: d.ack_by, oninput: (e) => (d.ack_by = e.target.value) })) : null,
+				el("label", { class: "field" }, el("span", {}, "Show until"),
+					el("input", { type: "date", min: page.today, max: page.latest, value: d.until, required: true, oninput: (e) => (d.until = e.target.value) }))),
+			button);
+	}
+
+	// --- what was sent -------------------------------------------------------------------------
+	function meter(label, m, ack) {
+		if (!m) return null;
+		const pct = (n) => (m.total ? Math.round((100 * n) / m.total) : 0);
+		return el("div", { class: "meter" },
+			el("div", { class: "row" }, el("span", {}, label),
+				el("span", {}, `${m.read} of ${m.total} read` + (ack ? ` · ${m.acked} acknowledged` : ""))),
+			el("div", { class: "bar", role: "img", "aria-label": `${label}: ${m.read} of ${m.total} read` + (ack ? `, ${m.acked} acknowledged` : "") },
+				el("i", { class: "read", style: `width:${pct(m.read)}%` }), ack ? el("i", { class: "acked", style: `width:${pct(m.acked)}%` }) : null));
+	}
+	function sent() {
+		return el("section", { class: "card" },
+			el("div", { class: "head" }, el("h3", {}, page.can_send ? "Sent" : "Circulars")),
+			msg && !writing && !page.can_send ? el("div", { class: "note " + (msg.kind || "ok") }, msg.text) : null,
+			page.sent.length ? page.sent.map((c) => el("article", { class: "post" },
+				el("h4", {}, c.title, c.showing ? null : el("span", { class: "tag off" }, "No longer showing")),
+				el("div", { class: "sub" }, `${c.posted_on} · ${c.for} · ${c.by}`),
+				el("div", { class: "text clip" }, c.message),
+				meter("Parents", c.parents, c.needs_ack), meter("Staff", c.staff, c.needs_ack),
+				c.needs_ack && c.ack_by ? el("div", { class: "sub" }, "Acknowledge by " + c.ack_by) : null,
+				el("div", { class: "tools" },
+					c.parents || c.staff ? el("button", { type: "button", onclick: () => show(c.name) }, "Who has read it ›") : null,
+					c.attachment ? el("a", { class: "open", href: c.attachment, target: "_blank", rel: "noopener" }, "Attachment") : null,
+					c.can_delete ? el("button", { type: "button", class: "red", onclick: () => remove(c) }, "Remove") : null)))
+				: el("p", { class: "quiet" }, "No circulars in the last four months."));
+	}
+
+	async function show(name) {
+		try { open = await call("get_circular", { name }); filter = "todo"; draw(); window.scrollTo({ top: 0 }); }
+		catch (e) { msg = { text: e.message, kind: "err" }; draw(); }
+	}
+	async function remove(c) {
+		if (!confirm(`Remove "${c.title}"? Parents and staff will no longer see it.`)) return;
+		try { await call("delete", { name: c.name }, true); open = null; await load("Removed."); }
+		catch (e) { msg = { text: e.message, kind: "err" }; draw(); }
+	}
+
+	// --- one circular: who has read it ---------------------------------------------------------
+	function detail() {
+		const c = open;
+		const todo = (k) => !k.read || (c.needs_ack && !k.acknowledged);
+		const status = (k) => k.acknowledged ? el("span", { class: "pill-s done", title: k.acknowledged }, "Acknowledged")
+			: k.read ? el("span", { class: "pill-s " + (c.needs_ack ? "read" : "done"), title: k.read }, "Read")
+			: el("span", { class: "pill-s no" }, "Not read");
+		const all = c.classes.flatMap((g) => g.children);
+		const left = all.filter(todo).length;
+		return el("section", { class: "card first" },
+			el("button", { type: "button", class: "back", onclick: () => { open = null; draw(); } }, "‹ All circulars"),
+			el("h3", { style: "margin:0 0 2px" }, c.title),
+			el("div", { class: "sub", style: "font-size:13px;color:var(--muted)" }, `${c.posted_on} · ${c.for} · ${c.by}`),
+			el("div", { class: "text", style: "margin:10px 0" }, c.message),
+			c.attachment ? el("a", { class: "open", href: c.attachment, target: "_blank", rel: "noopener", style: "color:var(--green-700);font-weight:600;font-size:14px;text-decoration:none" }, "Open the attachment") : null,
+			c.classes.length ? [
+				el("div", { class: "head", style: "margin-top:18px" }, el("h3", {}, "Parents"),
+					el("span", { class: "quiet", style: "font-size:13px" }, left ? `${left} still to ${c.needs_ack ? "acknowledge" : "read"}` : "Everyone has " + (c.needs_ack ? "acknowledged" : "read") + " it")),
+				el("div", { class: "chips" }, [["todo", "Still to do"], ["all", "Everyone"]].map(([v, label]) =>
+					el("button", { type: "button", "aria-pressed": String(filter === v), onclick: () => { filter = v; draw(); } }, label))),
+				c.classes.map((g) => {
+					const kids = g.children.filter((k) => filter === "all" || todo(k));
+					return el("div", { class: "klass" },
+						el("h4", {}, g.label, el("small", {}, `${g.children.filter((k) => !todo(k)).length} of ${g.children.length} done`)),
+						kids.length ? kids.map((k) => el("div", { class: "kid" },
+							el("div", { class: "who" }, el("b", {}, k.name), el("small", {}, k.acknowledged || k.read || "Not opened yet")),
+							k.remind.length ? el("div", { class: "wa" }, status(k), k.remind.map((p) => {
+								const key = c.name + k.student + p.mobile;
+								return el("a", { href: p.url, target: "_blank", rel: "noopener", class: reminded.has(key) ? "sent" : null,
+									onclick: (e) => { reminded.add(key); e.currentTarget.classList.add("sent"); },
+									title: "WhatsApp " + p.mobile }, (reminded.has(key) ? "Sent to " : "Remind ") + p.who);
+							})) : status(k)))
+							: el("p", { class: "quiet", style: "margin:4px 0 0" }, filter === "all" ? "No children in this class." : "All done."));
+				})] : null,
+			c.staff.length ? [
+				el("div", { class: "head", style: "margin-top:18px" }, el("h3", {}, "Staff")),
+				c.staff.map((k) => el("div", { class: "kid" },
+					el("div", { class: "who" }, el("b", {}, k.name), el("small", {}, k.acknowledged || k.read || "Not opened yet")), status(k)))] : null);
+	}
+
+	document.getElementById("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", () => load());
+})();
+</script>
+</body>
+</html>

@@ -126,17 +126,30 @@ def notice_permission(doc, ptype=None, user=None, debug=False):
 	user = user or frappe.session.user
 	if is_family_only(user):
 		mine = set(children_classes(user))
-		return bool(doc.get("whole_school")) or any(
+		return (bool(doc.get("whole_school")) and has_international_child(user)) or any(
 			row.student_group in mine for row in doc.get("classes") or []
 		)
 	return True
+
+
+@request_cache
+def has_international_child(user) -> bool:
+	"""A whole-school notice is the International School's: not for Green Dot Montessori's families."""
+	classes = children_classes(user)
+	return bool(
+		classes
+		and frappe.get_all(
+			"Student Group", filters={"name": ["in", classes], "gd_branch": ["is", "not set"]}, limit=1
+		)
+	)
 
 
 def notice_query(user=None, doctype=None):
 	user = user or frappe.session.user
 	if not is_family_only(user):
 		return ""
+	whole = f"`tab{NOTICE}`.`whole_school` = 1 or " if has_international_child(user) else ""
 	return (
-		f"(`tab{NOTICE}`.`whole_school` = 1 or `tab{NOTICE}`.`name` in (select `parent` from "
+		f"({whole}`tab{NOTICE}`.`name` in (select `parent` from "
 		f"`tab{NOTICE} Class` where `student_group` in ({in_list(children_classes(user))})))"
 	)

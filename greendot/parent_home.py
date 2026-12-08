@@ -46,7 +46,13 @@ def parent_home(user, student=None, month=None) -> dict:
 
 	child = next((c for c in children if c["name"] == student), children[0])
 	page["child"] = child
-	page["notices"] = notices_for_class(child["student_group"])
+	if child["montessori"]:
+		from greendot.montessori_circulars import circulars_for_child  # it imports this module
+
+		page["notices"] = []
+		page["circulars"] = circulars_for_child(child["name"], child["student_group"])
+	else:
+		page["notices"] = notices_for_class(child["student_group"])
 	page["homework"] = homework_for_class(child["student_group"]) if child["student_group"] else []
 	page["today"] = today_status(child["name"])
 	page["attendance"] = month_attendance(child["name"], month)
@@ -91,6 +97,7 @@ def current_children(guardians) -> list[dict]:
 				"student_group": group.get("group"),
 				"class_label": group.get("label"),
 				"roll": group.get("roll"),
+				"montessori": bool(group.get("branch")),
 			}
 		)
 	return children
@@ -116,8 +123,21 @@ def current_classes(students) -> dict:
 		},
 		fields=["student", "parent", "group_roll_number"],
 	)
+	branch = dict(
+		frappe.get_all(
+			"Student Group",
+			filters={"name": ["in", list({r.parent for r in rows}) or [""]]},
+			fields=["name", "gd_branch"],
+			as_list=True,
+		)
+	)
 	return {
-		r.student: {"group": r.parent, "label": short_label(r.parent), "roll": r.group_roll_number or None}
+		r.student: {
+			"group": r.parent,
+			"label": short_label(r.parent),
+			"roll": r.group_roll_number or None,
+			"branch": branch.get(r.parent),  # set for a Green Dot Montessori class
+		}
 		for r in rows
 	}
 

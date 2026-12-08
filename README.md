@@ -195,7 +195,8 @@ delete what they posted; the office can delete anything.
 The office posts notices at **`/notices`** (`greendot/notices.py`), to the whole school or to chosen
 classes, with an optional circular (photo or PDF). A notice shows for two weeks unless the office
 picks another date. Only office staff (System Manager, Academics User, Education Manager) can post
-notices.
+notices. "Whole school" means the International School: Green Dot Montessori's families get their
+own school's circulars instead (see Green Dot Montessori below).
 
 Parents see both at the top of `/parent`: notices for their child's class and the whole school, and
 homework given in the last week or not yet due. Photos are shrunk on the phone before they are sent,
@@ -492,7 +493,7 @@ plan; this is the first part.
   | Central admin | All branches, day to day |
   | Accountant | Fees and money reports, all branches |
   | Branch head, Centre head | Their branch |
-  | Teacher | Their branch; attendance and progress reports for the classes they teach |
+  | Teacher | Their branch; attendance, progress reports and circulars to parents for the classes they teach |
 
   A branch role is limited by a User Permission on Branch, so Desk limits them too.
 - **Central dashboard** (`/montessori`): children, staff, attendance today and this month's
@@ -554,8 +555,20 @@ plan; this is the first part.
   the code: the director uploads them on the reports page (they are private files), and without
   them the cover shows the title only and the signature lines are left for signing by hand.
 
-Still to come, in this order: circulars and messages, staff; then fees, enquiries, documents and
-reports.
+- **Circulars** (`/montessori-circulars`, `greendot/montessori_circulars.py`): a circular goes to
+  **parents**, **staff** or both, of every branch or one; for parents it can be narrowed to chosen
+  classes. It can carry a photo or PDF (a private file, opened only by those it reaches), and can
+  **ask to be acknowledged**, by a date if wanted. The director and central admin send to any
+  branch or all; branch and centre heads to their branch; teachers to the parents of the classes
+  they teach. Parents see a Montessori child's circulars on `/parent` (instead of the International
+  School's notices), marked **New** until opened, with an **I have read this and acknowledge it**
+  button; one tap counts for all their children it reached. Staff see circulars for them at the top
+  of the same page. The sender and the heads see, for each circular, how many have read and
+  acknowledged it, and class by class who hasn't, with a **WhatsApp reminder** typed out to each
+  parent's number (as on `/overview`, nothing is sent by itself). Read status is kept per child
+  (either parent counts) and per member of staff, in Montessori Circular Read.
+
+Still to come, in this order: staff; then fees, enquiries, documents and reports.
 
 ### Frappe Cloud
 

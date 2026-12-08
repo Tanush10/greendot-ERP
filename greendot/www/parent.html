@@ -101,6 +101,14 @@
 	.notice-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
 	.notice-head small, .hw-head small { color: var(--muted); font-size: 13px; white-space: nowrap; }
 	.notices { border-left: 4px solid var(--green-700); }
+	.new { font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--green-700); border-radius: 999px; padding: 2px 8px; margin-right: 6px; vertical-align: 2px; }
+	.ack { display: block; width: 100%; margin-top: 12px; font: inherit; font-size: 15px; font-weight: 650; color: #fff; background: var(--green-700);
+		border: 0; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+	.ack:disabled { opacity: .6; }
+	.ack-by { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+	.ack-by.late { color: var(--red); font-weight: 600; }
+	.acked { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; font-weight: 600; color: var(--green-800); }
+	.acked::before { content: "✓"; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--green-700); color: #fff; font-size: 13px; }
 	.hw-day + .hw-day { margin-top: 16px; }
 	.hw-date { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
 	.hw { background: var(--bg); border-radius: 14px; padding: 12px 14px; }
@@ -179,6 +187,27 @@
 			{% if n.attachment %}
 				{% if n.is_image %}<a class="thumb" href="{{ n.attachment | e }}" target="_blank" rel="noopener"><img src="{{ n.attachment | e }}" alt="Attachment to {{ n.title | e }}" loading="lazy"></a>
 				{% else %}<a class="open" href="{{ n.attachment | e }}" target="_blank" rel="noopener">Open attachment</a>{% endif %}
+			{% endif %}
+		</article>
+		{% endfor %}
+	</section>
+	{% endif %}
+
+	{% if circulars %}
+	<section class="card notices" aria-labelledby="circ-h">
+		<div class="head"><h3 id="circ-h">Circulars</h3></div>
+		{% for n in circulars %}
+		<article class="notice" data-circular="{{ n.name | e }}"{% if not n.read %} data-unread{% endif %}>
+			<div class="notice-head"><b>{% if not n.read %}<i class="new">New</i>{% endif %}{{ n.title | e }}</b><small>{{ n.posted_on }}</small></div>
+			<div class="text">{{ n.message | e }}</div>
+			{% if n.attachment %}
+				{% if n.is_image %}<a class="thumb" href="{{ n.attachment | e }}" target="_blank" rel="noopener"><img src="{{ n.attachment | e }}" alt="Attachment to {{ n.title | e }}" loading="lazy"></a>
+				{% else %}<a class="open" href="{{ n.attachment | e }}" target="_blank" rel="noopener">Open the circular</a>{% endif %}
+			{% endif %}
+			{% if n.needs_ack %}
+				{% if n.acknowledged %}<p class="acked">{{ n.acknowledged | e }}</p>
+				{% else %}<button type="button" class="ack" data-ack="{{ n.name | e }}">I have read this and acknowledge it</button>
+				{% if n.ack_by %}<small class="ack-by{% if n.late %} late{% endif %}">Please acknowledge by {{ n.ack_by }}</small>{% endif %}{% endif %}
 			{% endif %}
 		</article>
 		{% endfor %}
@@ -304,12 +333,33 @@
 	</section>
 	{% endif %}
 
-	<footer>Green Dot International School, Bengaluru</footer>
+	<footer>{{ "Green Dot Montessori" if child and child.montessori else "Green Dot International School" }}, Bengaluru</footer>
 </main>
 
 <script>window.frappe = window.frappe || {};</script>
 <!-- csrf_token -->
 <script>
+	const post = (method, args) => fetch("/api/method/greendot.montessori_circulars." + method, { method: "POST", body: JSON.stringify(args),
+		headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } });
+	const unread = [...document.querySelectorAll("[data-unread]")].map((n) => n.dataset.circular);
+	if (unread.length) post("mark_read", { names: unread }).catch(() => {});
+	document.querySelectorAll("[data-ack]").forEach((button) => button.addEventListener("click", async () => {
+		button.disabled = true;
+		button.textContent = "Saving…";
+		try {
+			const res = await post("acknowledge", { name: button.dataset.ack });
+			if (!res.ok) throw new Error();
+			const done = document.createElement("p");
+			done.className = "acked";
+			done.textContent = (await res.json()).message.acknowledged;
+			const by = button.nextElementSibling;
+			if (by && by.classList.contains("ack-by")) by.remove();
+			button.replaceWith(done);
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = "Couldn't save. Tap to try again.";
+		}
+	}));
 	document.getElementById("logout").addEventListener("click", async () => {
 		try {
 			await fetch("/api/method/logout", { method: "POST",

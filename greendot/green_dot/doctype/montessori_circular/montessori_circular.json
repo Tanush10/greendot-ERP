@@ -1,0 +1,127 @@
+{
+ "actions": [],
+ "creation": "2026-12-11 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "message",
+  "attachment",
+  "column_break_1",
+  "posted_on",
+  "show_until",
+  "for_parents",
+  "for_staff",
+  "needs_ack",
+  "ack_by",
+  "branch",
+  "classes"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "message",
+   "fieldtype": "Text",
+   "label": "Message",
+   "reqd": 1
+  },
+  {
+   "fieldname": "attachment",
+   "fieldtype": "Attach",
+   "label": "Attachment"
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "posted_on",
+   "fieldtype": "Date",
+   "label": "Posted on",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "show_until",
+   "fieldtype": "Date",
+   "label": "Show until",
+   "reqd": 1
+  },
+  {
+   "fieldname": "for_parents",
+   "fieldtype": "Check",
+   "label": "For parents",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "for_staff",
+   "fieldtype": "Check",
+   "label": "For staff"
+  },
+  {
+   "fieldname": "needs_ack",
+   "fieldtype": "Check",
+   "label": "Ask them to acknowledge"
+  },
+  {
+   "fieldname": "ack_by",
+   "fieldtype": "Date",
+   "label": "Acknowledge by",
+   "depends_on": "needs_ack"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "in_list_view": 1,
+   "description": "Empty: every Green Dot Montessori branch."
+  },
+  {
+   "fieldname": "classes",
+   "fieldtype": "Table MultiSelect",
+   "label": "Classes",
+   "options": "Montessori Circular Class",
+   "description": "Empty: every class in the branch."
+  }
+ ],
+ "modified": "2026-12-11 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Montessori Circular",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Montessori Director",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "title_field": "title",
+ "description": "A Green Dot Montessori circular to parents and/or staff: every branch, one branch or chosen classes. Posted from /montessori-circulars; parents read and acknowledge it on /parent."
+}

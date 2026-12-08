@@ -164,7 +164,7 @@
 
 		const quick = el("div", { class: "quick" },
 			d.links.map((l) => el("a", { href: l.url }, el("b", {}, l.title + " ›"), el("small", {}, l.hint))),
-			el("div", { class: "soon" }, "Coming next: circulars, fees, staff."));
+			el("div", { class: "soon" }, "Coming next: fees, staff."));
 
 		$("grid").replaceChildren(tiles,
 			card(state.branch === "all" && many ? "Branch overview" : "This branch", {}, table),

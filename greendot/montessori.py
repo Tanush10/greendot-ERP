@@ -247,9 +247,22 @@ def upcoming_events(shown, day) -> list[dict]:
 def links() -> list[dict]:
 	out = [
 		{"url": "/montessori-children", "title": "Children", "hint": "Profiles, parents, health, documents"},
-		{"url": "/montessori-attendance", "title": "Attendance", "hint": "Registers, class teachers, month summary"},
+		{
+			"url": "/montessori-attendance",
+			"title": "Attendance",
+			"hint": "Registers, class teachers, month summary",
+		},
 		{"url": "/montessori-calendar", "title": "Calendar", "hint": "Events, holidays and closed days"},
-		{"url": "/montessori-reports", "title": "Progress reports", "hint": "Observational reports for each child"},
+		{
+			"url": "/montessori-reports",
+			"title": "Progress reports",
+			"hint": "Observational reports for each child",
+		},
+		{
+			"url": "/montessori-circulars",
+			"title": "Circulars",
+			"hint": "To parents and staff, who has read them",
+		},
 	]
 	if {"System Manager", DIRECTOR} & set(frappe.get_roles()):
 		out.append(

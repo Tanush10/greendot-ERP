@@ -1,0 +1,87 @@
+{
+ "actions": [],
+ "creation": "2026-12-11 10:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "circular",
+  "student",
+  "reader",
+  "read_at",
+  "acknowledged_by",
+  "acknowledged_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "circular",
+   "fieldtype": "Link",
+   "label": "Circular",
+   "options": "Montessori Circular",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "student",
+   "fieldtype": "Link",
+   "label": "Child",
+   "options": "Student",
+   "in_list_view": 1,
+   "description": "For a parent: the child it reached them for. Empty for a member of staff."
+  },
+  {
+   "fieldname": "reader",
+   "fieldtype": "Link",
+   "label": "Read by",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "read_at",
+   "fieldtype": "Datetime",
+   "label": "Read at",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "acknowledged_by",
+   "fieldtype": "Link",
+   "label": "Acknowledged by",
+   "options": "User"
+  },
+  {
+   "fieldname": "acknowledged_at",
+   "fieldtype": "Datetime",
+   "label": "Acknowledged at",
+   "in_list_view": 1
+  }
+ ],
+ "modified": "2026-12-11 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Montessori Circular Read",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Montessori Director",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "description": "Who has read (and acknowledged) a Montessori Circular: one row per child for parents, one per person for staff."
+}

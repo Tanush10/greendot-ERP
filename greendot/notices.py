@@ -117,7 +117,10 @@ def recent_notices() -> list[dict]:
 
 
 def notices_for_class(student_group) -> list[dict]:
-	"""What a parent sees: notices showing today, for the whole school or the child's class."""
+	"""What a parent sees: notices showing today, for the whole school or the child's class.
+	Green Dot Montessori's children get their own school's circulars instead (montessori_circulars)."""
+	if student_group and frappe.db.get_value("Student Group", student_group, "gd_branch"):
+		return []
 	now = today()
 	for_class = frappe.get_all(
 		f"{NOTICE} Class",
