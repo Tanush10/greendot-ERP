@@ -147,6 +147,8 @@ Communication No., Email ID, Address (or Residence Address), DOB and DOA.
   (not a date the office typed in), and the address split into lines, city and PIN code where none
   is saved. Dates of birth are filled only where none is saved. An email goes to the parent whose
   name is in it, or the father.
+- For children who have left, the TC number Entab gave them is saved (where none is saved yet), so
+  new transfer certificates carry on from Entab's last number.
 - Aadhaar numbers, religion, caste, category and nationality are not brought over.
 
 The preview lists what needs a look: the same number for both parents, a number that is a father's for
@@ -322,6 +324,8 @@ staff who can see fees, what is still owed.
   number.
 - **Change section** moves the child to another section of the same class this year, with the next
   free roll number.
+- **Issue transfer certificate** fills in, numbers and prints the child's TC (see
+  [Transfer certificates](#transfer-certificates)).
 - **Mark as left school** records the date, reason and TC number and takes the child off the class
   lists; **Mark as current again** undoes it.
 - Every change is noted in a plain sentence ("Moved from Grade 5-A to Grade 5-B, roll 34.") with who
@@ -329,6 +333,29 @@ staff who can see fees, what is still owed.
   timeline in Desk.
 
 The overview's **No birthday on record** list links each child straight to this page.
+
+### Transfer certificates
+
+A child's page on `/students` has **Issue transfer certificate** (school office;
+`greendot/transfer_certificates.py`). Until the school's own TC form is copied, the certificate has
+the 24 points of the CBSE transfer certificate.
+
+- The form comes filled in from what is saved: the child's and parents' names, the date they joined
+  with their class, date of birth, class, days present out of the days marked this year, any fee
+  concession, and the leaving month as the month fees are paid up to when nothing is owed.
+  Nationality is "Indian"; the SC / ST / OBC point is left for the office to fill. The office checks
+  every point and adds what only they know (subjects, the last examination, promotion, activities).
+- Each TC is numbered one on from the highest TC number so far, Entab's included (220 after Entab's
+  219, once Parents from Entab has saved Entab's numbers). Two people issuing at once get different
+  numbers.
+- If fees are still owed, the form says so and issuing asks first.
+- Issuing keeps the certificate as a **Transfer Certificate** (in Desk too) and, for a current
+  student, marks them as left on the date struck off the rolls. A child who left earlier without a
+  TC can be given one; a child with a TC number already can't be given a second.
+- `/tc?name=TC-220` prints it on one A4 page, with blank points as dotted lines and signature lines
+  for the class teacher, the checker and the principal. **Print the TC** on the child's page prints
+  it again. Entab's own TCs weren't kept here, so those can't be reprinted.
+- Teachers and parents can't see TCs.
 
 ### Parent login slips
 

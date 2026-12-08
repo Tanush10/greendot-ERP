@@ -1,0 +1,243 @@
+{
+ "actions": [],
+ "autoname": "format:TC-{certificate_number}",
+ "creation": "2026-12-08 18:00:00.000000",
+ "description": "A transfer certificate issued from /students and printed at /tc. The fields keep what was printed, so a reprint is the same certificate.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "certificate_number",
+  "student",
+  "pupil_name",
+  "admission_number",
+  "column_break_top",
+  "issued_on",
+  "applied_on",
+  "left_on",
+  "section_details",
+  "mother_name",
+  "father_name",
+  "nationality",
+  "category",
+  "first_admission",
+  "date_of_birth",
+  "class_last_studied",
+  "last_exam",
+  "failed",
+  "subjects",
+  "promotion",
+  "column_break_details",
+  "dues_paid_up_to",
+  "concession",
+  "working_days",
+  "days_present",
+  "ncc",
+  "activities",
+  "conduct",
+  "reason",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "certificate_number",
+   "fieldtype": "Int",
+   "label": "TC number",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "student",
+   "fieldtype": "Link",
+   "label": "Student",
+   "options": "Student",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "pupil_name",
+   "fieldtype": "Data",
+   "label": "Name of pupil",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "admission_number",
+   "fieldtype": "Data",
+   "label": "Admission number"
+  },
+  {
+   "fieldname": "column_break_top",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "issued_on",
+   "fieldtype": "Date",
+   "label": "Date of issue",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "applied_on",
+   "fieldtype": "Date",
+   "label": "Date of application"
+  },
+  {
+   "fieldname": "left_on",
+   "fieldtype": "Date",
+   "label": "Struck off the rolls on",
+   "reqd": 1
+  },
+  {
+   "fieldname": "section_details",
+   "fieldtype": "Section Break",
+   "label": "As printed"
+  },
+  {
+   "fieldname": "mother_name",
+   "fieldtype": "Data",
+   "label": "Mother's name"
+  },
+  {
+   "fieldname": "father_name",
+   "fieldtype": "Data",
+   "label": "Father's or guardian's name"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "Nationality"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "label": "Whether SC / ST / OBC"
+  },
+  {
+   "fieldname": "first_admission",
+   "fieldtype": "Data",
+   "label": "Date of first admission, with class"
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "label": "Date of birth"
+  },
+  {
+   "fieldname": "class_last_studied",
+   "fieldtype": "Data",
+   "label": "Class last studied"
+  },
+  {
+   "fieldname": "last_exam",
+   "fieldtype": "Data",
+   "label": "Last annual examination, with result"
+  },
+  {
+   "fieldname": "failed",
+   "fieldtype": "Data",
+   "label": "Whether failed"
+  },
+  {
+   "fieldname": "subjects",
+   "fieldtype": "Small Text",
+   "label": "Subjects studied"
+  },
+  {
+   "fieldname": "promotion",
+   "fieldtype": "Data",
+   "label": "Qualified for promotion"
+  },
+  {
+   "fieldname": "column_break_details",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "dues_paid_up_to",
+   "fieldtype": "Data",
+   "label": "Dues paid up to"
+  },
+  {
+   "fieldname": "concession",
+   "fieldtype": "Data",
+   "label": "Fee concession"
+  },
+  {
+   "fieldname": "working_days",
+   "fieldtype": "Int",
+   "label": "Working days in the session"
+  },
+  {
+   "fieldname": "days_present",
+   "fieldtype": "Int",
+   "label": "Days present"
+  },
+  {
+   "fieldname": "ncc",
+   "fieldtype": "Data",
+   "label": "NCC / Scout / Guide"
+  },
+  {
+   "fieldname": "activities",
+   "fieldtype": "Small Text",
+   "label": "Games and activities"
+  },
+  {
+   "fieldname": "conduct",
+   "fieldtype": "Data",
+   "label": "General conduct"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Reason for leaving",
+   "reqd": 1
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Other remarks"
+  }
+ ],
+ "in_create": 1,
+ "modified": "2026-12-08 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Transfer Certificate",
+ "naming_rule": "Expression",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Academics User",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "search_fields": "pupil_name,admission_number",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "pupil_name",
+ "track_changes": 1
+}

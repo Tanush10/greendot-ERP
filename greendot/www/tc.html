@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>TC {{ number }} · {{ pupil_name | e }} · Green Dot</title>
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<style>
+	:root { --green-800: #00663a; --green-700: #007945; --green-50: #ebf6f0; --ink: #14201a; --muted: #5d6b63; --line: #dfe6e2; }
+	* { box-sizing: border-box; }
+	body { margin: 0; background: #f3f6f4; color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto,
+		"Noto Sans", sans-serif; -webkit-font-smoothing: antialiased; }
+	.bar { max-width: 800px; margin: 0 auto; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+	.bar a, .bar button { font: inherit; font-size: 15px; font-weight: 600; color: var(--green-700); text-decoration: none;
+		background: none; border: 0; cursor: pointer; padding: 6px 0; }
+	.bar button { background: var(--green-700); color: #fff; padding: 9px 18px; border-radius: 999px; }
+	.sheet { max-width: 800px; margin: 0 auto 32px; background: #fff; padding: 14px;
+		box-shadow: 0 1px 2px rgba(0, 81, 46, .05), 0 8px 24px rgba(0, 81, 46, .07); border-radius: 6px; }
+	.frame { border: 2px solid var(--green-800); outline: 1px solid var(--green-800); outline-offset: -6px; padding: 26px 30px 22px;
+		display: flex; flex-direction: column; }
+	.head { text-align: center; }
+	.head img { display: block; height: 64px; width: auto; margin: 0 auto 4px; }
+	.head .place { font-size: 13px; color: var(--muted); }
+	.head h1 { margin: 14px 0 0; font-size: 19px; font-weight: 700; letter-spacing: .2em; color: var(--green-800); }
+	.nos { display: flex; justify-content: space-between; gap: 16px; margin: 16px 0 10px; padding: 8px 0;
+		border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 14px; }
+	.nos b { font-weight: 700; font-variant-numeric: tabular-nums; }
+	ol { list-style: none; margin: 0; padding: 0; }
+	li { display: grid; grid-template-columns: 26px minmax(0, 50%) minmax(0, 1fr); gap: 0 10px; padding: 5px 0; font-size: 14px;
+		align-items: end; break-inside: avoid; }
+	li .n { color: var(--muted); font-variant-numeric: tabular-nums; align-self: start; }
+	li .label { align-self: start; }
+	li .value { font-weight: 600; min-height: 1.45em; border-bottom: 1px dotted #8a978f; padding: 0 2px 1px; overflow-wrap: anywhere; }
+	.signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: auto; padding-top: 56px; font-size: 12.5px;
+		text-align: center; color: var(--muted); }
+	.signs div { border-top: 1px solid var(--ink); padding-top: 6px; }
+	@media (max-width: 600px) {
+		.sheet { padding: 6px; border-radius: 0; }
+		.frame { padding: 18px 14px; }
+		li { grid-template-columns: 22px minmax(0, 1fr); }
+		li .value { grid-column: 2; margin-top: 2px; }
+		.signs { grid-template-columns: 1fr; gap: 40px; }
+	}
+	@media print {
+		@page { size: A4; margin: 10mm; }
+		body { background: #fff; }
+		.bar { display: none; }
+		.sheet { box-shadow: none; margin: 0; max-width: none; padding: 0; border-radius: 0; }
+		.frame { padding: 16px 22px 14px; }
+		.sheet:not(.long) .frame { min-height: 272mm; } /* one A4 page, signatures at the foot */
+		.head img { height: 52px; }
+		.head .place { font-size: 12px; }
+		.head h1 { margin-top: 6px; font-size: 17px; }
+		.nos { margin: 8px 0 4px; padding: 5px 0; font-size: 13px; }
+		li { grid-template-columns: 24px minmax(0, 50%) minmax(0, 1fr); padding: 4px 0; font-size: 12.5px; line-height: 1.35; }
+		li .value { grid-column: auto; margin-top: 0; }
+		.signs { grid-template-columns: repeat(3, 1fr); gap: 24px; padding-top: 40px; font-size: 11px; break-inside: avoid; }
+		.long li { padding: 2px 0; font-size: 11.5px; line-height: 1.3; } /* a lot written: still one page */
+		.long .signs { padding-top: 36px; }
+		* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	}
+</style>
+</head>
+<body>
+<nav class="bar">
+	<a href="/students?student={{ student | urlencode }}">← Students</a>
+	<button type="button" onclick="window.print()">Print</button>
+</nav>
+<article class="sheet{% if long %} long{% endif %}">
+	<div class="frame">
+		<div class="head">
+			<img src="/assets/greendot/images/logo.png" alt="Green Dot International School">
+			<div class="place">Bengaluru, Karnataka</div>
+			<h1>TRANSFER CERTIFICATE</h1>
+		</div>
+		<div class="nos">
+			<span>TC No. <b>{{ number }}</b></span>
+			<span>Admission No. <b>{{ (admission_number or "") | e }}</b></span>
+		</div>
+		<ol>
+		{% for p in points %}
+			<li><span class="n">{{ loop.index }}.</span><span class="label">{{ p.label | e }}</span><span class="value">{{ p.value | e }}</span></li>
+		{% endfor %}
+		</ol>
+		<div class="signs">
+			<div>Signature of Class Teacher</div>
+			<div>Checked by<br>(full name and designation)</div>
+			<div>Signature of Principal<br>with seal</div>
+		</div>
+	</div>
+</article>
+{% if auto_print %}<script>window.addEventListener("load", () => setTimeout(() => window.print(), 300));</script>{% endif %}
+</body>
+</html>

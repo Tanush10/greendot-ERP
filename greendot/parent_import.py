@@ -57,6 +57,7 @@ COLUMNS = {
 	"email": ("emailid", "email"),
 	"address": ("address",),
 	"residence": ("residenceaddress",),
+	"tc_no": ("tcno",),
 }
 NEEDED = ("admission_no", "father", "mother")
 PARENTS = (("Father", "father", "father_mobile"), ("Mother", "mother", "mother_mobile"))
@@ -81,7 +82,7 @@ def start(file):
 	"""Check the list again and start the import in the background; follow it with progress()."""
 	check_role()
 	result = plan(read_rows(file))
-	if not result["students"]:
+	if not result["students"] and not result["certificates"]:
 		frappe.throw(_("Everything in this list is already here."))
 	if is_job_enqueued(JOB_ID):
 		frappe.throw(_("The parents are already being brought over. Wait for it to finish."))
@@ -95,6 +96,7 @@ def start(file):
 		enqueue_after_commit=True,
 		people=result["people"],
 		students=result["students"],
+		certificates=result["certificates"],
 	)
 	return progress()
 
@@ -154,7 +156,7 @@ def plan(rows):
 	)
 
 	# Each row's student and parents' numbers.
-	rows_here, seen = [], set()
+	rows_here, seen, certificates = [], set(), []
 	for r in rows:
 		where = {
 			"row": r["row"],
@@ -172,6 +174,10 @@ def plan(rows):
 			continue
 		if not s.enabled:
 			notes["left"].append(where)
+			number = re.sub(r"\.0$", "", r["tc_no"])[:60]
+			if number and not s.leaving_certificate_number:
+				# the TC Entab issued: new certificates here carry on from Entab's last number
+				certificates.append({"student": s.name, "number": number})
 			continue
 		mobiles = {}
 		for role, _name_col, mobile_col in PARENTS:
@@ -334,6 +340,7 @@ def plan(rows):
 		"people": [{k: p[k] for k in keep} for p in people.values()],
 		"all_people": list(people.values()),
 		"students": students,
+		"certificates": certificates,
 		"rows": len(rows_here),
 		"notes": dict(notes),
 	}
@@ -353,6 +360,7 @@ def load(rows) -> dict:
 				"enabled",
 				"date_of_birth",
 				"joining_date",
+				"leaving_certificate_number",
 				*ADDRESS_FIELDS,
 				ADMISSION_FIELD,
 			],
@@ -486,6 +494,7 @@ def summarise(result):
 		"addresses": filled("address_line_1"),
 		"emails": sum(1 for p in people if p["email"]),
 		"left": len(notes.get("left", [])),
+		"certificates": len(result["certificates"]),
 		"not_found": notes.get("not_found", []),
 		"duplicates": notes.get("duplicates", []),
 		"sms_neither": notes.get("sms_neither", []),
@@ -500,12 +509,17 @@ def summarise(result):
 # --- the import (background job) ----------------------------------------------------------------
 
 
-def run_import(people, students):
-	"""Link each child to their parents, making or renaming each parent when first needed."""
+def run_import(people, students, certificates=()):
+	"""Save the leavers' TC numbers, then link each child to their parents, making or renaming each
+	parent when first needed."""
 	people = {p["key"]: p for p in people}
 	saved, failures, done = {}, [], 0  # saved: parent key -> Guardian, once committed
 	set_progress(state="running", done=0, total=len(students), failures=[])
 	try:
+		for c in certificates:
+			frappe.db.set_value("Student", c["student"], "leaving_certificate_number", c["number"])
+			note_change(c["student"], _("TC number {0}, from Entab's student list.").format(c["number"]))
+		frappe.db.commit()
 		for s in students:
 			frappe.db.savepoint("student")
 			try:
@@ -518,7 +532,9 @@ def run_import(people, students):
 				frappe.db.commit()
 				set_progress(state="running", done=done, total=len(students), failures=failures)
 		frappe.db.commit()
-		set_progress(state="done", done=done, total=len(students), failures=failures)
+		set_progress(
+			state="done", done=done, total=len(students), failures=failures, certificates=len(certificates)
+		)
 	except Exception as e:
 		frappe.db.rollback()
 		set_progress(

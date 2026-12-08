@@ -191,6 +191,7 @@ def get_student(student: str):
 			"date": formatdate(s.date_of_leaving, "d MMM yyyy") if s.date_of_leaving else None,
 			"reason": s.reason_for_leaving,
 			"certificate": s.leaving_certificate_number,
+			"printed": certificate_printed(student, s.leaving_certificate_number),
 		},
 		"parents": parents,
 		"siblings": siblings_of(student, [p["guardian"] for p in parents]),
@@ -205,6 +206,16 @@ def get_student(student: str):
 		if klass
 		else [],
 	}
+
+
+def certificate_printed(student, number) -> str | None:
+	"""The Transfer Certificate kept here under that TC number, to print again (Entab's were not kept)."""
+	number = str(number or "").strip()
+	if not number.isdigit():
+		return None
+	return frappe.db.get_value(
+		"Transfer Certificate", {"student": student, "certificate_number": int(number)}
+	)
 
 
 def student_doc(student):

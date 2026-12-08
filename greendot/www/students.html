@@ -72,6 +72,10 @@
 	.owed small { display: block; color: var(--muted); font-size: 13px; }
 	.move { display: flex; gap: 8px; align-items: center; }
 	.move select { flex: 1; }
+	.form textarea { min-height: 64px; }
+	.form .intro { margin: 0 0 14px; font-size: 14px; }
+	.form .warn-box { padding: 10px 12px; border-radius: 10px; background: #fff4e5; color: #7a4a00; font-size: 14px; margin-bottom: 14px; }
+	.left-box a { color: inherit; font-weight: 600; }
 	.left-box { padding: 12px 14px; border-radius: 12px; background: var(--red-50); color: #7a1a12; font-size: 15px; margin-bottom: 12px; }
 	.history { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 	.history li { padding: 8px 0; border-top: 1px solid var(--line); }
@@ -117,7 +121,8 @@
 	let page = null; // get_page
 	let list = null; // what the results show: {title, sub, rows}
 	let student = null; // get_student
-	let editing = null; // "details", "parent:<guardian>", "parent:new", "left"
+	let editing = null; // "details", "parent:<guardian>", "parent:new", "left", "tc"
+	let tc = null; // greendot.transfer_certificates.get_form, while the TC form is open
 	let message = null; // {card, text, kind}
 
 	// --- server -----------------------------------------------------------------------------
@@ -128,7 +133,7 @@
 			for (const [k, v] of Object.entries(args || {})) body.append(k, v == null ? "" : v);
 			options = { method: "POST", body, headers: { Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
 		}
-		const res = await fetch(API + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
+		const res = await fetch((method.startsWith("greendot.") ? "/api/method/" : API) + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
 		if (res.status === 401) { location.href = "/login?redirect-to=/students"; return; }
 		const body = await res.json().catch(() => ({}));
 		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
@@ -353,10 +358,15 @@
 		if (!s.enabled) {
 			card.append(el("div", { class: "left-box" }, "Left school" + (s.left.date ? " on " + s.left.date : ""),
 				s.left.reason ? el("div", { style: "font-size:14px;margin-top:2px" }, s.left.reason) : null,
-				s.left.certificate ? el("div", { style: "font-size:14px" }, "TC number " + s.left.certificate) : null),
+				s.left.certificate ? el("div", { style: "font-size:14px" }, "TC number " + s.left.certificate,
+					s.left.printed ? null : " (not printed here)") : null));
+			if (editing === "tc" && tc) { card.append(tcForm(s)); return card; }
+			card.append(el("div", { class: "actions" },
+				s.left.printed ? el("a", { class: "sec", href: "/tc?name=" + encodeURIComponent(s.left.printed) }, "Print the TC ›") : null,
+				s.left.certificate ? null : el("button", { type: "button", class: "sec", onclick: openTc }, "Issue transfer certificate…"),
 				el("button", { type: "button", class: "sec", onclick: () => {
 					if (confirm(`Mark ${s.name} as a current student again?`)) save("mark_current", {}, "class", "Back on the class list.");
-				} }, "Mark as current again"));
+				} }, "Mark as current again")));
 			return card;
 		}
 		if (s.sections.length) {
@@ -369,7 +379,9 @@
 						save("move_section", { student_group: pick.value }, "class", `Moved to ${label}.`);
 				} }, "Move")));
 		}
-		if (editing === "left") {
+		if (editing === "tc" && tc) {
+			card.append(tcForm(s));
+		} else if (editing === "left") {
 			const f = el("form", { class: "form", onsubmit: (e) => {
 				e.preventDefault();
 				const d = Object.fromEntries(new FormData(f));
@@ -384,9 +396,61 @@
 					el("button", { type: "button", class: "sec", onclick: () => { editing = null; drawStudent(); } }, "Cancel")));
 			card.append(f);
 		} else {
-			card.append(el("div", { class: "actions" }, el("button", { type: "button", class: "sec danger", onclick: () => { editing = "left"; message = null; drawStudent(); } }, "Mark as left school…")));
+			card.append(el("div", { class: "actions" },
+				el("button", { type: "button", class: "sec", onclick: openTc }, "Issue transfer certificate…"),
+				el("button", { type: "button", class: "sec danger", onclick: () => { editing = "left"; message = null; drawStudent(); } }, "Mark as left school…")));
 		}
 		return card;
+	}
+
+	// --- transfer certificate ---------------------------------------------------------------
+	const TC = "greendot.transfer_certificates.";
+	const LONG = ["subjects", "activities", "remarks"];
+	async function openTc() {
+		message = null;
+		try { tc = await call(TC + "get_form", { student: student.student }); editing = "tc"; }
+		catch (e) { message = { card: "class", text: e.message, kind: "err" }; }
+		drawStudent();
+		$("class-card").scrollIntoView({ behavior: "smooth", block: "start" });
+	}
+	function tcForm(s) {
+		const v = tc.values;
+		const input = (p) => {
+			const attrs = { name: p.field, required: tc.needed.includes(p.field), autocomplete: "off" };
+			if (LONG.includes(p.field)) return el("textarea", { ...attrs, rows: 2 }, v[p.field] ?? "");
+			if (tc.dates.includes(p.field)) return el("input", { ...attrs, type: "date", value: v[p.field] ?? "" });
+			if (tc.numbers.includes(p.field)) return el("input", { ...attrs, type: "number", min: 0, inputmode: "numeric", value: v[p.field] ?? "" });
+			return el("input", { ...attrs, type: "text", value: v[p.field] ?? "" });
+		};
+		const owed = tc.owed ? (typeof tc.owed === "number" ? rupees(tc.owed) + " in fees is" : "Fees are") + " still owed." : null;
+		const f = el("form", { class: "form", id: "tc-form", onsubmit: (e) => { e.preventDefault(); issueTc(s, f); } },
+			el("p", { class: "intro" }, el("b", {}, `Transfer certificate no. ${tc.number}`), el("br"),
+				"Filled in from what is saved. Check every point and change anything that's wrong; blank points print as a dotted line to write on."),
+			owed ? el("div", { class: "warn-box" }, owed + " Take the fees first, or issue the TC anyway.") : null,
+			tc.points.map((p, i) => field(`${i + 1}. ${p.label}`, input(p))),
+			note("tc"),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, "Issue TC"),
+				el("button", { type: "button", class: "sec", onclick: () => { editing = null; tc = null; message = null; drawStudent(); } }, "Cancel")));
+		return f;
+	}
+	async function issueTc(s, f) {
+		const values = Object.fromEntries(new FormData(f));
+		tc.values = values; // kept if the office has to correct something
+		if (tc.owed && !confirm("Fees are still owed. Issue the TC anyway?")) return;
+		const what = s.enabled ? " They come off the class list and attendance." : "";
+		if (!confirm(`Issue the transfer certificate for ${s.name}?${what}`)) return;
+		const button = f.querySelector(".btn");
+		button.disabled = true;
+		try {
+			const done = await call(TC + "issue", { student: s.student, values: JSON.stringify(values), despite_dues: tc.owed ? 1 : 0 }, true);
+			student = await call("get_student", { student: s.student });
+			editing = null; tc = null;
+			message = { card: "class", text: `TC ${done.number} issued. Print it below.` };
+		} catch (e) {
+			message = { card: "tc", text: e.message, kind: "err" };
+		}
+		drawStudent();
+		if (!tc) $("class-card").scrollIntoView({ behavior: "smooth", block: "start" });
 	}
 
 	// --- start ------------------------------------------------------------------------------

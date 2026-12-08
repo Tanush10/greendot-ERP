@@ -170,10 +170,11 @@
 			p.addresses && pl(p.addresses, "address", "addresses"),
 			p.birthdays && pl(p.birthdays, "date of birth", "dates of birth") + " (only where none was saved)",
 			p.emails && pl(p.emails, "email address", "email addresses"),
+			p.certificates && pl(p.certificates, "TC number", "TC numbers") + " of students who have left (new TCs carry on from Entab's numbers)",
 		].filter(Boolean);
 		show($("gd-result"),
 			el("h2", {}, "Check before bringing them over"),
-			p.students ? [
+			p.students || p.certificates ? [
 				el("div", { class: "tiles" },
 					tile(p.students, p.students === 1 ? "student updated" : "students updated"),
 					tile(p.fathers, "fathers"),
@@ -236,8 +237,8 @@
 				pl(p.duplicates.length, "row repeats", "rows repeat") + " an admission number; only the first is used.",
 				studentHeaders, student, "repeated-rows.csv"),
 
-			p.students ? el("button", { class: "main", id: "gd-start", onclick: startImport },
-				"Bring parents over for " + pl(p.students, "student", "students")) : null,
+			p.students || p.certificates ? el("button", { class: "main", id: "gd-start", onclick: startImport },
+				p.students ? "Bring parents over for " + pl(p.students, "student", "students") : "Save the TC numbers") : null,
 		);
 	}
 
@@ -285,11 +286,13 @@
 			return setTimeout(follow, 2000);
 		}
 		const updated = s.done - failures.length;
+		const saved = s.state === "done" && (updated > 0 || s.certificates > 0);
 		show($("gd-result"),
-			el("h2", {}, s.state === "done" && updated > 0 ? "Parents brought over" : "Stopped part way"),
-			s.state === "done" && updated > 0
-				? note("Done: " + pl(updated, "student", "students") + " updated with their father and mother. Each " +
-					"student's page on Students shows the parents, and a note of what changed.", "good")
+			el("h2", {}, saved ? "Parents brought over" : "Stopped part way"),
+			saved
+				? note("Done: " + pl(updated, "student", "students") + " updated with their father and mother" +
+					(s.certificates ? ", and " + pl(s.certificates, "TC number", "TC numbers") + " of students who have left saved" : "") +
+					". Each student's page on Students shows the parents, and a note of what changed.", "good")
 				: note("It stopped after " + n(s.done) + " of " + pl(s.total, "student", "students") +
 					(s.error ? " (" + s.error + ")" : "") + ". Upload the same list again to carry on; " +
 					"what is already here is kept.", "err"),
