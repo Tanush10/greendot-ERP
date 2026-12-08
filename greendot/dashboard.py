@@ -57,6 +57,10 @@ def check_view():
 		frappe.throw(_("This page is for the school office."), frappe.PermissionError)
 
 
+def can_open_overview() -> bool:
+	return bool(VIEW_ROLES & set(frappe.get_roles()))
+
+
 def home_page(user) -> str | None:
 	"""Where the logo and "/" go: the overview for anyone who can see it (checked first, as
 	Administrator and some office staff also have the Teacher role), else the class register or the

@@ -18,6 +18,9 @@ add_to_apps_screen = [
 		"logo": "/assets/greendot/images/icon-180.png",
 		"title": "Green Dot",
 		"route": "/overview",
+		# only for those who can open it: Frappe sends a login to the only app it lists, so without
+		# this teachers would land on the overview instead of their class register
+		"has_permission": "greendot.dashboard.can_open_overview",
 	}
 ]
 
