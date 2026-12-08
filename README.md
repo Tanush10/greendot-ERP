@@ -120,12 +120,39 @@ Student Name, Class, Date Of Birth, SMSNo, Gender, Status); upload all the class
   them; otherwise (most Montessori classes) the class is numbered alphabetically.
 - Students who left (TC, Dropout) become disabled Students, with the reason and their last class.
 - Each parent mobile number becomes one Guardian shared by brothers and sisters, named
-  "Parent of …" until the office adds real names. Parents get a login on request: the office types
-  their number in the password box on `/staff-logins`, which makes the login the first time.
+  "Parent of …" until Parents from Entab (below) brings the real names. Parents get a login on
+  request: the office types their number in the password box on `/staff-logins`, which makes the
+  login the first time.
 - Entab's `30-12-1899` means no date of birth; those are left blank and listed for the office.
 
 The preview changes nothing. The import runs in the background (about a minute for the whole school)
 and is safe to run again: admission numbers already imported are skipped.
+
+### Parents from Entab
+
+**`/parent-import`** (System Managers only) brings each father and mother across from Entab
+(`greendot/parent_import.py`), after the students are in. In Entab, export the **Student List** for
+the whole school to Excel with the columns Adm No, Father, Father Mobile No, Mother, MMobile,
+Communication No., Email ID, Address (or Residence Address), DOB and DOA.
+
+- Each father and mother becomes a Guardian of their own, one per mobile number, shared by brothers
+  and sisters. Where Entab spells a parent differently for different children, the spelling used
+  most is kept. A parent without a mobile is added by name, once per family.
+- A "Parent of …" stand-in whose number is the father's or the mother's becomes that parent: renamed,
+  with its login (and the login's name) kept. One whose number is neither stays linked, and first,
+  so messages still go where Entab sends them; the preview lists those children for the office.
+- Nothing is unlinked. Parents the office has already named keep their names. Each child's links get
+  Father or Mother as that child's row says.
+- The child gets the date they joined (DOA), replacing the 1 April estimate from the class lists
+  (not a date the office typed in), and the address split into lines, city and PIN code where none
+  is saved. Dates of birth are filled only where none is saved. An email goes to the parent whose
+  name is in it, or the father.
+- Aadhaar numbers, religion, caste, category and nationality are not brought over.
+
+The preview lists what needs a look: the same number for both parents, a number that is a father's for
+one child and a mother's for another, numbers that aren't mobiles, spelling differences. The import
+runs in the background (under a minute) and can be run again with a newer list: what is already here
+is left as it is, and a second upload of the same list finds nothing to do.
 
 ### Parents' page
 

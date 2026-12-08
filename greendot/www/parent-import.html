@@ -1,0 +1,311 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Parents from Entab{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb;
+		--muted: #6b7280; max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #1d4ed8; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.plain { font: inherit; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px;
+		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button:disabled { background: #9ca3af; color: #fff; cursor: default; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd td.num, .gd th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.gd .scroll { overflow-x: auto; }
+	.gd details summary { cursor: pointer; color: #1d4ed8; margin: 8px 0; }
+	.gd a { color: #1d4ed8; text-decoration: underline; }
+	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd .bar > div { height: 100%; background: #1d4ed8; transition: width 0.4s; }
+	.gd .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+	.gd .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+	.gd .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+	.gd .tile span { color: var(--muted); font-size: 14px; }
+	.gd ul.checks { padding-left: 20px; margin: 8px 0; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-parents">
+	<h1>Parents from Entab</h1>
+	<p class="muted">Brings each student's father and mother across from Entab, with their own mobile numbers, plus
+		the date each child joined and the home address. Parents already using their login keep it.</p>
+
+	<h2>Upload Entab's student list</h2>
+	<div class="box">
+		<ol>
+			<li>In Entab, open the <b>Student List</b> for the whole school with the father's and mother's names and
+				mobiles, and export it to Excel.</li>
+			<li>Choose the file here. Nothing changes until you press <b>Bring parents over</b>.</li>
+		</ol>
+		<input type="file" id="gd-file" accept=".xlsx,.csv">
+	</div>
+	<div id="gd-result"></div>
+
+	<p class="muted">Aadhaar numbers, religion, caste, category and nationality in the list are not brought over.</p>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let file = null; // {name, data} as last chosen, the content in base64
+
+	// --- talking to the server ---------------------------------------------------------------
+	// Reads are GETs. Changes are POSTs carrying the CSRF token, which Frappe writes at the very end of
+	// the page, so nothing may POST before the page has finished loading.
+	async function call(method, args, read) {
+		const url = "/api/method/greendot.parent_import." + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args), { headers: { Accept: "application/json" } })
+			: fetch(url, {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+				body: JSON.stringify(args),
+			}));
+		if (res.status === 401) { location.href = "/login?redirect-to=/parent-import"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	// --- tiny DOM helpers ----------------------------------------------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+	const clean = (nodes) => nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const show = (target, ...nodes) => target.replaceChildren(...clean(nodes));
+	const n = (x) => Number(x).toLocaleString("en-IN");
+	const pl = (count, one, many) => n(count) + " " + (count === 1 ? one : many);
+	const tile = (value, label) => el("div", { class: "tile" }, el("b", {}, n(value)), el("span", {}, label));
+
+	function table(headers, rows, numeric) {
+		const cls = (i) => (numeric && numeric.includes(i) ? "num" : null);
+		return el("div", { class: "scroll" }, el("table", {},
+			el("thead", {}, el("tr", {}, headers.map((h, i) => el("th", { class: cls(i) }, h)))),
+			el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) => el("td", { class: cls(i) }, c ?? "")))))));
+	}
+
+	function download(name, header, rows) {
+		const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+		const text = [header].concat(rows).map((r) => r.map(q).join(",")).join("\r\n");
+		const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })), download: name });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	}
+
+	// A list for the office to look at: what it is, then the rows and a download, folded away.
+	function check(list, text, headers, cells, fileName) {
+		if (!list || !list.length) return null;
+		const rows = list.map(cells);
+		return [
+			note(text, "warn"),
+			el("details", {}, el("summary", {}, "Show them"),
+				table(headers, rows),
+				el("button", { class: "plain", onclick: () => download(fileName, headers, rows) }, "Download this list")),
+		];
+	}
+	const student = (r) => [r.entab_class, r.admission_no, r.name];
+	const studentHeaders = ["Class in Entab", "Admission no.", "Student"];
+
+	// --- upload and preview --------------------------------------------------------------------
+	$("gd-file").addEventListener("change", async (e) => {
+		const chosen = e.target.files[0];
+		if (!chosen) return;
+		const data = await new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+			reader.onerror = reject;
+			reader.readAsDataURL(chosen);
+		});
+		file = { name: chosen.name, data };
+		showPreview();
+	});
+
+	async function showPreview() {
+		show($("gd-result"), note("Reading " + file.name + "…"));
+		let p;
+		try {
+			p = await call("preview", { file });
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		const made = p.new_with_mobile + p.new_without_mobile;
+		const details = [
+			p.joining_dates && pl(p.joining_dates, "date joined", "dates joined"),
+			p.addresses && pl(p.addresses, "address", "addresses"),
+			p.birthdays && pl(p.birthdays, "date of birth", "dates of birth") + " (only where none was saved)",
+			p.emails && pl(p.emails, "email address", "email addresses"),
+		].filter(Boolean);
+		show($("gd-result"),
+			el("h2", {}, "Check before bringing them over"),
+			p.students ? [
+				el("div", { class: "tiles" },
+					tile(p.students, p.students === 1 ? "student updated" : "students updated"),
+					tile(p.fathers, "fathers"),
+					tile(p.mothers, "mothers"),
+					tile(p.renamed, "stand-in parents named")),
+				note(el("ul", { class: "checks" },
+					el("li", {}, "Each father and mother gets a parent record of their own, shared by brothers and " +
+						"sisters. One record per mobile number."),
+					p.renamed ? el("li", {}, pl(p.renamed, "parent", "parents") + " called “Parent of …” until now " +
+						"get their real name from the father's or mother's number" +
+						(p.logins_kept ? "; " + pl(p.logins_kept, "of them has", "of them have") + " a login already, which keeps working" : "") +
+						".") : null,
+					made ? el("li", {}, pl(made, "new parent record", "new parent records") +
+						(p.new_without_mobile ? ", " + n(p.new_without_mobile) + " without a mobile number in Entab" : "") + ".") : null,
+					p.kept ? el("li", {}, pl(p.kept, "parent is", "parents are") + " here already and " +
+						(p.kept === 1 ? "keeps the name" : "keep their names") + " saved here.") : null,
+					p.joined ? el("li", {}, pl(p.joined, "parent's number joins", "parents' numbers join") +
+						" children Entab kept apart, so they will share parents here.") : null,
+					details.length ? el("li", {}, "Also brought over: " + details.join(", ") + ".") : null,
+					p.left ? el("li", {}, pl(p.left, "student who has left is", "students who have left are") + " skipped.") : null,
+				), "good"),
+			] : note("Everything in this list is already here." +
+				(p.left ? " (" + pl(p.left, "student who has left was", "students who have left were") + " skipped.)" : ""), "good"),
+
+			check(p.sms_neither,
+				pl(p.sms_neither.length, "student gets", "students get") + " Entab's messages on a number that is neither " +
+				"parent's. That “Parent of …” record stays linked, and first, so messages still go there. Ask the family " +
+				"and remove it on Students if it is not needed.",
+				[...studentHeaders, "Number messaged"], (r) => [...student(r), r.number], "messaged-number-not-a-parent.csv"),
+			check(p.other_parent,
+				pl(p.other_parent.length, "student is", "students are") + " also linked to a parent who is not their " +
+				"father or mother in this list: usually named from a brother's or sister's row, where Entab has another " +
+				"number for that parent. Nothing is unlinked: check on Students and remove the wrong one.",
+				[...studentHeaders, "Parent linked"], (r) => [...student(r), r.parent], "parent-from-another-row.csv"),
+			check(p.spellings,
+				pl(p.spellings.length, "parent is", "parents are") + " spelled differently for different children. The " +
+				"spelling used most is kept; change it on Students if it is wrong.",
+				["Name kept", "Other spellings in Entab", "Children"], (r) => [r.name, r.others.join("; "), r.children],
+				"parent-spellings.csv"),
+			check(p.both_roles,
+				pl(p.both_roles.length, "mobile number is", "mobile numbers are") + " a father's for one child and a " +
+				"mother's for another. Each number is one parent here, named as Entab has it most often, and is father or " +
+				"mother to each child as that child's row says. Check on Students and give the other parent their own number.",
+				["Number", "Name kept", "Other names in Entab", "Children"],
+				(r) => [r.number, r.name, r.others.join("; "), r.children], "numbers-for-both-parents.csv"),
+			check(p.same_number,
+				pl(p.same_number.length, "student has", "students have") + " the same number for father and mother. It " +
+				"is kept as the father's; the mother is added without a number.",
+				[...studentHeaders, "Number"], (r) => [...student(r), r.number], "same-number-for-both-parents.csv"),
+			check(p.bad_numbers,
+				pl(p.bad_numbers.length, "mobile number is", "mobile numbers are") + " not a 10-digit Indian mobile. " +
+				"That parent is added without a number.",
+				[...studentHeaders, "Whose", "Number in Entab"], (r) => [...student(r), r.whose, r.number],
+				"numbers-to-fix.csv"),
+			check(p.not_found,
+				pl(p.not_found.length, "admission number is", "admission numbers are") + " not here. Bring the student " +
+				"over first (Student import or New admissions), then upload this list again.",
+				studentHeaders, student, "students-not-found.csv"),
+			check(p.duplicates,
+				pl(p.duplicates.length, "row repeats", "rows repeat") + " an admission number; only the first is used.",
+				studentHeaders, student, "repeated-rows.csv"),
+
+			p.students ? el("button", { class: "main", id: "gd-start", onclick: startImport },
+				"Bring parents over for " + pl(p.students, "student", "students")) : null,
+		);
+	}
+
+	// --- the import --------------------------------------------------------------------------
+	async function startImport() {
+		const button = $("gd-start");
+		button.disabled = true;
+		button.textContent = "Starting…";
+		try {
+			await call("start", { file });
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = "Bring parents over";
+			return button.after(note(e.message, "err"));
+		}
+		$("gd-file").value = "";
+		file = null;
+		follow();
+	}
+
+	// Poll the background job every two seconds until it ends.
+	async function follow() {
+		let s;
+		try {
+			s = await call("progress", {}, true);
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		if (s.state === "none") return;
+		const pct = s.total ? Math.round((100 * s.done) / s.total) : 0;
+		const failures = s.failures || [];
+		const failed = failures.length ? [
+			note(pl(failures.length, "student", "students") + " could not be updated. Upload the same list again to " +
+				"try them again; everyone else is kept.", "err"),
+			table(["Student", "Problem"], failures.map((f) => [f.name, f.reason])),
+		] : null;
+
+		if (s.state === "queued" || s.state === "running") {
+			show($("gd-result"),
+				el("h2", {}, "Bringing parents over…"),
+				el("div", { class: "bar" }, el("div", { style: "width:" + pct + "%" })),
+				el("p", {}, n(s.done) + " of " + pl(s.total, "student", "students") +
+					". You can leave this page open; it takes a minute or two."),
+				failed);
+			return setTimeout(follow, 2000);
+		}
+		const updated = s.done - failures.length;
+		show($("gd-result"),
+			el("h2", {}, s.state === "done" && updated > 0 ? "Parents brought over" : "Stopped part way"),
+			s.state === "done" && updated > 0
+				? note("Done: " + pl(updated, "student", "students") + " updated with their father and mother. Each " +
+					"student's page on Students shows the parents, and a note of what changed.", "good")
+				: note("It stopped after " + n(s.done) + " of " + pl(s.total, "student", "students") +
+					(s.error ? " (" + s.error + ")" : "") + ". Upload the same list again to carry on; " +
+					"what is already here is kept.", "err"),
+			failed,
+			el("p", {}, el("a", { href: "/students" }, "Students")));
+	}
+
+	// Coming back to the page while an import runs shows its progress.
+	(async () => {
+		try {
+			const s = await call("progress", {}, true);
+			if (s.state === "queued" || s.state === "running") follow();
+		} catch (e) {
+			show($("gd-result"), note(e.message, "err"));
+		}
+	})();
+})();
+</script>
+{% endblock %}

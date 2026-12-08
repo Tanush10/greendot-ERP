@@ -24,14 +24,10 @@ again: students already brought over are skipped. "Remove" cancels the brought-o
 over a fresher export nearer the switch-over), except any paid at the counter since.
 """
 
-import base64
-import csv
-import io
 import re
 import time
 from collections import defaultdict
-from datetime import date, datetime
-from pathlib import Path
+from datetime import date
 
 import frappe
 from frappe import _
@@ -40,6 +36,7 @@ from frappe.utils.background_jobs import is_job_enqueued
 
 from greendot.attendance import current_year
 from greendot.parent_portal import INVOICE
+from greendot.sheet_upload import as_date, find_columns, header_row, key, read_sheet_file, text
 from greendot.student_import import ADMISSION_FIELD, ensure_student_customer_group, strip_message
 
 ENTAB_MARK = "Brought over from Entab"  # starts the remarks of the bills and payments made here
@@ -48,7 +45,7 @@ FEE_INCOME = "Fee Income"
 IMPORT_ROLES = {"System Manager", "Accounts Manager"}
 JOB_ID = "greendot-fee-import"
 PROGRESS_KEY = "greendot:fee-import"
-MAX_BYTES = 5 * 1024 * 1024
+WHAT = "Student Wise Fee Details"
 TOLERANCE = 1  # rupees: Entab's totals are whole rupees
 
 # Entab's columns that are not fee heads, by their header with only letters and digits, lower case.
@@ -187,32 +184,16 @@ def check_date(value, what) -> date:
 
 
 def read_sheet(file) -> list[dict]:
-	"""Every student row of the report: our names for the known columns, and `heads` {head: amount}.
-
-	`file` is {name, data}: the file's name and its content in base64, as the page sends it.
-	"""
-	file = frappe.parse_json(file) if isinstance(file, str) else file or {}
-	name = Path(file.get("name") or "").name
-	try:
-		content = base64.b64decode(file.get("data") or "", validate=True)
-	except ValueError:
-		frappe.throw(_("Couldn't read that file. Please choose it again."))
-	if not content:
-		frappe.throw(_("Choose Entab's Student Wise Fee Details file."))
-	if len(content) > MAX_BYTES:
-		frappe.throw(_("That file is too big for a fee report."))
-	table = read_table(name, content)
-
-	header_at = next((i for i, row in enumerate(table[:20]) if "admno" in map(key, row)), None)
-	if header_at is None:
-		frappe.throw(_("{0} has no 'Adm No' column. Upload Entab's Student Wise Fee Details.").format(name))
+	"""Every student row of the report: our names for the known columns, and `heads` {head: amount}."""
+	name, table = read_sheet_file(file, WHAT)
+	header_at = header_row(table, name, WHAT)
 	headers = [key(h) for h in table[header_at]]
-	found = {ours: headers.index(theirs) if theirs in headers else None for ours, theirs in COLUMNS.items()}
+	found = find_columns(table[header_at], {ours: (theirs,) for ours, theirs in COLUMNS.items()})
 	missing = [k for k in ("admission_no", "due", "concession", "net", "paid", "balance") if found[k] is None]
 	if missing:
 		frappe.throw(
-			_("{0} needs the columns {1}, like Entab's Student Wise Fee Details.").format(
-				name, ", ".join(f"'{COLUMNS[k]}'" for k in missing)
+			_("{0} needs the columns {1}, like Entab's {2}.").format(
+				name, ", ".join(f"'{COLUMNS[k]}'" for k in missing), WHAT
 			)
 		)
 	heads = [(i, head_name(table[header_at][i])) for i, h in enumerate(headers) if h and h not in NOT_HEADS]
@@ -221,7 +202,7 @@ def read_sheet(file) -> list[dict]:
 	for number, cells in enumerate(table[header_at + 1 :], start=header_at + 2):
 		cell = lambda i: cells[i] if i is not None and i < len(cells) else None  # noqa: E731
 		admission_no = text(cell(found["admission_no"]))
-		student_name = " ".join(text(cell(found["name"])).split())
+		student_name = text(cell(found["name"]))
 		if not admission_no and not student_name:
 			continue  # a blank or totals row
 		row = {
@@ -246,28 +227,6 @@ def read_sheet(file) -> list[dict]:
 	return rows
 
 
-def read_table(name, content) -> list[list]:
-	if name.lower().endswith(".csv"):
-		return list(csv.reader(io.StringIO(content.decode("utf-8-sig", errors="replace"))))
-	if not name.lower().endswith((".xlsx", ".xlsm")):
-		frappe.throw(_("Upload the report as an Excel (.xlsx) or CSV file."))
-	from openpyxl import load_workbook
-
-	try:
-		book = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
-		return [list(row) for row in book.worksheets[0].iter_rows(values_only=True)]
-	except Exception:
-		frappe.throw(_("Couldn't open {0} as an Excel file.").format(name))
-
-
-def key(header) -> str:
-	return re.sub(r"[^a-z0-9]", "", text(header).lower())
-
-
-def text(value) -> str:
-	return "" if value is None else str(value).strip()
-
-
 def head_name(header) -> str:
 	words = re.sub(r"\(.*?\)", " ", text(header)).split()
 	return HEAD_NAMES.get(key(header), " ".join(w.capitalize() for w in words)) or "Other Charges"
@@ -283,18 +242,6 @@ def money(value, row, column) -> float:
 		return flt(cleaned, 2)
 	row["bad"].append(f"'{value}' under {column} is not an amount")
 	return 0
-
-
-def as_date(value) -> date | None:
-	if isinstance(value, datetime):
-		return value.date()
-	if isinstance(value, date):
-		return value
-	m = re.fullmatch(r"(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})", text(value).split(" ")[0])
-	try:
-		return date(int(m[3]), int(m[2]), int(m[1])) if m else getdate(text(value)) if text(value) else None
-	except Exception:
-		return None
 
 
 # --- checking it --------------------------------------------------------------------------------
