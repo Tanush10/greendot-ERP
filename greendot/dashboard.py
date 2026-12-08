@@ -31,6 +31,7 @@ from greendot.attendance import (
 	short_label,
 )
 from greendot.fee_counter import COUNTER_ROLES, PAYMENT
+from greendot.fee_import import IMPORT_ROLES, paid_in_entab
 from greendot.logins import parse_mobile
 from greendot.parent_home import current_classes, display_name, parent_contacts
 from greendot.parent_messages import (
@@ -278,6 +279,7 @@ def fee_overview(day) -> dict:
 		"month": collected(month_start, day),
 		"month_name": formatdate(day, "MMMM"),
 		"year": collected(start, day),
+		"year_in_entab": paid_in_entab(start, day),  # before the move; not receipts here
 		"year_name": f"{start.year}-{str(start.year + 1)[-2:]}",
 		"months": months,
 		"modes": [{"mode": m.mode, "amount": flt(m.amount), "count": m.count} for m in modes],
@@ -462,6 +464,7 @@ def links(roles) -> list[dict]:
 		(office, "/homework", "Homework", "See or post homework"),
 		(office, "/attendance", "Attendance", "Mark or correct a class"),
 		("System Manager" in roles, "/student-import", "Student import", "From Entab's class lists"),
+		(roles & IMPORT_ROLES, "/fee-import", "Fees from Entab", "Bring this year's fees over"),
 		("System Manager" in roles, "/staff-logins", "Staff logins", "Logins and passwords"),
 		(True, "/desk", "Desk", "Everything else"),
 	]

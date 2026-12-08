@@ -21,6 +21,7 @@ from education.education.api import get_fees_print_format, get_guardians_for_use
 from frappe.utils import flt, formatdate, getdate, now_datetime, today
 
 from greendot.attendance import TEACHER_ROLE, current_year, holidays_between, short_label
+from greendot.fee_import import ENTAB_MARK
 from greendot.homework import homework_for_class
 from greendot.logins import parse_mobile
 from greendot.notices import notices_for_class
@@ -269,18 +270,19 @@ def child_fees(student) -> dict:
 	invoices = frappe.get_all(
 		INVOICE,
 		filters={"student": student, "docstatus": 1, "is_return": 0, "status": ["!=", "Credit Note Issued"]},
-		fields=["name", "posting_date", "due_date", "grand_total", "outstanding_amount", "fee_schedule"],
+		fields=[
+			"name",
+			"posting_date",
+			"due_date",
+			"grand_total",
+			"outstanding_amount",
+			"fee_schedule",
+			"discount_amount",
+		],
 		order_by="due_date desc, posting_date desc",
 	)
 	names = [i.name for i in invoices] or [""]
-	items = {}
-	for row in frappe.get_all(
-		f"{INVOICE} Item",
-		filters={"parenttype": INVOICE, "parent": ["in", names]},
-		fields=["parent", "item_name", "amount"],
-		order_by="idx asc",
-	):
-		items.setdefault(row.parent, []).append({"name": row.item_name, "amount": inr(row.amount)})
+	items = bill_lines(invoices)
 	payments = invoice_payments(names)
 	terms = dict(
 		frappe.get_all(
@@ -326,28 +328,67 @@ def child_fees(student) -> dict:
 	}
 
 
+def bill_lines(invoices) -> dict:
+	"""{invoice: [{name, amount}]}: each fee head, then any concession taken off the total."""
+	lines = {}
+	for row in frappe.get_all(
+		f"{INVOICE} Item",
+		filters={"parenttype": INVOICE, "parent": ["in", [i.name for i in invoices] or [""]]},
+		fields=["parent", "item_name", "amount"],
+		order_by="idx asc",
+	):
+		lines.setdefault(row.parent, []).append({"name": row.item_name, "amount": inr(row.amount)})
+	for inv in invoices:
+		if flt(inv.get("discount_amount")) > 0:
+			lines.setdefault(inv.name, []).append(
+				{"name": "Concession", "amount": "\u2212 " + inr(inv.discount_amount)}
+			)
+	return lines
+
+
 def invoice_payments(invoices) -> dict:
+	"""{invoice: [payment]}: receipts from the fee counter, and what was paid in Entab before the move
+	(fee_import.py; no receipt here) or adjusted by the accounts office, oldest first."""
 	rows = frappe.db.sql(
 		"""
-		select ref.reference_name, pe.name, pe.posting_date, pe.mode_of_payment, ref.allocated_amount
+		select ref.reference_name, pe.name, pe.posting_date, pe.mode_of_payment, ref.allocated_amount,
+			pe.creation, 0 as journal
 		from `tabPayment Entry Reference` ref
 		join `tabPayment Entry` pe on pe.name = ref.parent
 		where pe.docstatus = 1 and ref.reference_doctype = %(doctype)s and ref.reference_name in %(invoices)s
-		order by pe.posting_date asc, pe.creation asc
+		union all
+		select jea.reference_name, je.name, je.posting_date, je.user_remark,
+			jea.credit_in_account_currency - jea.debit_in_account_currency, je.creation, 1
+		from `tabJournal Entry Account` jea
+		join `tabJournal Entry` je on je.name = jea.parent
+		where je.docstatus = 1 and jea.reference_type = %(doctype)s and jea.reference_name in %(invoices)s
+		order by posting_date asc, creation asc
 		""",
 		{"doctype": INVOICE, "invoices": tuple(invoices)},
 		as_dict=True,
 	)
 	payments = {}
 	for r in rows:
-		payments.setdefault(r.reference_name, []).append(
-			{
+		if r.journal:
+			entab = (r.mode_of_payment or "").startswith(ENTAB_MARK)
+			payment = {
 				"date": formatdate(r.posting_date, "d MMM yyyy"),
 				"amount": inr(r.allocated_amount),
+				"label": "Paid in Entab" if entab else "Adjusted by the office",
+				"mode": f"Before {formatdate(r.posting_date, 'd MMM yyyy')}"
+				if entab
+				else formatdate(r.posting_date, "d MMM yyyy"),
+				"receipt_url": None,
+			}
+		else:
+			payment = {
+				"date": formatdate(r.posting_date, "d MMM yyyy"),
+				"amount": inr(r.allocated_amount),
+				"label": "Paid " + formatdate(r.posting_date, "d MMM yyyy"),
 				"mode": r.mode_of_payment,
 				"receipt_url": "/fee-receipt?name=" + r.name,
 			}
-		)
+		payments.setdefault(r.reference_name, []).append(payment)
 	return payments
 
 

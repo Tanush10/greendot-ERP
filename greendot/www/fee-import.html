@@ -1,0 +1,357 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Fees from Entab{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	[hidden] { display: none !important; }
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb;
+		--muted: #6b7280; max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #1d4ed8; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.plain { font: inherit; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px;
+		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.danger { color: var(--no); }
+	.gd button:disabled { background: #9ca3af; color: #fff; cursor: default; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd td.num, .gd th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.gd tfoot td { font-weight: 600; border-bottom: 0; }
+	.gd .scroll { overflow-x: auto; }
+	.gd details summary { cursor: pointer; color: #1d4ed8; margin: 8px 0; }
+	.gd a { color: #1d4ed8; text-decoration: underline; }
+	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd .bar > div { height: 100%; background: #1d4ed8; transition: width 0.4s; }
+	.gd .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 12px 0; }
+	.gd .tile { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+	.gd .tile b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+	.gd .tile span { color: var(--muted); font-size: 14px; }
+	.gd .dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 12px 0; }
+	.gd label { display: block; font-weight: 600; }
+	.gd label small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; margin: 2px 0 6px; }
+	.gd input[type=date] { font: inherit; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 10px; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-fees">
+	<h1>Fees from Entab</h1>
+	<p class="muted">Brings this year's fees across from Entab: each student's fee heads, concession and what they
+		have paid. The fee counter, the overview and the parent page then start from the same balances as Entab.</p>
+
+	<div id="gd-done"></div>
+
+	<h2>Upload Entab's fee report</h2>
+	<div class="box">
+		<ol>
+			<li>In Entab, open the <b>Student Wise Fee Details</b> report for the whole school and export it to
+				Excel.</li>
+			<li>Choose the file here. Nothing changes until you press <b>Bring fees over</b>.</li>
+		</ol>
+		<input type="file" id="gd-file" accept=".xlsx,.csv">
+	</div>
+	<div id="gd-result"></div>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let file = null; // {name, data} as last chosen, the content in base64
+	let page = null;
+
+	// --- talking to the server ---------------------------------------------------------------
+	// Reads are GETs. Changes are POSTs carrying the CSRF token, which Frappe writes at the very end of
+	// the page, so nothing may POST before the page has finished loading.
+	async function call(method, args, read) {
+		const url = "/api/method/greendot.fee_import." + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args), { headers: { Accept: "application/json" } })
+			: fetch(url, {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+				body: JSON.stringify(args),
+			}));
+		if (res.status === 401) { location.href = "/login?redirect-to=/fee-import"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	// --- tiny DOM helpers ----------------------------------------------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+	const clean = (nodes) => nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const show = (target, ...nodes) => target.replaceChildren(...clean(nodes));
+	const n = (x) => Number(x).toLocaleString("en-IN");
+	const pl = (count, one, many) => n(count) + " " + (count === 1 ? one : many);
+	const rs = (x) => "₹" + Math.round(Number(x) || 0).toLocaleString("en-IN");
+	// Big totals the way the office says them: ₹4.09 Cr, ₹14.8 L.
+	const big = (x) => x >= 1e7 ? "₹" + (x / 1e7).toFixed(2) + " Cr" : x >= 1e5 ? "₹" + (x / 1e5).toFixed(1) + " L" : rs(x);
+	const day = (iso) => iso ? new Date(iso + "T00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "";
+
+	function table(headers, rows, numeric, foot) {
+		const cls = (i) => (numeric && numeric.includes(i) ? "num" : null);
+		return el("div", { class: "scroll" }, el("table", {},
+			el("thead", {}, el("tr", {}, headers.map((h, i) => el("th", { class: cls(i) }, h)))),
+			el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) => el("td", { class: cls(i) }, c ?? ""))))),
+			foot ? el("tfoot", {}, el("tr", {}, foot.map((c, i) => el("td", { class: cls(i) }, c ?? "")))) : null));
+	}
+
+	function download(name, header, rows) {
+		const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+		const text = [header].concat(rows).map((r) => r.map(q).join(",")).join("\r\n");
+		const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })), download: name });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	}
+
+	const tile = (value, label) => el("div", { class: "tile" }, el("b", {}, value), el("span", {}, label));
+
+	// --- what is here already ------------------------------------------------------------------
+	async function load() {
+		try {
+			page = await call("get_page", {}, true);
+		} catch (e) {
+			return show($("gd-done"), note(e.message, "err"));
+		}
+		showBroughtOver();
+		const s = page.progress;
+		if (s.state === "queued" || s.state === "running") follow();
+	}
+
+	function showBroughtOver() {
+		const b = page.brought_over;
+		if (!b) return show($("gd-done"));
+		show($("gd-done"),
+			el("h2", {}, "Brought over already"),
+			el("div", { class: "tiles" },
+				tile(n(b.students), (b.students === 1 ? "student's" : "students'") + " fees for " + page.year),
+				tile(big(b.paid_in_entab), "paid in Entab"),
+				tile(big(b.owed), "still owed now")),
+			b.paid_here < b.students ? [
+				el("p", { class: "muted" }, "To bring over a newer export (say on the day you stop using Entab), remove these " +
+					"first, then upload the new file." + (b.paid_here ? " Bills paid at the fee counter since are kept." : "")),
+				el("button", { class: "plain danger", id: "gd-remove", onclick: removeAll }, "Remove the fees brought over"),
+			] : null);
+	}
+
+	// --- upload and preview --------------------------------------------------------------------
+	$("gd-file").addEventListener("change", async (e) => {
+		const chosen = e.target.files[0];
+		if (!chosen) return;
+		const data = await new Promise((resolve, reject) => {
+			const reader = new FileReader();
+			reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+			reader.onerror = reject;
+			reader.readAsDataURL(chosen);
+		});
+		file = { name: chosen.name, data };
+		showPreview();
+	});
+
+	async function showPreview() {
+		show($("gd-result"), note("Reading " + file.name + "…"));
+		let p;
+		try {
+			p = await call("preview", { file });
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		const t = p.totals;
+		show($("gd-result"),
+			el("h2", {}, "Check before bringing the fees over"),
+			p.errors.length ? [
+				note(pl(p.errors.length, "row needs", "rows need") + " fixing before anything can be brought over. " +
+					"Fix them in Entab and export again:", "err"),
+				table(["Row", "Admission no.", "Name", "Problem"], p.errors.map((r) => [r.row, r.admission_no, r.name, r.reason])),
+			] : null,
+			p.students ? [
+				el("div", { class: "tiles" },
+					tile(n(p.students), "current students to bill"),
+					tile(big(t.net), "fees for " + p.year + ", after " + big(t.concession) + " concessions"),
+					tile(big(t.paid), "paid in Entab"),
+					tile(big(t.balance), "still owed")),
+				el("details", {}, el("summary", {}, "By class"),
+					table(["Class", "Students", "Fees", "Concession", "Paid", "Still owed"],
+						p.classes.map((c) => [c.label, n(c.students), rs(c.due), c.concession ? rs(c.concession) : "",
+							rs(c.paid), rs(c.balance)]),
+						[1, 2, 3, 4, 5],
+						["Whole school", n(p.students), rs(t.due), rs(t.concession), rs(t.paid), rs(t.balance)])),
+				el("details", {}, el("summary", {}, "By fee head"),
+					table(["Fee head", "Students", "Amount"],
+						p.heads.map((h) => [h.head, n(h.students), rs(h.amount)]), [1, 2])),
+			] : null,
+			leftList(p),
+			p.left_here.length ? note(pl(p.left_here.length, "student is", "students are") + " current in Entab but marked " +
+				"as left here, so they are not billed: " + p.left_here.map((r) => r.name + " (" + r.admission_no + ")").join(", ") +
+				".", "warn") : null,
+			p.not_in_file.length ? [
+				note(pl(p.not_in_file.length, "current student here has", "current students here have") + " no row in the " +
+					"report, so they get no bill. Check with the office whether they pay fees.", "warn"),
+				el("details", {}, el("summary", {}, "Show them"),
+					table(["Admission no.", "Name"], p.not_in_file.map((r) => [r.admission_no || "—", r.name]))),
+			] : null,
+			p.nothing.length ? note(pl(p.nothing.length, "student owes", "students owe") + " nothing for the year after " +
+				"concessions, so they get no bill.") : null,
+			p.already ? note(pl(p.already, "student was", "students were") + " brought over before and will be skipped.",
+				"good") : null,
+			!p.errors.length && p.students ? startForm(p) : null,
+			!p.errors.length && !p.students ? note("There is nothing new to bring over from this file.", "good") : null,
+		);
+	}
+
+	function leftList(p) {
+		if (!p.left.length) return null;
+		const rows = p.left.map((r) => [r.entab_class, r.admission_no, r.name, day(r.left_on), r.why, rs(r.owed)]);
+		return [
+			note(pl(p.left.length, "child who has left", "children who have left") + " (a TC or dropout date in Entab) " +
+				(p.left.length === 1 ? "is" : "are") + " not billed. Entab still shows " + big(p.left_owed) + " against " +
+				"them. If any of them really owes, bill them in Desk.",
+				"warn"),
+			el("details", {}, el("summary", {}, "Show them"),
+				table(["Class in Entab", "Admission no.", "Name", "Left on", "Reason", "Entab shows owed"], rows, [5]),
+				el("button", { class: "plain", onclick: () => download("left-school-entab-balances.csv",
+					["Class", "Admission No", "Student Name", "Left On", "Reason", "Owed in Entab"],
+					p.left.map((r) => [r.entab_class, r.admission_no, r.name, r.left_on, r.why, r.owed])) }, "Download this list")),
+		];
+	}
+
+	function startForm(p) {
+		const paidOn = el("input", { type: "date", id: "gd-paid-on", value: page.today, max: page.today,
+			min: page.year_start, required: true });
+		const dueOn = el("input", { type: "date", id: "gd-due-on", min: page.year_start, max: page.year_end, required: true });
+		return [
+			el("h2", {}, "Two dates"),
+			el("div", { class: "dates" },
+				el("label", {}, "Entab report exported on",
+					el("small", {}, "What was paid in Entab is recorded on this day."), paidOn),
+				el("label", {}, "The rest is due on",
+					el("small", {}, "When this year's remaining fees fall due. After this date the overview shows them as " +
+						"overdue and fee reminders say so."), dueOn)),
+			el("button", { class: "main", id: "gd-start", onclick: startImport },
+				"Bring fees over for " + pl(p.students, "student", "students")),
+			el("p", { class: "muted" }, "It takes a few minutes for the whole school. You can leave the page; " +
+				"coming back shows how far it has got."),
+		];
+	}
+
+	// --- the import ----------------------------------------------------------------------------
+	async function startImport() {
+		const paidOn = $("gd-paid-on").value, dueOn = $("gd-due-on").value;
+		if (!dueOn) return $("gd-due-on").focus(), $("gd-due-on").reportValidity();
+		const button = $("gd-start");
+		const label = button.textContent;
+		button.disabled = true;
+		button.textContent = "Starting…";
+		try {
+			await call("start", { file, paid_on: paidOn, due_on: dueOn });
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = label;
+			return button.after(note(e.message, "err"));
+		}
+		$("gd-file").value = "";
+		file = null;
+		follow();
+	}
+
+	async function removeAll() {
+		const b = page.brought_over;
+		if (!confirm("Remove the fees brought over from Entab for " + pl(b.students, "student", "students") + "?" +
+			(b.paid_here ? " Bills paid at the fee counter since are kept." : ""))) return;
+		$("gd-remove").disabled = true;
+		try {
+			await call("remove", {});
+		} catch (e) {
+			$("gd-remove").disabled = false;
+			return $("gd-remove").after(note(e.message, "err"));
+		}
+		show($("gd-done"));
+		follow();
+	}
+
+	// Poll the background job every two seconds until it ends.
+	async function follow() {
+		let s;
+		try {
+			s = await call("progress", {}, true);
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		if (s.state === "none") return;
+		const removing = s.kind === "remove";
+		const pct = s.total ? Math.round((100 * s.done) / s.total) : 0;
+		const failures = s.failures || [];
+		const failed = failures.length ? [
+			note(pl(failures.length, "bill", "bills") + (removing ? " could not be removed:" :
+				" could not be made. Everyone else's fees are here; upload the same file again to retry these:"), "err"),
+			table(removing ? ["Bill", "Problem"] : ["Class in Entab", "Admission no.", "Name", "Problem"],
+				failures.map((f) => removing ? [f.name, f.reason] : [f.entab_class, f.admission_no, f.name, f.reason])),
+		] : null;
+
+		if (s.state === "queued" || s.state === "running") {
+			show($("gd-result"),
+				el("h2", {}, removing ? "Removing the fees brought over…" : "Bringing fees over…"),
+				el("div", { class: "bar" }, el("div", { style: "width:" + pct + "%" })),
+				el("p", {}, n(s.done) + " of " + pl(s.total, "student", "students") + ". You can leave this page open."),
+				failed);
+			return setTimeout(follow, 2000);
+		}
+		const kept = s.kept ? " " + pl(s.kept, "bill was", "bills were") + " kept: they have been paid at the fee counter." : "";
+		const whole = s.state === "done" && failures.length < s.total;
+		show($("gd-result"),
+			el("h2", {}, whole ? (removing ? "Removed" : "Fees brought over") : "Stopped part way"),
+			whole
+				? note(removing
+					? "The fees brought over from Entab are removed (cancelled; Desk keeps them as cancelled)." + kept +
+						(failures.length ? "" : " You can upload a newer export now.")
+					: "Done. Each student's fees are here. What is still owed shows on the overview's \"Who still owes\", " +
+						"at the fee counter, and to parents on their page.", "good")
+				: s.state === "done" ? null
+				: note("It stopped after " + n(s.done) + " of " + n(s.total) + (s.error ? " (" + s.error + ")" : "") + ". " +
+					(removing ? "Press Remove again to carry on." : "Upload the same file again to carry on; " +
+						"students already brought over are skipped."), "err"),
+			failed,
+			removing ? null : el("p", {}, el("a", { href: "/overview" }, "Overview"), " · ",
+				el("a", { href: "/fee-counter" }, "Fee counter")));
+		load();
+	}
+
+	load();
+})();
+</script>
+{% endblock %}

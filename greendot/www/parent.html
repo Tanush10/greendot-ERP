@@ -84,7 +84,8 @@
 	.lines .paid { color: var(--green-700); }
 	.lines a.paid { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 3px 0; font-weight: 400;
 		font-variant-numeric: tabular-nums; }
-	.lines a.paid small { display: block; font-size: 13px; opacity: .8; }
+	.lines a.paid small, .lines .earlier small { display: block; font-size: 13px; opacity: .8; font-weight: 400; }
+	.lines .earlier .r { text-align: right; font-weight: 600; white-space: nowrap; }
 	.lines a.paid .r { text-align: right; font-weight: 600; white-space: nowrap; }
 	.lines .left { color: var(--red); font-weight: 600; }
 	.lines a { display: inline-block; margin-top: 10px; color: var(--green-700); font-weight: 600; text-decoration: none; }
@@ -259,14 +260,14 @@
 		{% for b in f.bills %}
 		<details>
 			<summary>
-				<span class="what"><b>{{ b.title | e }}</b><small>{% if b.state == "paid" %}{% if b.payments %}Paid {{ b.payments[-1].date }}{% else %}Paid{% endif %}{% elif b.part_paid %}{{ b.due }} left{% if b.due_date %} · was due {{ b.due_date }}{% endif %}{% elif b.due_date %}Due {{ b.due_date }}{% endif %}</small></span>
+				<span class="what"><b>{{ b.title | e }}</b><small>{% if b.state == "paid" %}{% if b.payments and b.payments[-1].receipt_url %}Paid {{ b.payments[-1].date }}{% elif b.payments %}{{ b.payments[-1].label | e }}{% else %}Paid{% endif %}{% elif b.part_paid %}{{ b.due }} left{% if b.due_date %} · {{ "was due" if b.state == "overdue" else "due" }} {{ b.due_date }}{% endif %}{% elif b.due_date %}Due {{ b.due_date }}{% endif %}</small></span>
 				<span class="right"><b>{{ b.total }}</b><span class="pill {{ b.state }}">{{ b.state_label }}</span></span>
 				<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 			</summary>
 			<div class="lines">
 				{% for i in b.lines %}<div><span>{{ i.name | e }}</span><span>{{ i.amount }}</span></div>{% endfor %}
 				<div class="sum"><span>Total</span><span>{{ b.total }}</span></div>
-				{% for p in b.payments %}<a class="paid" href="{{ p.receipt_url | e }}"><span>Paid {{ p.date }}{% if p.mode %}<small>{{ p.mode | e }}</small>{% endif %}</span><span class="r">{{ p.amount }}<small>Receipt ›</small></span></a>{% endfor %}
+				{% for p in b.payments %}{% if p.receipt_url %}<a class="paid" href="{{ p.receipt_url | e }}"><span>{{ p.label | e }}{% if p.mode %}<small>{{ p.mode | e }}</small>{% endif %}</span><span class="r">{{ p.amount }}<small>Receipt ›</small></span></a>{% else %}<div class="paid earlier"><span>{{ p.label | e }}{% if p.mode %}<small>{{ p.mode | e }}</small>{% endif %}</span><span class="r">{{ p.amount }}</span></div>{% endif %}{% endfor %}
 				{% if b.state != "paid" %}<div class="left"><span>{{ "Still to pay" if b.part_paid else "To pay" }}</span><span>{{ b.due }}</span></div>{% endif %}
 				<a href="{{ b.invoice_url | e }}" target="_blank" rel="noopener">View invoice</a>
 			</div>

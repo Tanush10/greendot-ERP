@@ -31,7 +31,7 @@ from frappe.utils import (
 )
 
 from greendot.logins import guardians_with_mobile, parse_mobile
-from greendot.parent_home import bill_title, current_classes, display_name, inr
+from greendot.parent_home import bill_lines, bill_title, current_classes, display_name, inr
 from greendot.parent_portal import INVOICE, children_of
 from greendot.student_import import ADMISSION_FIELD
 
@@ -450,7 +450,7 @@ def fee_receipt(name, user) -> dict:
 	bills = frappe.get_all(
 		INVOICE,
 		filters={"name": ["in", invoices or [""]]},
-		fields=["name", "student", "fee_schedule", "grand_total", "outstanding_amount"],
+		fields=["name", "student", "fee_schedule", "grand_total", "outstanding_amount", "discount_amount"],
 	)
 	students = {b.student for b in bills if b.student}
 	staff = frappe.has_permission(PAYMENT, "read", doc=pe, user=user)
@@ -464,14 +464,7 @@ def fee_receipt(name, user) -> dict:
 	)
 	terms = fee_terms(bills)
 	by_invoice = {b.name: b for b in bills}
-	lines = {}
-	for row in frappe.get_all(
-		f"{INVOICE} Item",
-		filters={"parenttype": INVOICE, "parent": ["in", invoices or [""]]},
-		fields=["parent", "item_name", "amount"],
-		order_by="idx asc",
-	):
-		lines.setdefault(row.parent, []).append({"name": row.item_name, "amount": inr(row.amount)})
+	lines = bill_lines(bills)
 	rows = []
 	for ref in pe.references:
 		bill = by_invoice.get(ref.reference_name)

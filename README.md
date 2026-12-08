@@ -189,6 +189,33 @@ Setup (done by migrate): the payment modes Cash, Cheque, UPI and Online. Cash go
 account; the others go to the school's bank ledger. If the chart of accounts has no bank ledger yet,
 one called **School Bank Account** is made: rename it to the real bank in Chart of Accounts.
 
+### Fees from Entab
+
+**`/fee-import`** (System Manager or Accounts Manager) brings this year's fees across from Entab
+(`greendot/fee_import.py`), after the students are in (Student import). In Entab, export the
+**Student Wise Fee Details** report for the whole school to Excel and upload it. Its columns: the
+fee heads (Tuition Fee, Bus Fee, Books, Uniform Fee, Annual Day and so on), then Due Amount, Con
+Amount (concession), Net Amount, Paid Amount and Balance Amount, and TCDropOutDate.
+
+- Each current student gets one bill (Sales Invoice) for the year: a line per fee head, the
+  concession taken off, dated 1 April (or the day they joined), due on the date you give for the rest
+  of the year's fees. Students are matched by admission number.
+- What they paid in Entab is a Journal Entry against the bill from a **Fees collected in Entab**
+  ledger, dated the day of the export. It is not a receipt, so the fee counter's collection and the
+  overview's monthly totals stay what was taken here; the overview adds "plus ₹… paid in Entab" to
+  the year. Parents see it on their bill as "Paid in Entab". The accountant moves that ledger's
+  balance to the bank and cash accounts when bringing over opening balances.
+- Children who have left (a TC or dropout date) are not billed. Entab still shows their year's fees
+  as owed; the preview lists them with a download, to bill any who really owe in Desk.
+- The preview stops on rows whose amounts don't add up or whose admission number isn't here, and
+  lists current students with no row in the report (they get no bill).
+
+The import runs in the background (a few minutes for the whole school) and can be run again:
+students already brought over are skipped. To bring over a newer export (on the day the school stops
+using Entab), press **Remove the fees brought over**, then upload the new file. That cancels the
+bills and their Entab payments (Desk keeps them, marked cancelled); bills paid at the fee counter
+since are kept.
+
 ### School overview
 
 **`/overview`** (`greendot/dashboard.py`) is one page for the principal, the office and accounts.

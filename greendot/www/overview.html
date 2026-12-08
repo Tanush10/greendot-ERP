@@ -388,7 +388,7 @@
 			el("div", { class: "tiles" },
 				tile(data.is_today ? "Today" : "That day", money(f.day), plural(f.receipts_day, "receipt"), { title: rupees(f.day) }),
 				tile(f.month_name, money(f.month), null, { title: rupees(f.month) }),
-				tile("This school year", money(f.year), `${f.year_name} so far`, { title: rupees(f.year) }),
+				tile("This school year", money(f.year), f.year_in_entab ? `${f.year_name}, plus ${money(f.year_in_entab)} paid in Entab` : `${f.year_name} so far`, { title: rupees(f.year) }),
 				tile("Still owed", money(f.dues.total), f.dues.overdue ? `${money(f.dues.overdue)} overdue` : "None overdue", { bad: f.dues.overdue > 0, title: rupees(f.dues.total) })),
 			el("div", { class: "section-title" }, `Each month, ${f.year_name}`,
 				el("button", { type: "button", class: "small-btn", id: "chart-toggle", onclick: toggleTable }, "Table")),
