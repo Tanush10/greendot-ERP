@@ -70,9 +70,9 @@ add_to_apps_screen = [
 # home_page = "login"
 
 # website user home page (by Role)
-# Teachers land on their class register after logging in, parents on their children's page and the
-# principal on the school overview.
-role_home_page = {"Teacher": "attendance", "Guardian": "parent", "Education Manager": "overview"}
+# The office and the principal land on the school overview (also where the logo goes), teachers on
+# their class register and parents on their children's page.
+get_website_user_home_page = "greendot.dashboard.home_page"
 
 # role_home_page = {
 # 	"Role": "home_page"

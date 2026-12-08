@@ -57,6 +57,20 @@ def check_view():
 		frappe.throw(_("This page is for the school office."), frappe.PermissionError)
 
 
+def home_page(user) -> str | None:
+	"""Where the logo and "/" go: the overview for anyone who can see it (checked first, as
+	Administrator and some office staff also have the Teacher role), else the class register or the
+	parents' page."""
+	roles = set(frappe.get_roles(user))
+	if VIEW_ROLES & roles:
+		return "overview"
+	if "Teacher" in roles:
+		return "attendance"
+	if PARENT_ROLE in roles:
+		return "parent"
+	return None
+
+
 def can_see_fees() -> bool:
 	return bool(FEE_ROLES & set(frappe.get_roles()))
 

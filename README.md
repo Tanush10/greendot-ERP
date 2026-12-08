@@ -257,7 +257,8 @@ since are kept.
 ### School overview
 
 **`/overview`** (`greendot/dashboard.py`) is one page for the principal, the office and accounts.
-The principal (the staff import's `Principal`, role Education Manager) lands on it after logging in.
+The principal, the office and accounts land on it after logging in, and the school logo at the top of
+the website takes them back to it (even when they are also teachers, as Administrator is).
 Pick a date to see an earlier day, up to about a year back.
 
 - **Attendance:** the percentage present, who is absent or on leave (with a button to call the
