@@ -105,7 +105,13 @@ def find_students(query) -> list[str]:
 			"Student", filters=[["student_name", "like", f"%{w}%"] for w in words], pluck="name", limit=30
 		)
 	)
-	return list(found)
+	# Green Dot Montessori's children are looked after on its own pages
+	montessori = set(
+		frappe.get_all(
+			"Student", filters={"name": ["in", list(found) or [""]], "gd_branch": ["is", "set"]}, pluck="name"
+		)
+	)
+	return [s for s in found if s not in montessori]
 
 
 def student_rows(students) -> list[dict]:

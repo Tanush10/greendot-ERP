@@ -65,9 +65,14 @@ def home_page(user) -> str | None:
 	"""Where the logo and "/" go: the overview for anyone who can see it (checked first, as
 	Administrator and some office staff also have the Teacher role), else the class register or the
 	parents' page."""
+	from greendot.montessori import can_open as can_open_montessori
+
 	roles = set(frappe.get_roles(user))
+	montessori = can_open_montessori(user)
 	if VIEW_ROLES & roles:
-		return "overview"
+		return "schools" if montessori else "overview"
+	if montessori:
+		return "montessori"
 	if "Teacher" in roles:
 		return "attendance"
 	if PARENT_ROLE in roles:
@@ -472,7 +477,10 @@ def activity() -> dict:
 
 
 def links(roles) -> list[dict]:
+	from greendot.montessori import can_open as can_open_montessori
+
 	office = bool(roles & OFFICE_ROLES)
+	montessori = can_open_montessori()
 	items = [
 		(roles & COUNTER_ROLES, "/fee-counter", "Fee counter", "Take fees, print receipts"),
 		(office, "/students", "Students", "Find a child, fix details"),
@@ -486,6 +494,7 @@ def links(roles) -> list[dict]:
 		("System Manager" in roles, "/parent-import", "Parents from Entab", "Fathers, mothers and addresses"),
 		(roles & IMPORT_ROLES, "/fee-import", "Fees from Entab", "Bring this year's fees over"),
 		("System Manager" in roles, "/staff-logins", "Staff logins", "Logins and passwords"),
+		(montessori, "/schools", "Switch school", "Green Dot Montessori"),
 		(True, "/desk", "Desk", "Everything else"),
 	]
 	return [{"url": url, "title": title, "hint": hint} for show, url, title, hint in items if show]

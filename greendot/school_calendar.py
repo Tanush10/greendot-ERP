@@ -13,6 +13,7 @@ from greendot.attendance import OFFICE_ROLES, holidays_between
 from greendot.dashboard import check_view
 
 DOCTYPE = "School Event"
+INTERNATIONAL = ("International School", "Both schools")  # this calendar's events; Montessori has its own
 LONGEST_DAYS = 60  # an event longer than this is a mistake (a term isn't an event)
 PARENTS_DAYS_AHEAD = 45  # how far ahead the parents' page looks
 PARENTS_MOST = 8
@@ -38,7 +39,7 @@ def get_month(month: str | None = None):
 	last = get_last_day(first)
 	events = frappe.get_all(
 		DOCTYPE,
-		filters={"starts_on": ["<=", last]},
+		filters={"starts_on": ["<=", last], "school": ["in", INTERNATIONAL]},
 		or_filters={"ends_on": [">=", first], "starts_on": [">=", first]},
 		fields=["name", "title", "starts_on", "ends_on", "notes", "for_parents"],
 		order_by="starts_on asc, creation asc",
@@ -127,7 +128,7 @@ def upcoming_for_parents() -> list[dict]:
 		}
 		for e in frappe.get_all(
 			DOCTYPE,
-			filters={"for_parents": 1, "starts_on": ["<=", until]},
+			filters={"for_parents": 1, "starts_on": ["<=", until], "school": ["in", INTERNATIONAL]},
 			or_filters={"ends_on": [">=", day], "starts_on": [">=", day]},
 			fields=["title", "starts_on", "ends_on", "notes"],
 			order_by="starts_on asc, creation asc",

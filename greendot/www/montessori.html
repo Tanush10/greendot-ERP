@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Montessori · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 1040px; }
+	.wrap { max-width: 1008px; }
+	.grid { display: grid; grid-template-columns: 1fr; align-items: start; }
+	@media (min-width: 900px) {
+		.grid { grid-template-columns: 3fr 2fr; padding: 0 8px; }
+		.grid .card { margin: 14px 8px 0; }
+		.grid .wide { grid-column: 1 / -1; }
+	}
+	.loading { opacity: .55; transition: opacity .15s; }
+	.filter { display: flex; align-items: center; justify-content: space-between; gap: 12px 14px; flex-wrap: wrap; }
+	.filter .day { font-size: 18px; font-weight: 650; }
+	.filter .day small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+	.filter input[type=date] { width: auto; padding: 8px 10px; font-size: 15px; }
+	.chip { font: inherit; font-size: 14px; padding: 8px 13px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--ink); cursor: pointer; }
+	.chip[aria-pressed=true] { background: var(--green-700); border-color: var(--green-700); color: #fff; font-weight: 600; }
+	.branch-chips { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
+	.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+	@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
+	.tile { background: var(--bg); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+	.tile .label { font-size: 13px; color: var(--muted); }
+	.tile .value { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; color: var(--green-800); font-variant-numeric: tabular-nums; }
+	.tile .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+	table.branches { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+	table.branches th { font-size: 12.5px; color: var(--muted); font-weight: 600; text-align: right; padding: 0 0 8px 10px; }
+	table.branches th:first-child, table.branches td:first-child { text-align: left; padding-left: 0; }
+	table.branches td { padding: 11px 0 11px 10px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+	table.branches tr.total td { font-weight: 650; border-top: 2px solid var(--line); }
+	table.branches button { font: inherit; font-weight: 600; color: var(--green-700); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+	table.branches td small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
+	.meter { height: 6px; border-radius: 999px; background: var(--green-100); overflow: hidden; margin-top: 5px; width: 72px; margin-left: auto; }
+	.meter i { display: block; height: 100%; background: var(--green-700); border-radius: 999px; }
+	.events { list-style: none; margin: 0; padding: 0; }
+	.events li { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+	.events li:first-child { border-top: 0; padding-top: 0; }
+	.events .when { color: var(--green-800); font-weight: 650; font-variant-numeric: tabular-nums; }
+	.events small { display: block; color: var(--muted); font-size: 12.5px; }
+	.quick { display: grid; grid-template-columns: 1fr; gap: 8px; }
+	@media (min-width: 600px) { .quick { grid-template-columns: 1fr 1fr; } }
+	.quick a { display: block; padding: 12px 14px; border-radius: 12px; background: var(--bg); text-decoration: none; color: var(--ink); }
+	.quick a b { display: block; color: var(--green-700); font-size: 15px; }
+	.quick a small { color: var(--muted); font-size: 13px; }
+	.quick .soon { padding: 12px 14px; border-radius: 12px; border: 1px dashed #cfd8d3; color: var(--muted); font-size: 13.5px; }
+	.empty { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/schools" id="switch" hidden>Switch school</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Central dashboard</p>
+			<h1>Green Dot Montessori</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first filter" id="filter"><p class="quiet">Loading…</p></section>
+	<div class="grid" id="grid"></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	async function get(method, args) {
+		const res = await fetch("/api/method/greendot.montessori." + method + "?" + new URLSearchParams(args || {}), { headers: { Accept: "application/json" } });
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = "";
+			try { msg = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(msg || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	const num = (n) => (n || 0).toLocaleString("en-IN");
+	const pct = (n) => (n == null ? "–" : n + "%");
+	const tile = (label, value, sub) => el("div", { class: "tile" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+	const card = (title, extra, ...body) => el("section", { class: "card" + (extra.wide ? " wide" : "") }, el("div", { class: "head" }, el("h3", {}, title), extra.side || null), ...body);
+
+	let state = { branch: "all", day: "" };
+	let data = null;
+
+	async function load() {
+		$("grid").classList.add("loading");
+		try { data = await get("get_dashboard", { branch: state.branch, day: state.day }); }
+		catch (e) { $("grid").replaceChildren(el("section", { class: "card wide" }, el("div", { class: "note err", style: "margin:0" }, e.message))); $("filter").replaceChildren(el("p", { class: "quiet" }, "")); return; }
+		finally { $("grid").classList.remove("loading"); }
+		state.branch = data.branch;
+		$("switch").hidden = !data.has_international;
+		draw();
+	}
+
+	function draw() {
+		const d = data;
+		const many = d.branches.length > 1;
+		$("filter").replaceChildren(
+			el("div", { class: "day" }, state.branch === "all" ? (many ? "All branches" : (d.branches[0] || {}).label || "No branches yet") : state.branch,
+				el("small", {}, d.day_label + " · " + d.year)),
+			el("div", { style: "display:flex;gap:8px;align-items:center" },
+				el("button", { type: "button", class: "chip", "aria-pressed": String(!state.day), onclick: () => { state.day = ""; load(); } }, "Today"),
+				el("input", { type: "date", value: d.day, "aria-label": "Day", onchange: (e) => { state.day = e.target.value; load(); } })),
+			many ? el("div", { class: "branch-chips", role: "group", "aria-label": "Branch" },
+				[{ name: "all", label: "All branches" }, ...d.branches].map((b) => el("button", { type: "button", class: "chip", "aria-pressed": String(state.branch === b.name),
+					onclick: () => { state.branch = b.name; load(); } }, b.label))) : "");
+
+		const t = d.totals;
+		if (!d.branches.length) {
+			$("grid").replaceChildren(card("No branches yet", { wide: true },
+				el("p", { class: "empty" }, d.can_set_up ? "Add Green Dot Montessori's branches and their classes first." : "The office hasn't given your login a branch yet."),
+				d.can_set_up ? el("p", { style: "margin:14px 0 0" }, el("a", { href: "/montessori-setup", style: "color:var(--green-700);font-weight:600" }, "Branches and logins ›")) : null));
+			return;
+		}
+		const tiles = el("section", { class: "card wide" }, el("div", { class: "tiles" },
+			tile("Children", num(t.students), many && state.branch === "all" ? `in ${d.branches.length} branches` : `in ${t.classes} classes`),
+			tile("Staff", num(t.staff), t.staff ? "working now" : "staff records come next"),
+			tile(state.day ? "Attendance that day" : "Attendance today", pct(t.attendance),
+				t.classes ? `${t.classes_marked} of ${t.classes} classes marked` : "no classes yet"),
+			tile("New enquiries", num(t.enquiries.count), `${t.enquiries.month}` + (t.enquiries.admitted ? `, ${t.enquiries.admitted} admitted` : ""))));
+
+		const rows = d.rows;
+		const table = el("table", { class: "branches" },
+			el("thead", {}, el("tr", {}, el("th", {}, "Branch"), el("th", {}, "Children"), el("th", {}, "Staff"), el("th", {}, "Attendance"))),
+			el("tbody", {}, rows.map((r) => el("tr", {},
+				el("td", {}, many && state.branch === "all" ? el("button", { type: "button", onclick: () => { state.branch = r.branch; load(); } }, r.branch) : r.branch,
+					el("small", {}, r.classes ? `${r.classes} classes` : "no classes this year")),
+				el("td", {}, num(r.students)), el("td", {}, num(r.staff)),
+				el("td", {}, pct(r.attendance), r.attendance != null ? el("div", { class: "meter" }, el("i", { style: `width:${r.attendance}%` })) : el("small", {}, r.classes ? `${r.classes_marked} of ${r.classes} marked` : "")))),
+				rows.length > 1 ? el("tr", { class: "total" }, el("td", {}, "All"), el("td", {}, num(t.students)), el("td", {}, num(t.staff)), el("td", {}, pct(t.attendance))) : null));
+
+		const events = d.events.length ? el("ul", { class: "events" }, d.events.map((e) => el("li", {},
+			el("span", { class: "when" }, e.when), el("span", {}, e.title, el("small", {}, e.branch)))))
+			: el("p", { class: "empty" }, "Nothing on the calendar in the next four weeks.");
+
+		const quick = el("div", { class: "quick" },
+			d.links.map((l) => el("a", { href: l.url }, el("b", {}, l.title + " ›"), el("small", {}, l.hint))),
+			el("div", { class: "soon" }, "Coming next: children, attendance, circulars, calendar, progress reports, staff."));
+
+		$("grid").replaceChildren(tiles,
+			card(state.branch === "all" && many ? "Branch overview" : "This branch", {}, table),
+			card("Upcoming events", {}, events),
+			card("Quick access", { wide: true }, quick));
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", load);
+})();
+</script>
+</body>
+</html>

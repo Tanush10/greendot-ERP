@@ -10,7 +10,9 @@
   "starts_on",
   "ends_on",
   "notes",
-  "for_parents"
+  "for_parents",
+  "school",
+  "branch"
  ],
  "fields": [
   {
@@ -48,11 +50,28 @@
    "default": "1",
    "in_list_view": 1,
    "description": "On the parents' page, under Coming up at school."
+  },
+  {
+   "fieldname": "school",
+   "fieldtype": "Select",
+   "label": "For",
+   "options": "International School\nGreen Dot Montessori\nBoth schools",
+   "default": "International School",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Montessori branch",
+   "options": "Branch",
+   "depends_on": "eval:doc.school=='Green Dot Montessori'",
+   "description": "Empty: every Montessori branch."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-08 23:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "School Event",

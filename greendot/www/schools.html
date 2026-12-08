@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Choose a school · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 760px; }
+	.wrap { max-width: 728px; }
+	.schools { display: grid; gap: 0; margin-top: -44px; position: relative; }
+	@media (min-width: 640px) { .schools { grid-template-columns: 1fr 1fr; padding: 0 8px; } .schools .card { margin: 14px 8px 0; } }
+	a.school { display: block; text-decoration: none; color: var(--ink); transition: transform .12s, box-shadow .12s; }
+	a.school:hover, a.school:focus-visible { transform: translateY(-2px); box-shadow: 0 6px 22px rgba(11, 61, 38, .16); }
+	.school .mark { width: 44px; height: 44px; border-radius: 12px; background: var(--green-50); color: var(--green-700);
+		display: grid; place-items: center; font-weight: 700; font-size: 17px; margin-bottom: 14px; }
+	.school h2 { font-size: 20px; margin: 0 0 4px; }
+	.school .line { color: var(--muted); font-size: 14px; margin: 0; }
+	.school .count { margin-top: 18px; font-size: 30px; font-weight: 700; letter-spacing: -.02em; color: var(--green-800); }
+	.school .count small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+	.school .go { margin-top: 14px; color: var(--green-700); font-weight: 600; font-size: 15px; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot">
+			<nav class="top-links">
+				<a href="/desk" id="desk" hidden>Desk</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot</p>
+			<h1>Choose a school</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<div class="schools" id="schools"><section class="card"><p class="quiet">Loading…</p></section></div>
+	<footer>Green Dot, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	async function start() {
+		const res = await fetch("/api/method/greendot.montessori.get_schools", { headers: { Accept: "application/json" } });
+		if (res.status === 401) { location.href = "/login?redirect-to=/schools"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = "Something went wrong. Please try again.";
+			try { msg = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			$("schools").replaceChildren(el("section", { class: "card" }, el("div", { class: "note err", style: "margin:0" }, msg)));
+			return;
+		}
+		const list = body.message.schools;
+		if (list.length === 1) { location.replace(list[0].url); return; }
+		$("schools").replaceChildren(...list.map((s) => el("a", { class: "card school", href: s.url },
+			el("div", { class: "mark", "aria-hidden": "true" }, s.key === "montessori" ? "M" : "IS"),
+			el("h2", {}, s.name), el("p", { class: "line" }, s.line),
+			el("div", { class: "count" }, s.students.toLocaleString("en-IN"), el("small", {}, s.students === 1 ? "child" : "children")),
+			el("div", { class: "go" }, "Open ›"))));
+		$("desk").hidden = false;
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>

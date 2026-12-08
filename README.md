@@ -472,6 +472,41 @@ normal API, so its own security rules apply.
    To bring in only some campuses, list them one per line. Tick **Bring in leads** and save.
 3. Press **Bring in now** on `/enquiries`.
 
+### Green Dot Montessori
+
+The ERP holds both schools in one database, with the same logins (`greendot/montessori.py`).
+Someone who works for both (the director, System Managers) lands on `/schools` and picks a school;
+someone who works for one goes straight to it. Montessori is being built in the order of its own
+plan; this is the first part.
+
+- **Branches and classes** (`/montessori-setup`, System Managers and the Montessori Director): add
+  each branch (name, address, phone), then tick which classes it runs each year: Playgroup, M1, M2,
+  M3. A branch is an ERPNext **Branch** ticked "Green Dot Montessori branch"; a class is a Student
+  Group named like "M1 · Whitefield (2026-27)". A Montessori child is a Student with a branch set;
+  the International School's pages leave them out.
+- **Who sees what**, on the same page, by mobile number:
+
+  | Role | Sees |
+  |---|---|
+  | Director | All branches, reports and settings |
+  | Central admin | All branches, day to day |
+  | Accountant | Fees and money reports, all branches |
+  | Branch head, Centre head | Their branch |
+  | Teacher | Their branch (their classes once Montessori attendance is built) |
+
+  A branch role is limited by a User Permission on Branch, so Desk limits them too.
+- **Central dashboard** (`/montessori`): children, staff, attendance today and this month's
+  enquiries, for all branches or one (the branch buttons); a branch overview table; the next four
+  weeks of events; quick links. Branch heads see only their branch.
+- **Calendar**: a School Event is now for the International School, Green Dot Montessori or both,
+  and a Montessori event can be for one branch. Each school's pages show their own and shared ones.
+- **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
+  in each class this year, and removes them again.
+
+Still to come, in this order: children's profiles (medical, emergency contacts, documents),
+attendance, circulars and messages, the calendar page, the annual progress report, staff; then fees,
+enquiries, documents and reports.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not

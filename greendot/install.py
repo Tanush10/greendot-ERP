@@ -9,6 +9,8 @@ from frappe.permissions import add_permission, update_permission_property
 from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
 from greendot.fee_counter import CHEQUE_BANK_FIELD, setup_payment_modes
 from greendot.logins import configure_phone_login
+from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG
+from greendot.montessori import ROLES as MONTESSORI_ROLES
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -53,6 +55,12 @@ def brand_site():
 
 
 def make_roles():
+	# Green Dot Montessori's people use the simple pages too; montessori.py says who sees what.
+	for role in MONTESSORI_ROLES:
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 0}).insert(
+				ignore_permissions=True
+			)
 	# Teachers use the simple pages (/attendance), not the back office, so the role has no desk access.
 	if not frappe.db.exists("Role", TEACHER_ROLE):
 		frappe.get_doc({"doctype": "Role", "role_name": TEACHER_ROLE, "desk_access": 0}).insert(
@@ -77,6 +85,48 @@ def make_roles():
 
 
 def make_custom_fields():
+	montessori_branch = {
+		"fieldname": BRANCH_FIELD,
+		"label": "Montessori Branch",
+		"fieldtype": "Link",
+		"options": "Branch",
+		"in_standard_filter": 1,
+		"description": "Green Dot Montessori: the branch. Empty for the International School.",
+	}
+	create_custom_fields(
+		{
+			"Branch": [
+				{
+					"fieldname": BRANCH_FLAG,
+					"label": "Green Dot Montessori branch",
+					"fieldtype": "Check",
+					"insert_after": "branch",
+				},
+				{
+					"fieldname": "gd_active",
+					"label": "Open",
+					"fieldtype": "Check",
+					"default": "1",
+					"insert_after": BRANCH_FLAG,
+				},
+				{
+					"fieldname": "gd_address",
+					"label": "Address",
+					"fieldtype": "Small Text",
+					"insert_after": "gd_active",
+				},
+				{
+					"fieldname": "gd_phone",
+					"label": "Phone",
+					"fieldtype": "Data",
+					"insert_after": "gd_address",
+				},
+			],
+			"Student": [montessori_branch | {"insert_after": ADMISSION_FIELD}],
+			"Student Group": [montessori_branch | {"insert_after": CLASS_TEACHER_FIELD}],
+		},
+		update=True,
+	)
 	create_custom_fields(
 		{
 			"Student Group": [

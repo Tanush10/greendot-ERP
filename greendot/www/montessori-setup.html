@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<meta name="color-scheme" content="light">
+<title>Branches and logins · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 760px; }
+	.wrap { max-width: 728px; }
+	.branch { padding: 14px 0; border-top: 1px solid var(--line); }
+	.branch:first-of-type { border-top: 0; padding-top: 0; }
+	.branch h4 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+	.branch h4 small, .muted { color: var(--muted); font-size: 13px; font-weight: 400; }
+	.year { margin-top: 10px; display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+	.year > span { width: 64px; color: var(--muted); font-variant-numeric: tabular-nums; }
+	.tick { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border: 1px solid #cfd8d3; border-radius: 999px; cursor: pointer; font-size: 14px; }
+	.tick input { width: auto; margin: 0; accent-color: var(--green-700); }
+	.tick:has(input:checked) { background: var(--green-50); border-color: var(--green-100); color: var(--green-800); font-weight: 600; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+	.small-btn:disabled { opacity: .5; cursor: default; }
+	.link { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: none; border: 0; padding: 0; cursor: pointer; }
+	.link.red { color: var(--red); }
+	form.add { display: grid; gap: 10px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+	@media (min-width: 600px) { form.add.two { grid-template-columns: 1fr 1fr; } form.add .full { grid-column: 1 / -1; } }
+	form.add label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+	form.add button[type=submit] { justify-self: start; font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 12px; background: var(--green-700); color: #fff; cursor: pointer; }
+	.person { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14.5px; }
+	.person:first-of-type { border-top: 0; }
+	.person small { display: block; color: var(--muted); font-size: 12.5px; }
+	.password { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 18px; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori">Dashboard</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Branches and logins</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<div id="body"><section class="card first"><p class="quiet">Loading…</p></section></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori.";
+	const $ = (id) => document.getElementById(id);
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	async function call(method, args, post) {
+		const res = post
+			? await fetch(API + method, { method: "POST", body: JSON.stringify(args || {}),
+				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } })
+			: await fetch(API + method, { headers: { Accept: "application/json" } });
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-setup"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let msg = "";
+			try { msg = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(msg || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	const note = (text, kind) => el("div", { class: "note " + (kind || "ok") }, text);
+	const phone = (m) => (m || "").replace(/(\d{5})(\d{5})/, "$1 $2");
+	let page = null;
+	let flash = {}; // card id -> note element
+
+	async function act(cardId, method, args, okText, after) {
+		try {
+			const r = await call(method, args, true);
+			page = r.setup || r;
+			flash = { [cardId]: okText ? note(typeof okText === "function" ? okText(r) : okText) : null };
+			draw();
+			if (after) after(r);
+		} catch (e) {
+			flash = { [cardId]: note(e.message, "err") };
+			draw();
+		}
+	}
+
+	function branchesCard() {
+		const p = page;
+		const card = el("section", { class: "card first", id: "branches" },
+			el("div", { class: "head" }, el("h3", {}, "Branches"), el("span", { class: "quiet" }, p.branches.length === 1 ? "1 branch" : `${p.branches.length} branches`)),
+			flash.branches || null);
+		if (!p.branches.length) card.append(el("p", { class: "quiet" }, "No branches yet. Add the first one below."));
+		for (const b of p.branches) {
+			const years = p.years.map((y) => {
+				const boxes = p.classes.map((c) => el("label", { class: "tick" },
+					el("input", { type: "checkbox", value: c, checked: b.classes[y].includes(c) }), c));
+				return el("div", { class: "year" }, el("span", {}, y), boxes,
+					el("button", { type: "button", class: "small-btn", onclick: (e) => {
+						const picked = [...e.target.parentNode.querySelectorAll("input:checked")].map((i) => i.value);
+						act("branches", "save_classes", { branch: b.name, year: y, programs: picked }, `${b.name}: classes for ${y} saved.`);
+					} }, "Save"));
+			});
+			card.append(el("div", { class: "branch" },
+				el("h4", {}, b.name + (b.gd_active ? "" : " (closed)"), el("small", {}, b.students === 1 ? "1 child" : `${b.students} children`)),
+				b.gd_address || b.gd_phone ? el("div", { class: "muted" }, [b.gd_address, b.gd_phone].filter(Boolean).join(" · ")) : null,
+				years));
+		}
+		const form = el("form", { class: "add two" },
+			el("label", {}, "New branch", el("input", { type: "text", name: "branch", required: true, placeholder: "e.g. Whitefield", maxlength: 60 })),
+			el("label", {}, "Phone", el("input", { type: "text", name: "phone", inputmode: "tel" })),
+			el("label", { class: "full" }, "Address", el("input", { type: "text", name: "address" })),
+			el("button", { type: "submit" }, "Add branch"));
+		form.addEventListener("submit", (e) => {
+			e.preventDefault();
+			const d = Object.fromEntries(new FormData(form).entries());
+			act("branches", "save_branch", d, `${d.branch} added. Tick its classes for ${p.years[0]} and save.`);
+		});
+		card.append(form);
+		return card;
+	}
+
+	function peopleCard() {
+		const p = page;
+		const card = el("section", { class: "card", id: "people" },
+			el("div", { class: "head" }, el("h3", {}, "Who sees what"), el("span", { class: "quiet" }, "Logins are mobile numbers")),
+			flash.people || null);
+		if (!p.people.length) card.append(el("p", { class: "quiet" }, "Nobody has a Montessori login yet. System Managers see everything."));
+		for (const person of p.people) {
+			const role = p.roles.find((r) => r.role === person.role);
+			card.append(el("div", { class: "person" },
+				el("div", {}, el("b", {}, person.name), el("small", {}, `${phone(person.mobile)} · ${role.label.split(":")[0]}` + (person.branches.length ? ` · ${person.branches.join(", ")}` : ""))),
+				el("button", { type: "button", class: "link red", onclick: () => {
+					if (confirm(`Take ${person.name}'s Montessori access away? Their login stays for anything else they do.`))
+						act("people", "remove_person", { user: person.user }, `${person.name} no longer has Montessori access.`);
+				} }, "Remove")));
+		}
+		const branchSelect = el("select", { name: "branch" }, el("option", { value: "" }, "—"), p.branches.filter((b) => b.gd_active).map((b) => el("option", { value: b.name }, b.name)));
+		const branchLabel = el("label", {}, "Branch", branchSelect);
+		const roleSelect = el("select", { name: "role", required: true }, el("option", { value: "" }, "Choose…"),
+			p.roles.map((r) => el("option", { value: r.role }, r.label)));
+		const sync = () => { const r = p.roles.find((x) => x.role === roleSelect.value); branchLabel.hidden = !(r && r.branch); };
+		roleSelect.addEventListener("change", sync);
+		const form = el("form", { class: "add two" },
+			el("label", {}, "Name", el("input", { type: "text", name: "full_name", required: true, autocomplete: "off" })),
+			el("label", {}, "Mobile", el("input", { type: "text", name: "mobile", required: true, inputmode: "tel", autocomplete: "off", placeholder: "10 digits" })),
+			el("label", { class: "full" }, "What they do", roleSelect),
+			branchLabel,
+			el("button", { type: "submit", class: "full" }, "Give access"));
+		sync();
+		form.addEventListener("submit", (e) => {
+			e.preventDefault();
+			act("people", "save_person", Object.fromEntries(new FormData(form).entries()), (r) => r.temporary_password
+				? el("span", {}, `${r.name} can log in with ${phone(r.mobile)} and this password (shown once): `, el("span", { class: "password" }, r.temporary_password))
+				: `${r.name} already had a login; it now opens Green Dot Montessori too.`);
+		});
+		card.append(form);
+		return card;
+	}
+
+	function sampleCard() {
+		const p = page;
+		if (!p.sample) return null;
+		return el("section", { class: "card", id: "sample" },
+			el("div", { class: "head" }, el("h3", {}, "Sample children"), el("span", { class: "quiet" }, "Laptop copy only")), flash.sample || null,
+			el("p", { class: "quiet", style: "margin-bottom:12px" }, p.sample_count
+				? `${p.sample_count} made-up children are in the branches' classes this year.`
+				: "Put six made-up children in every class this year, to see the dashboard working."),
+			el("button", { type: "button", class: "small-btn", onclick: () => p.sample_count
+				? act("sample", "remove_sample", {}, "Sample children removed.")
+				: act("sample", "add_sample", {}, "Sample children added. Open the dashboard to see them.") },
+				p.sample_count ? "Remove sample children" : "Add sample children"));
+	}
+
+	function draw() { $("body").replaceChildren(branchesCard(), peopleCard(), sampleCard() || ""); }
+
+	async function start() {
+		try { page = await call("get_setup"); draw(); }
+		catch (e) { $("body").replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err", style: "margin:0" }, e.message))); }
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>

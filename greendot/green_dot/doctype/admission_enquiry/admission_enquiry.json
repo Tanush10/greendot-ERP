@@ -27,7 +27,8 @@
   "student",
   "admission_number",
   "lead_id",
-  "lead_reported"
+  "lead_reported",
+  "branch"
  ],
  "fields": [
   {
@@ -171,9 +172,16 @@
    "read_only": 1,
    "no_copy": 1,
    "default": "0"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Montessori branch",
+   "options": "Branch",
+   "description": "For Green Dot Montessori enquiries."
   }
  ],
- "modified": "2026-12-09 10:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "Admission Enquiry",
