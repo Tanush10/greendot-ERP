@@ -1,0 +1,198 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-10 09:00:00.000000",
+ "description": "Green Dot Montessori's Observational Progress Report for a child, kept up through the school year on /montessori-reports.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "student",
+  "student_name",
+  "academic_year",
+  "column_break_1",
+  "student_group",
+  "branch",
+  "report_date",
+  "guides",
+  "finished",
+  "section_marks",
+  "marks",
+  "section_notes",
+  "notes_practical",
+  "notes_sensorial",
+  "notes_language",
+  "notes_arithmetic",
+  "art_music_stories",
+  "general_remarks",
+  "section_attendance",
+  "working_days",
+  "days_attended",
+  "attendance_typed"
+ ],
+ "fields": [
+  {
+   "fieldname": "student",
+   "fieldtype": "Link",
+   "label": "Child",
+   "options": "Student",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "student_name",
+   "fieldtype": "Data",
+   "label": "Child's name",
+   "fetch_from": "student.student_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "academic_year",
+   "fieldtype": "Link",
+   "label": "School year",
+   "options": "Academic Year",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "student_group",
+   "fieldtype": "Link",
+   "label": "Class",
+   "options": "Student Group",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "report_date",
+   "fieldtype": "Date",
+   "label": "Date of report"
+  },
+  {
+   "fieldname": "guides",
+   "fieldtype": "Data",
+   "label": "Guide / Teacher",
+   "description": "As printed on the report. Filled in from the class's two teachers."
+  },
+  {
+   "fieldname": "finished",
+   "fieldtype": "Check",
+   "label": "Finished",
+   "in_list_view": 1,
+   "description": "The teachers have finished this report."
+  },
+  {
+   "fieldname": "section_marks",
+   "fieldtype": "Section Break",
+   "label": "Activities"
+  },
+  {
+   "fieldname": "marks",
+   "fieldtype": "Long Text",
+   "label": "Ticks",
+   "description": "Set on /montessori-reports: {activity: \"p\" presented, \"m\" memory exercise, \"h\" has mastered}.",
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_notes",
+   "fieldtype": "Section Break",
+   "label": "Teacher's notes"
+  },
+  {
+   "fieldname": "notes_practical",
+   "fieldtype": "Small Text",
+   "label": "Practical Life"
+  },
+  {
+   "fieldname": "notes_sensorial",
+   "fieldtype": "Small Text",
+   "label": "Sensorial"
+  },
+  {
+   "fieldname": "notes_language",
+   "fieldtype": "Small Text",
+   "label": "Language"
+  },
+  {
+   "fieldname": "notes_arithmetic",
+   "fieldtype": "Small Text",
+   "label": "Arithmetic"
+  },
+  {
+   "fieldname": "art_music_stories",
+   "fieldtype": "Text",
+   "label": "Art, Music & Stories"
+  },
+  {
+   "fieldname": "general_remarks",
+   "fieldtype": "Text",
+   "label": "General Remarks"
+  },
+  {
+   "fieldname": "section_attendance",
+   "fieldtype": "Section Break",
+   "label": "Attendance"
+  },
+  {
+   "fieldname": "working_days",
+   "fieldtype": "Int",
+   "label": "Number of working days"
+  },
+  {
+   "fieldname": "days_attended",
+   "fieldtype": "Int",
+   "label": "Number of days child attended"
+  },
+  {
+   "fieldname": "attendance_typed",
+   "fieldtype": "Check",
+   "label": "Typed in",
+   "description": "Ticked when the teacher typed the attendance in; otherwise it comes from the class register up to the report date."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-10 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Montessori Progress Report",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "delete": 1
+  },
+  {
+   "role": "Montessori Director",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "search_fields": "student_name",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "student_name",
+ "track_changes": 1
+}

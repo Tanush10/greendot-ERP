@@ -1,0 +1,51 @@
+{
+ "actions": [],
+ "creation": "2026-12-10 09:00:00.000000",
+ "description": "Pictures for Green Dot Montessori's progress reports. Set on /montessori-reports by the director.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "issingle": 1,
+ "field_order": [
+  "cover_picture",
+  "principal_signature",
+  "coordinator_signature"
+ ],
+ "fields": [
+  {
+   "fieldname": "cover_picture",
+   "fieldtype": "Attach Image",
+   "label": "Cover picture",
+   "description": "Shown on the report's cover. Optional: without one the cover has the title only."
+  },
+  {
+   "fieldname": "principal_signature",
+   "fieldtype": "Attach Image",
+   "label": "Principal's signature",
+   "description": "Printed above Principal. Optional: without one the line is left for signing by hand."
+  },
+  {
+   "fieldname": "coordinator_signature",
+   "fieldtype": "Attach Image",
+   "label": "Academic Co-ordinator's signature",
+   "description": "Optional, as above."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-10 09:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Montessori Report Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1
+  }
+ ],
+ "states": [],
+ "track_changes": 1
+}

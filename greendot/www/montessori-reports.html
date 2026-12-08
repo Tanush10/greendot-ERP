@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Progress reports · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 680px; }
+	.wrap { max-width: 648px; }
+	input[type=number], input[type=file] { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid #cfd8d3; border-radius: 12px; padding: 11px 12px; }
+	input[type=file] { padding: 9px 10px; font-size: 14px; }
+	.back { font: inherit; font-size: 14px; background: none; border: 0; padding: 0 0 10px; color: var(--green-700); font-weight: 600; cursor: pointer; }
+	.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; font: inherit; color: var(--ink);
+		background: none; border: 0; border-top: 1px solid var(--line); padding: 12px 2px; cursor: pointer; }
+	.row:first-of-type { border-top: 0; }
+	.row small { display: block; color: var(--muted); font-size: 13px; }
+	.row .roll { width: 24px; flex: none; color: var(--muted); font-size: 14px; text-align: right; }
+	.row .what { flex: 1; min-width: 0; }
+	.branch-title { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 16px 0 4px; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--green-800); cursor: pointer; text-decoration: none; display: inline-block; }
+	.sec.primary { background: var(--green-700); color: #fff; border-color: var(--green-700); }
+	.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+	.meter { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-top: 6px; width: 120px; }
+	.meter i { display: block; height: 100%; background: var(--green-700); }
+	.status { position: fixed; z-index: 5; left: 50%; transform: translateX(-50%); bottom: calc(12px + env(safe-area-inset-bottom)); font-size: 13px; padding: 7px 14px;
+		border-radius: 999px; color: var(--muted); background: #fff; box-shadow: var(--shadow); white-space: nowrap; }
+	.status.busy { color: var(--amber); } .status.err { color: var(--red); font-weight: 600; }
+	.jump { display: flex; gap: 6px; overflow-x: auto; padding: 2px 16px 4px; margin: 12px 0 0; scrollbar-width: none; }
+	.jump button { flex: none; font: inherit; font-size: 13px; font-weight: 600; padding: 6px 11px; border-radius: 999px; border: 0; color: #fff; cursor: pointer; }
+	.section { padding: 0; overflow: hidden; }
+	.section h3 { color: #fff; padding: 12px 16px; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+	.section h3 small { font-size: 12.5px; font-weight: 500; opacity: .9; }
+	.grid { width: 100%; border-collapse: collapse; font-size: 15px; }
+	.grid th { font-size: 11px; text-transform: uppercase; letter-spacing: .03em; font-weight: 700; padding: 7px 4px; text-align: center; }
+	.grid th:first-child { text-align: left; padding-left: 16px; }
+	.grid td { padding: 6px 4px; border-top: 1px solid var(--line); text-align: center; }
+	.grid td:first-child { text-align: left; padding-left: 16px; }
+	.grid td.part { padding-left: 34px; font-size: 14px; }
+	.grid td.part b { margin-right: 6px; }
+	.grid tr.heading td { font-weight: 700; font-size: 13.5px; }
+	.box { width: 40px; height: 36px; border-radius: 10px; border: 1.5px solid #cfd8d3; background: #fff; cursor: pointer; font-size: 19px; font-weight: 700; line-height: 1; color: #fff; padding: 0; }
+	.box.on { color: #fff; }
+	.grid col.c { width: 64px; }
+	.notes { padding: 14px 16px 16px; border-top: 1px solid var(--line); }
+	.notes label { display: block; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 6px; }
+	textarea { min-height: 90px; }
+	.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.facts label { display: grid; gap: 5px; font-size: 13px; color: var(--muted); }
+	.check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; margin: 12px 0 0; cursor: pointer; }
+	.check input { width: 20px; height: 20px; accent-color: var(--green-700); margin: 1px 0 0; flex: none; }
+	.who { display: flex; gap: 14px; align-items: center; }
+	.who img, .who .initials { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; flex: none; background: var(--green-50); color: var(--green-800); display: grid; place-items: center; font-size: 21px; font-weight: 700; }
+	.who h2 { margin: 0; font-size: 21px; }
+	.who .sub { color: var(--muted); font-size: 14px; }
+	.pic { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
+	.pic:first-of-type { border-top: 0; }
+	.pic small { display: block; color: var(--muted); font-size: 13px; }
+	.tool { font: inherit; font-size: 14px; background: none; border: 0; padding: 0; color: var(--green-700); font-weight: 600; cursor: pointer; }
+	.tool.red { color: var(--red); }
+	@media (max-width: 420px) { .box { width: 36px; } .grid col.c { width: 52px; } .grid td:first-child { padding-left: 12px; } .grid td.part { padding-left: 24px; } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-attendance">Attendance</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Progress reports</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<div id="body"><section class="card first"><p class="quiet">Loading…</p></section></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_reports.";
+	const $ = (id) => document.getElementById(id);
+	let page = null, klass = null, rep = null, layout = null, labels = null, msg = null;
+	let queue = Promise.resolve(), pending = 0, failed = null;
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-reports"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (key === "checked") node.checked = !!value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = (text, kind) => el("div", { class: "note " + (kind || "ok") }, text);
+	const show = (...nodes) => $("body").replaceChildren(...nodes.flat(Infinity).filter((c) => c != null && c !== false));
+	const card = (attrs, ...kids) => el("section", { class: "card", ...attrs }, ...kids);
+	function setUrl(params) {
+		const url = new URL(location.href);
+		url.search = new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
+		history.replaceState(null, "", url);
+	}
+	const printUrl = (args) => "/montessori-report-print?" + new URLSearchParams(args);
+
+	// --- saving, one change at a time, in order ---------------------------------------------
+	function save(method, args, after) {
+		pending++; status();
+		queue = queue.then(() => call(method, args, true)).then((r) => { failed = null; if (after) after(r); },
+			(e) => { failed = e.message; }).finally(() => { pending--; status(); });
+		return queue;
+	}
+	function status() {
+		const s = $("status");
+		if (!s) return;
+		s.className = "status" + (failed ? " err" : pending ? " busy" : "");
+		s.textContent = failed ? "Not saved: " + failed : pending ? "Saving…" : "All changes saved";
+	}
+
+	// --- classes ----------------------------------------------------------------------------
+	async function openClasses() {
+		try { page = await call("get_page"); } catch (e) { return show(card({ class: "card first" }, note(e.message, "err"))); }
+		$("dashboard").hidden = !page.dashboard;
+		setUrl({});
+		if (!page.head && page.classes.length === 1 && !msg) return openClass(page.classes[0].student_group);
+		const branches = [...new Set(page.classes.map((c) => c.branch))];
+		show(
+			card({ class: "card first" },
+				el("div", { class: "head" }, el("h3", {}, "Classes"), el("span", { class: "quiet" }, page.year || "")),
+				msg, !page.classes.length ? el("p", { class: "quiet" }, page.head ? "No classes this school year." :
+					"You aren't one of the two teachers of any class yet. Ask your branch head to add you on the Attendance page.") : null,
+				branches.map((b) => [branches.length > 1 ? el("div", { class: "branch-title" }, b) : null,
+					page.classes.filter((c) => c.branch === b).map((c) => el("button", { type: "button", class: "row", onclick: () => openClass(c.student_group) },
+						el("span", { class: "what" }, el("b", {}, c.label + (branches.length > 1 ? "" : " · " + c.branch)),
+							el("small", {}, c.teachers.join(" and ") || "No teachers set"),
+							el("small", {}, `${c.children} children · ${c.started} started · ${c.finished} finished`)),
+						el("span", { class: "quiet" }, "›")))])),
+			page.pictures ? picturesCard() : null);
+		msg = null;
+	}
+
+	function picturesCard() {
+		const items = [["cover", "Cover picture", "On the front page, above the title"],
+			["principal", "Principal's signature", "Printed above Principal"],
+			["coordinator", "Academic Co-ordinator's signature", "Printed above Academic Co-ordinator"]];
+		return card({ id: "pictures" },
+			el("div", { class: "head" }, el("h3", {}, "Report pictures"), el("span", { class: "quiet" }, "Director only")),
+			el("p", { class: "quiet", style: "margin-bottom:8px" }, "Optional. Without them the cover shows the title only and the lines are left for signing by hand."),
+			items.map(([kind, label, hint]) => {
+				const input = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp", hidden: true, onchange: async () => {
+					const file = input.files[0];
+					if (!file) return;
+					const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(file); });
+					try { page.pictures = await call("upload_picture", { kind, filename: file.name, data }, true); msg = note(label + " saved."); }
+					catch (e) { msg = note(e.message, "err"); }
+					openClasses();
+				} });
+				return el("div", { class: "pic" }, el("span", {}, label, el("small", {}, page.pictures[kind] ? "Set" : hint)), input,
+					el("span", { class: "actions", style: "margin:0" },
+						el("button", { type: "button", class: "tool", onclick: () => input.click() }, page.pictures[kind] ? "Change" : "Upload"),
+						page.pictures[kind] ? el("button", { type: "button", class: "tool red", onclick: async () => {
+							try { page.pictures = await call("remove_picture", { kind }, true); msg = note(label + " removed."); } catch (e) { msg = note(e.message, "err"); }
+							openClasses();
+						} }, "Remove") : null));
+			}));
+	}
+
+	async function openClass(group) {
+		try { klass = await call("get_class", { student_group: group }); } catch (e) { return show(card({ class: "card first" }, note(e.message, "err"))); }
+		setUrl({ class: group });
+		const many = page && (page.head || page.classes.length > 1);
+		show(card({ class: "card first" },
+			many ? el("button", { type: "button", class: "back", onclick: openClasses }, "‹ All classes") : null,
+			el("div", { class: "head" }, el("h3", {}, `${klass.label} · ${klass.branch}`), el("span", { class: "quiet" }, klass.year)),
+			el("p", { class: "quiet" }, klass.teachers.join(" and ") || "No teachers set"),
+			el("div", { class: "actions" }, el("a", { class: "sec", href: printUrl({ student_group: group }), target: "_blank" }, "Print the whole class")),
+			el("div", { style: "margin-top:10px" }, klass.children.length ? klass.children.map((c) => el("button", { type: "button", class: "row", onclick: () => openReport(c.student) },
+				el("span", { class: "roll" }, c.roll || ""),
+				el("span", { class: "what" }, el("b", {}, c.name),
+					el("small", {}, c.updated ? `${c.presented} presented · ${c.mastered} mastered · last changed ${c.updated}` : "Not started"),
+					el("div", { class: "meter" }, el("i", { style: `width:${Math.round(100 * c.presented / c.total)}%` }))),
+				c.finished ? el("span", { class: "pill good" }, "Finished") : el("span", { class: "quiet" }, "›")))
+				: el("p", { class: "quiet" }, "No children in this class yet."))));
+	}
+
+	// --- one child's report -----------------------------------------------------------------
+	async function openReport(student) {
+		let r;
+		try { r = await call("get_report", { student, student_group: klass.student_group }, true); }
+		catch (e) { return show(card({ class: "card first" }, note(e.message, "err"))); }
+		rep = r.report; layout = r.layout; labels = r.labels;
+		setUrl({ class: klass.student_group, child: student });
+		drawReport();
+		window.scrollTo(0, 0);
+	}
+
+	function drawReport() {
+		const r = rep;
+		const initials = r.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("");
+		show(
+			card({ class: "card first" },
+				el("button", { type: "button", class: "back", onclick: () => openClass(klass.student_group) }, "‹ " + klass.label + " · " + klass.branch),
+				el("div", { class: "who" },
+					r.has_photo ? el("img", { src: API + "photo?student=" + encodeURIComponent(r.student), alt: "" }) : el("div", { class: "initials" }, initials),
+					el("div", {}, el("h2", {}, r.name), el("div", { class: "sub" }, `${r.class_label} · ${r.academic_year}`))),
+				el("div", { class: "facts", style: "margin-top:14px" },
+					el("label", {}, "Date of report", el("input", { type: "date", value: r.report_date || "", onchange: (e) => saveFields({ report_date: e.target.value }, true) })),
+					el("label", {}, "Guide / Teacher", el("input", { type: "text", value: r.guides, maxlength: 140, onchange: (e) => saveFields({ guides: e.target.value }) }))),
+				el("p", { class: "quiet", style: "margin-top:8px;font-size:13px" }, r.report_date ? "" : "No date yet: the printed report shows the day it's printed."),
+				el("div", { class: "actions" },
+					el("a", { class: "sec primary", href: printUrl({ report: r.report }), target: "_blank" }, "Print or save as PDF")),
+				el("p", { class: "quiet", style: "margin-top:12px;font-size:13.5px" }, "Tap a box to tick it; every tick is saved straight away. Ticking Has Mastered also ticks Presented.")),
+			el("div", { class: "status", id: "status" }, "All changes saved"),
+			el("div", { class: "jump" }, layout.map((s) => el("button", { type: "button", style: `background:${s.color}`,
+				onclick: () => document.getElementById("s-" + s.key).scrollIntoView({ behavior: "smooth" }) }, s.title.replace(/ Activities| Exercises|Exercises of /g, "")))),
+			layout.map(sectionCard),
+			written(),
+			attendanceCard(),
+			card({}, el("label", { class: "check", style: "margin:0" },
+				el("input", { type: "checkbox", checked: r.finished, onchange: (e) => saveFields({ finished: e.target.checked ? 1 : 0 }) }),
+				el("span", {}, el("b", {}, "This report is finished"), el("br"), el("small", { class: "quiet" }, "So the class list shows it's done. It can still be changed.")))),
+		);
+		status();
+	}
+
+	function sectionCard(s) {
+		const tb = el("tbody", {}, s.rows.map((row) => {
+			if (!row.key) return el("tr", { class: "heading", style: `background:${s.heading_light};color:${s.color}` }, el("td", { colspan: s.columns.length + 1 }, row.label));
+			const value = rep.marks[row.key] || "";
+			return el("tr", {},
+				row.letter ? el("td", { class: "part" }, el("b", { style: `color:${s.color}` }, row.letter + "."), row.label) : el("td", {}, row.label),
+				s.columns.map((c) => {
+					const on = value.includes(c);
+					return el("td", {}, el("button", { type: "button", class: "box" + (on ? " on" : ""),
+						style: on ? `background:${s.color};border-color:${s.color}` : `border-color:${s.line}`,
+						"aria-pressed": String(on), "aria-label": `${row.label}: ${labels[c]}`,
+						onclick: (e) => tick(row.key, c, e.currentTarget, s) }, on ? "✓" : ""));
+				}));
+		}));
+		const short = { p: "Presented", m: "Memory", h: "Mastered" };
+		return [
+			card({ class: "card section", id: "s-" + s.key },
+				el("h3", { style: `background:${s.color}` }, s.title, s.subtitle ? el("small", {}, s.subtitle) : null),
+				el("table", { class: "grid" },
+					el("colgroup", {}, el("col"), s.columns.map(() => el("col", { class: "c" }))),
+					el("thead", {}, el("tr", { style: `background:${s.light};color:${s.color}` }, el("th", {}, "Activity"), s.columns.map((c) => el("th", {}, short[c])))),
+					tb),
+				s.notes ? el("div", { class: "notes", style: `background:${s.notes_light}` },
+					el("label", { style: `color:${s.notes_color}` }, "Teacher's notes · " + s.notes[1]),
+					el("textarea", { maxlength: 2000, placeholder: "Notes on " + s.notes[1].toLowerCase() + " work", oninput: (e) => typed("notes_" + s.notes[0], e.target.value) }, rep["notes_" + s.notes[0]] || "")) : null),
+		];
+	}
+
+	function tick(key, column, button, s) {
+		let value = rep.marks[key] || "";
+		if (value.includes(column)) value = value.replace(column, "");
+		else { value += column; if (column !== "p" && !value.includes("p")) value += "p"; }
+		value = "pmh".split("").filter((c) => value.includes(c)).join("");
+		rep.marks[key] = value;
+		// redraw just this row's boxes
+		const tds = button.closest("tr").querySelectorAll("button.box");
+		s.columns.forEach((c, i) => {
+			const on = value.includes(c);
+			tds[i].className = "box" + (on ? " on" : "");
+			tds[i].style.cssText = on ? `background:${s.color};border-color:${s.color}` : `border-color:${s.line}`;
+			tds[i].textContent = on ? "✓" : "";
+			tds[i].setAttribute("aria-pressed", String(on));
+		});
+		save("save_mark", { report: rep.report, key, value });
+	}
+
+	const timers = {};
+	function typed(field, value) {
+		rep[field] = value;
+		clearTimeout(timers[field]);
+		pending++; status(); // shown as saving while typing
+		timers[field] = setTimeout(() => { pending--; saveFields({ [field]: value }); }, 900);
+	}
+
+	function saveFields(values, redraw) {
+		save("save_fields", { report: rep.report, values }, (r) => {
+			const marks = rep.marks;
+			rep = { ...r, marks };
+			if (redraw) drawReport();
+		});
+	}
+
+	function written() {
+		return [["art_music_stories", "Art, Music & Stories", "#D9603F", "Observations on art, music and stories"],
+			["general_remarks", "General Remarks", "#04773C", "General remarks about the child's progress"]].map(([field, title, color, hint]) =>
+			card({ class: "card section" }, el("h3", { style: `background:${color}` }, title),
+				el("div", { class: "notes", style: "border:0" }, el("textarea", { maxlength: 3000, rows: 5, placeholder: hint, oninput: (e) => typed(field, e.target.value) }, rep[field] || ""))));
+	}
+
+	function attendanceCard() {
+		const r = rep;
+		const own = r.attendance_typed;
+		return card({ class: "card section" }, el("h3", { style: "background:#C98A00" }, "Attendance"),
+			el("div", { class: "notes", style: "border:0" },
+				el("p", { class: "quiet", style: "margin-bottom:10px" }, `From the class register${r.report_date ? " up to the report date" : " up to today"}: ${r.register.working_days} working days, ${r.register.attended} attended.`),
+				el("div", { class: "facts" },
+					el("label", {}, "Number of working days", el("input", { type: "number", min: 0, max: 366, value: r.working_days, disabled: !own,
+						onchange: (e) => saveFields({ working_days: e.target.value, days_attended: r.days_attended }, true) })),
+					el("label", {}, "Number of days child attended", el("input", { type: "number", min: 0, max: 366, value: r.days_attended, disabled: !own,
+						onchange: (e) => saveFields({ days_attended: e.target.value, working_days: r.working_days }, true) }))),
+				el("label", { class: "check" }, el("input", { type: "checkbox", checked: own,
+					onchange: (e) => saveFields(e.target.checked ? { attendance_typed: 1, working_days: r.working_days, days_attended: r.days_attended } : { attendance_typed: 0 }, true) }),
+					el("span", {}, "Type different numbers", el("br"), el("small", { class: "quiet" }, "Otherwise the report uses the class register.")))));
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	window.addEventListener("beforeunload", (e) => { if (pending) { e.preventDefault(); e.returnValue = ""; } });
+	document.addEventListener("DOMContentLoaded", async () => {
+		const q = new URLSearchParams(location.search);
+		if (q.get("class")) {
+			try { page = await call("get_page"); $("dashboard").hidden = !page.dashboard; } catch (e) {}
+			await openClass(q.get("class"));
+			if (q.get("child") && klass) openReport(q.get("child"));
+		} else openClasses();
+	});
+})();
+</script>
+</body>
+</html>

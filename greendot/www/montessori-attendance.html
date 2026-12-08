@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Attendance · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 640px; padding-bottom: 110px; }
+	main.wide { max-width: 1100px; }
+	.wrap { max-width: 608px; }
+	.tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+	.bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+	.bar input[type=date], .bar select { width: auto; padding: 8px 10px; }
+	.bar .day { font-weight: 600; }
+	.back { font: inherit; font-size: 14px; background: none; border: 0; padding: 0 0 10px; color: var(--green-700); font-weight: 600; cursor: pointer; }
+	.branch-title { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 16px 0 6px; }
+	.cls { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+	.cls:first-of-type { border-top: 0; }
+	.cls .open { flex: 1; min-width: 0; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; }
+	.cls .open b { font-size: 17px; }
+	.cls small { display: block; color: var(--muted); font-size: 13px; }
+	.cls .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+	.tool { font: inherit; font-size: 13px; background: none; border: 0; padding: 0; color: var(--green-700); font-weight: 600; cursor: pointer; }
+	.teachers-form { margin: 4px 0 12px; padding: 12px; border-radius: 14px; background: var(--green-50); display: grid; gap: 10px; }
+	.teachers-form .row-btns { display: flex; gap: 10px; }
+	.teachers-form .btn { width: auto; flex: 1; font-size: 15px; padding: 10px; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--green-800); cursor: pointer; }
+	.counts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin: 4px 0 6px; }
+	.counts b { font-size: 16px; }
+	.counts .p { color: var(--green-700); } .counts .a { color: var(--red); } .counts .l { color: var(--amber); }
+	.kid { padding: 10px 0; border-top: 1px solid var(--line); }
+	.kid .line1 { display: flex; align-items: center; gap: 10px; }
+	.kid .roll { width: 24px; flex: none; color: var(--muted); font-size: 14px; text-align: right; font-variant-numeric: tabular-nums; }
+	.kid .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.seg { display: flex; border: 1px solid #cfd8d3; border-radius: 12px; overflow: hidden; flex: none; }
+	.seg button { font: inherit; border: 0; background: #fff; width: 44px; height: 40px; font-weight: 700; color: var(--muted); cursor: pointer; }
+	.seg button + button { border-left: 1px solid #cfd8d3; }
+	.seg button.on.Present { background: var(--green-700); color: #fff; }
+	.seg button.on.Absent { background: var(--red); color: #fff; }
+	.seg button.on.Leave { background: var(--amber); color: #fff; }
+	.extras { display: flex; gap: 8px; margin: 8px 0 0 34px; }
+	.flag { font: inherit; font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--muted); cursor: pointer; }
+	.flag[aria-pressed=true] { background: var(--amber-50); border-color: #f0d199; color: var(--amber); font-weight: 600; }
+	.save { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+	.save .btn { max-width: 608px; margin: 0 auto; }
+	.note.warn { background: var(--amber-50); color: #6b3d00; }
+	.scroll { overflow-x: auto; margin: 0 -18px; padding: 0 18px; }
+	table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+	th, td { padding: 5px 4px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+	th { font-weight: 600; color: var(--muted); font-size: 12px; }
+	td.who, th.who { text-align: left; position: sticky; left: 0; background: #fff; padding-right: 10px; max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+	td.A { color: var(--red); font-weight: 700; } td.L { color: var(--amber); font-weight: 700; } td.P { color: var(--green-700); }
+	td.off, th.off { background: #f3f5f4; color: var(--faint); }
+	td.tot, th.tot { font-weight: 700; color: var(--ink); }
+	.key { font-size: 13px; color: var(--muted); margin-top: 10px; }
+	table.summary { width: 100%; font-size: 14px; }
+	table.summary td, table.summary th { text-align: right; padding: 8px 6px; }
+	table.summary td:first-child, table.summary th:first-child { text-align: left; }
+	table.summary td.low { color: var(--red); font-weight: 700; }
+	.bday { background: #ecfdf3; color: #14532d; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-children">Children</a>
+				<a href="/montessori-reports">Reports</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Attendance</h1>
+		</div>
+	</div>
+</header>
+<main id="main">
+	<section class="card first" id="body"><p class="quiet">Loading…</p></section>
+	<div id="savebar"></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_attendance.";
+	const $ = (id) => document.getElementById(id);
+	const LABEL = { Present: "P", Absent: "A", Leave: "L" };
+	let day = null; // get_classes
+	let reg = null; // get_register
+	let marks = {}; // student -> {status, late, early}
+	let editingTeachers = null; // student_group
+	let msg = null;
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-attendance"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = (text, kind) => el("div", { class: "note " + (kind || "ok") }, text);
+	const plural = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+	function show(...nodes) {
+		$("body").replaceChildren(...nodes.flat(Infinity).filter((c) => c != null && c !== false));
+		$("savebar").replaceChildren();
+		$("main").classList.remove("wide");
+	}
+	function shift(iso, days) { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + days); return d.toLocaleDateString("en-CA"); }
+	function datePicker(value, onchange) {
+		const today = day ? day.today : value;
+		return el("input", { type: "date", value, max: today, min: day && day.days_back ? shift(today, -day.days_back) : false,
+			onchange: (e) => e.target.value && onchange(e.target.value) });
+	}
+	function setUrl(params) {
+		const url = new URL(location.href);
+		url.search = new URLSearchParams(Object.fromEntries(Object.entries(params).filter(([, v]) => v))).toString();
+		history.replaceState(null, "", url);
+	}
+	function tabs(current) {
+		const items = [["day", "Today's registers"], ["month", "Month register"]];
+		if (day && day.head) items.push(["summary", "Branch summary"]);
+		return el("div", { class: "chips tabs" }, items.map(([key, label]) => el("button", { type: "button", "aria-pressed": String(key === current),
+			onclick: () => key === "day" ? openDay(day && day.date) : key === "month" ? openMonthPicker() : openSummary() }, label)));
+	}
+
+	// --- the day's classes -------------------------------------------------------------------
+	async function openDay(date, branch) {
+		try { day = await call("get_classes", { date, branch: branch || (day && day.branch) }); }
+		catch (e) { return show(note(e.message, "err")); }
+		$("dashboard").hidden = !day.dashboard;
+		setUrl({ date: day.date !== day.today ? day.date : "" });
+		if (!day.head && day.classes.length === 1 && !msg) return openRegister(day.classes[0].student_group, day.date);
+		drawDay();
+	}
+
+	function drawDay() {
+		const d = day;
+		const open = d.classes.filter((c) => !c.closed);
+		const todo = open.filter((c) => !c.counts).length;
+		const branches = [...new Set(d.classes.map((c) => c.branch))];
+		show(
+			tabs("day"),
+			el("div", { class: "bar" }, datePicker(d.date, (v) => openDay(v)), el("span", { class: "day" }, d.date_label)),
+			d.head && d.branches.length > 1 ? el("div", { class: "chips", style: "margin-bottom:12px" },
+				[["all", "All branches"], ...d.branches.map((b) => [b, b])].map(([v, label]) =>
+					el("button", { type: "button", "aria-pressed": String(d.branch === v), onclick: () => openDay(d.date, v) }, label))) : null,
+			msg,
+			!d.classes.length ? note(d.head ? "No classes this school year. Tick them on Branches and logins."
+				: "You aren't one of the two teachers of any class yet. Ask your branch head to add you to your class.", "warn") : null,
+			d.classes.length && open.length ? note(todo ? `${todo} of ${open.length} classes not marked yet.` : "Every class is marked.", todo ? "warn" : "ok") : null,
+			branches.map((b) => [
+				branches.length > 1 || d.head ? el("div", { class: "branch-title" }, b) : null,
+				d.classes.filter((c) => c.branch === b).map(classRow),
+			]),
+		);
+		msg = null;
+	}
+
+	function classRow(c) {
+		const total = c.counts ? c.counts.Present + c.counts.Absent + c.counts.Leave : 0;
+		const badge = c.closed ? el("span", { class: "pill off" }, "Closed")
+			: c.counts ? el("span", { class: "pill present" }, `${c.counts.Present}/${total} here`)
+			: el("span", { class: "pill absent" }, "Not marked");
+		const extra = [c.late ? plural(c.late, "late") : null, c.early ? plural(c.early, "early pick-up") : null].filter(Boolean).join(", ");
+		return [
+			el("div", { class: "cls" },
+				el("button", { type: "button", class: "open", onclick: () => openRegister(c.student_group, day.date) },
+					el("b", {}, c.label), el("small", {}, c.teachers.length ? c.teachers.join(" and ") : "No teachers set yet"),
+					el("small", {}, plural(c.strength, "child", "children") + (extra ? " · " + extra : "") + (c.closed ? " · " + c.closed : ""))),
+				el("div", { class: "side" }, badge,
+					day.head ? el("button", { type: "button", class: "tool", onclick: () => { editingTeachers = editingTeachers === c.student_group ? null : c.student_group; drawDay(); } }, "Teachers") : null)),
+			editingTeachers === c.student_group ? teachersForm(c) : null,
+		];
+	}
+
+	function teachersForm(c) {
+		const staff = day.staff[c.branch] || [];
+		const pick = (name, chosen) => el("select", { name },
+			el("option", { value: "" }, "— none —"),
+			staff.map((s) => el("option", { value: s.user, selected: s.user === chosen }, s.name + (s.role === "Montessori Teacher" ? "" : " (head)"))));
+		const first = pick("first", c.teacher_users[0]);
+		const second = pick("second", c.teacher_users[1]);
+		return el("div", { class: "teachers-form" },
+			staff.length ? null : el("p", { class: "quiet" }, `Nobody at ${c.branch} has a teacher's login yet. The director adds them on Branches and logins.`),
+			el("label", { class: "field", style: "margin:0" }, el("span", {}, "Class teacher"), first),
+			el("label", { class: "field", style: "margin:0" }, el("span", {}, "Second teacher"), second),
+			el("div", { class: "row-btns" },
+				el("button", { type: "button", class: "btn", onclick: async () => {
+					try {
+						await call("save_teachers", { student_group: c.student_group, first: first.value, second: second.value }, true);
+						editingTeachers = null;
+						msg = note(`${c.label} at ${c.branch}: teachers saved.`);
+						openDay(day.date);
+					} catch (e) { msg = note(e.message, "err"); drawDay(); }
+				} }, "Save"),
+				el("button", { type: "button", class: "sec", onclick: () => { editingTeachers = null; drawDay(); } }, "Cancel")));
+	}
+
+	// --- one class's register ----------------------------------------------------------------
+	async function openRegister(group, date, message) {
+		try { reg = await call("get_register", { student_group: group, date }); }
+		catch (e) { return show(backLink(), note(e.message, "err")); }
+		marks = {};
+		for (const s of reg.students) marks[s.student] = { status: s.status || "Present", late: s.late, early: s.early };
+		setUrl({ class: group, date: reg.date !== (day && day.today) ? reg.date : "" });
+		drawRegister(message);
+	}
+	function backLink() {
+		const many = day && (day.head || day.classes.length > 1);
+		return many ? el("button", { class: "back", type: "button", onclick: () => openDay(reg ? reg.date : day.date) }, "‹ All classes") : null;
+	}
+
+	function drawRegister(message) {
+		const r = reg;
+		const saved = r.students.some((s) => s.status);
+		const c = { Present: 0, Absent: 0, Leave: 0 }, late = [], early = [];
+		for (const [s, m] of Object.entries(marks)) { c[m.status]++; if (m.status === "Present" && m.late) late.push(s); if (m.status === "Present" && m.early) early.push(s); }
+		const bdays = new Set(r.birthdays.map((b) => b.student));
+		show(
+			backLink() || tabs("day"),
+			el("div", { class: "head" }, el("h3", {}, `${r.label} · ${r.branch}`), el("span", { class: "quiet" }, r.teachers.join(" and "))),
+			el("div", { class: "bar" }, datePicker(r.date, (v) => openRegister(r.student_group, v)), el("span", { class: "day" }, r.date_label)),
+			r.closed ? note(`The branch is closed: ${r.closed}. There is no attendance to take.`, "warn")
+				: message || (saved
+					? note("Saved" + (r.saved_by ? " by " + r.saved_by : "") + (r.saved_at ? ", " + r.saved_at : "") + ". You can change it and save again.")
+					: note("Everyone starts as here. Tap A for absent or L for leave, tick late or early pick-up, then save.", "warn")),
+			r.birthdays.length ? el("div", { class: "note bday" }, "🎂 " + r.birthdays.map((b) =>
+				`${b.name} ${b.when ? "turned " + b.age + " on " + b.when : "turns " + b.age + " today"}`).join(". ") + ".") : null,
+			r.closed ? null : [
+				el("div", { class: "counts" },
+					el("span", {}, el("b", { class: "p" }, c.Present), " here"),
+					el("span", {}, el("b", { class: "a" }, c.Absent), " absent"),
+					el("span", {}, el("b", { class: "l" }, c.Leave), " leave"),
+					late.length ? el("span", {}, el("b", {}, late.length), " late") : null,
+					early.length ? el("span", {}, el("b", {}, early.length), " early") : null),
+				!r.students.length ? note("No children in this class yet.", "warn") : null,
+				r.students.map((s) => {
+					const m = marks[s.student];
+					return el("div", { class: "kid" },
+						el("div", { class: "line1" },
+							el("span", { class: "roll" }, s.roll || ""),
+							el("span", { class: "name" }, s.student_name, bdays.has(s.student) ? " 🎂" : ""),
+							el("span", { class: "seg" }, Object.keys(LABEL).map((st) => el("button", { type: "button",
+								class: st + (m.status === st ? " on" : ""), "aria-label": `${s.student_name}: ${st}`,
+								onclick: () => { m.status = st; drawRegister(message); } }, LABEL[st])))),
+						m.status === "Present" ? el("div", { class: "extras" },
+							el("button", { type: "button", class: "flag", "aria-pressed": String(!!m.late), onclick: () => { m.late = !m.late; drawRegister(message); } }, "Came late"),
+							el("button", { type: "button", class: "flag", "aria-pressed": String(!!m.early), onclick: () => { m.early = !m.early; drawRegister(message); } }, "Picked up early")) : null);
+				}),
+			],
+			el("p", { style: "margin-top:16px" }, el("button", { type: "button", class: "tool", onclick: () => openMonth(r.student_group) }, "See this class's month register ›")),
+		);
+		if (!r.closed && r.students.length) $("savebar").replaceChildren(el("div", { class: "save" },
+			el("button", { type: "button", class: "btn", id: "save", onclick: save }, saved ? "Save changes" : "Save attendance")));
+	}
+
+	async function save() {
+		const button = $("save");
+		button.disabled = true; button.textContent = "Saving…";
+		const pick = (test) => Object.keys(marks).filter((s) => test(marks[s]));
+		try {
+			const n = await call("save_register", { student_group: reg.student_group, date: reg.date,
+				absent: pick((m) => m.status === "Absent"), leave: pick((m) => m.status === "Leave"),
+				late: pick((m) => m.status === "Present" && m.late), early: pick((m) => m.status === "Present" && m.early) }, true);
+			await openRegister(reg.student_group, reg.date, note(`Saved: ${n.Present} here, ${n.Absent} absent, ${n.Leave} on leave` +
+				(n.late ? `, ${n.late} late` : "") + (n.early ? `, ${n.early} picked up early` : "") + "."));
+		} catch (e) { drawRegister(note(e.message, "err")); }
+		window.scrollTo(0, 0);
+	}
+
+	// --- month register ----------------------------------------------------------------------
+	function openMonthPicker() {
+		if (!day || !day.classes.length) return show(tabs("month"), note("No classes to show.", "warn"));
+		if (day.classes.length === 1) return openMonth(day.classes[0].student_group);
+		show(tabs("month"), el("p", { class: "quiet", style: "margin-bottom:8px" }, "Choose a class."),
+			[...new Set(day.classes.map((c) => c.branch))].map((b) => [
+				el("div", { class: "branch-title" }, b),
+				el("div", { class: "chips" }, day.classes.filter((c) => c.branch === b).map((c) =>
+					el("button", { type: "button", onclick: () => openMonth(c.student_group) }, c.label)))]));
+	}
+
+	async function openMonth(group, month) {
+		let m;
+		try { m = await call("month_register", { student_group: group, month }); }
+		catch (e) { return show(tabs("month"), note(e.message, "err")); }
+		setUrl({ class: group, month: m.month, view: "month" });
+		show(
+			tabs("month"),
+			el("div", { class: "head" }, el("h3", {}, `${m.label} · ${m.branch}`),
+				el("button", { type: "button", class: "sec", onclick: () => downloadCsv(m) }, "Download")),
+			el("div", { class: "bar" },
+				el("select", { onchange: (e) => openMonth(group, e.target.value) }, m.months.map((x) => el("option", { value: x.month, selected: x.month === m.month }, x.label))),
+				el("span", { class: "quiet" }, `${plural(m.working_days, "day")} taken`)),
+			m.not_marked.length ? note(`Not taken yet: ${m.not_marked.map((d) => Number(d.slice(8))).join(", ")} ${m.month_label.split(" ")[0]}.`, "warn") : null,
+			el("div", { class: "scroll" }, el("table", {},
+				el("thead", {}, el("tr", {}, el("th", { class: "who" }, "Child"),
+					m.days.map((d) => el("th", { class: d.closed ? "off" : "", title: d.closed || "" }, d.weekday, el("br"), d.day)),
+					el("th", { class: "tot" }, "Here"), el("th", {}, "Abs"), el("th", {}, "Leave"), el("th", {}, "Late"), el("th", {}, "Early"), el("th", { class: "tot" }, "%"))),
+				el("tbody", {}, m.rows.map((r) => el("tr", {},
+					el("td", { class: "who", title: r.name }, r.name),
+					m.days.map((d) => {
+						const cell = r.cells[d.date];
+						if (!cell) return el("td", { class: d.closed ? "off" : "" }, d.closed ? "·" : "");
+						return el("td", { class: cell.s, title: [cell.late ? "came late" : "", cell.early ? "picked up early" : ""].filter(Boolean).join(", ") },
+							cell.s + (cell.late ? "ˡ" : "") + (cell.early ? "ᵉ" : ""));
+					}),
+					el("td", { class: "tot" }, r.present), el("td", {}, r.absent || ""), el("td", {}, r.leave || ""),
+					el("td", {}, r.late || ""), el("td", {}, r.early || ""), el("td", { class: "tot" }, r.percent == null ? "" : r.percent)))))),
+			el("p", { class: "key" }, "P here · A absent · L leave · ˡ came late · ᵉ picked up early · grey days: closed. Working days are the days the register was taken."),
+		);
+		$("main").classList.add("wide");
+	}
+
+	function downloadCsv(m) {
+		const q = (v) => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
+		const lines = [["Roll", "Child", ...m.days.map((d) => d.date), "Here", "Absent", "Leave", "Late", "Picked up early", "Attendance %"]];
+		for (const r of m.rows) lines.push([r.roll || "", r.name, ...m.days.map((d) => {
+			const c = r.cells[d.date];
+			return c ? c.s + (c.late ? " late" : "") + (c.early ? " early" : "") : d.closed ? "closed" : "";
+		}), r.present, r.absent, r.leave, r.late, r.early, r.percent ?? ""]);
+		const blob = new Blob(["﻿" + lines.map((l) => l.map(q).join(",")).join("\n")], { type: "text/csv" });
+		const a = el("a", { href: URL.createObjectURL(blob), download: `Attendance ${m.label} ${m.branch} ${m.month}.csv` });
+		document.body.append(a); a.click(); a.remove();
+	}
+
+	// --- heads: month summary ----------------------------------------------------------------
+	async function openSummary(month, branch) {
+		let s;
+		try { s = await call("month_summary", { month, branch }); }
+		catch (e) { return show(tabs("summary"), note(e.message, "err")); }
+		setUrl({ view: "summary", month: s.month, branch: s.branch !== "all" ? s.branch : "" });
+		const pct = (p) => p == null ? "—" : p + "%";
+		show(
+			tabs("summary"),
+			el("div", { class: "bar" },
+				el("select", { onchange: (e) => openSummary(e.target.value, s.branch) }, s.months.map((x) => el("option", { value: x.month, selected: x.month === s.month }, x.label))),
+				s.all_branches.length > 1 ? el("select", { onchange: (e) => openSummary(s.month, e.target.value) },
+					el("option", { value: "all" }, "All branches"), s.all_branches.map((b) => el("option", { value: b, selected: b === s.branch }, b))) : null),
+			el("div", { class: "scroll" }, el("table", { class: "summary" },
+				el("thead", {}, el("tr", {}, el("th", {}, "Branch"), el("th", {}, "Children"), el("th", {}, "Open days"), el("th", {}, "Attendance"),
+					el("th", {}, "Absences"), el("th", {}, "Late"), el("th", {}, "Early"), el("th", {}, "Classes behind"))),
+				el("tbody", {}, s.branches.map((b) => el("tr", {}, el("td", {}, el("b", {}, b.branch)), el("td", {}, b.children), el("td", {}, b.open_days),
+					el("td", {}, pct(b.percent)), el("td", {}, b.absent), el("td", {}, b.late), el("td", {}, b.early),
+					el("td", { class: b.short ? "low" : "" }, b.short || "—")))))),
+			el("h3", { style: "margin:22px 0 8px" }, "Classes"),
+			el("div", { class: "scroll" }, el("table", { class: "summary" },
+				el("thead", {}, el("tr", {}, el("th", {}, "Class"), el("th", {}, "Teachers"), el("th", {}, "Children"), el("th", {}, "Days taken"),
+					el("th", {}, "Attendance"), el("th", {}, "Absences"), el("th", {}, "Late"), el("th", {}, "Early"))),
+				el("tbody", {}, s.classes.map((c) => el("tr", {},
+					el("td", {}, el("button", { type: "button", class: "tool", onclick: () => openMonth(c.student_group, s.month) }, `${c.label} · ${c.branch}`)),
+					el("td", { style: "text-align:left;white-space:normal" }, c.teachers.join(", ") || "—"), el("td", {}, c.strength),
+					el("td", { class: c.days < c.open_days ? "low" : "" }, `${c.days} of ${c.open_days}`),
+					el("td", {}, pct(c.percent)), el("td", {}, c.absent), el("td", {}, c.late), el("td", {}, c.early)))))),
+			el("p", { class: "key" }, "Open days: days this month so far that aren't holidays or closed days. Red: the register wasn't taken every open day."),
+		);
+		$("main").classList.add("wide");
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", async () => {
+		const q = new URLSearchParams(location.search);
+		await openDay(q.get("date"));
+		if (q.get("view") === "summary" && day && day.head) openSummary(q.get("month"), q.get("branch"));
+		else if (q.get("view") === "month" && q.get("class")) openMonth(q.get("class"), q.get("month"));
+		else if (q.get("class")) openRegister(q.get("class"), q.get("date"));
+	});
+})();
+</script>
+</body>
+</html>

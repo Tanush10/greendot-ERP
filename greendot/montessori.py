@@ -26,6 +26,8 @@ BRANCH = "Branch"
 BRANCH_FLAG = "gd_montessori"  # Branch: a Green Dot Montessori branch
 BRANCH_FIELD = "gd_branch"  # Student and Student Group: the Montessori branch
 REG_FIELD = "gd_reg_no"  # Student: the Montessori school's registration number
+# Student Group: a Montessori class has two teachers, the Class Teacher and this one
+SECOND_TEACHER_FIELD = "gd_second_teacher"
 # As the school writes them: M0 (the youngest) to M4. The International School's are M-0 to M-4.
 CLASSES = (("M0", "M0"), ("M1", "M1"), ("M2", "M2"), ("M3", "M3"), ("M4", "M4"))
 PROGRAMS = tuple(p for p, _a in CLASSES)
@@ -244,7 +246,10 @@ def upcoming_events(shown, day) -> list[dict]:
 
 def links() -> list[dict]:
 	out = [
-		{"url": "/montessori-children", "title": "Children", "hint": "Profiles, parents, health, documents"}
+		{"url": "/montessori-children", "title": "Children", "hint": "Profiles, parents, health, documents"},
+		{"url": "/montessori-attendance", "title": "Attendance", "hint": "Registers, class teachers, month summary"},
+		{"url": "/montessori-calendar", "title": "Calendar", "hint": "Events, holidays and closed days"},
+		{"url": "/montessori-reports", "title": "Progress reports", "hint": "Observational reports for each child"},
 	]
 	if {"System Manager", DIRECTOR} & set(frappe.get_roles()):
 		out.append(

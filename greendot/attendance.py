@@ -33,7 +33,12 @@ def get_classes(date: str | None = None):
 	"""The classes this user may mark, each with its attendance for the date."""
 	date = getdate(date or today())
 	office = is_office()
-	filters = {"disabled": 0, "group_based_on": "Batch", "academic_year": ["in", academic_years_on(date)], **INTERNATIONAL}
+	filters = {
+		"disabled": 0,
+		"group_based_on": "Batch",
+		"academic_year": ["in", academic_years_on(date)],
+		**INTERNATIONAL,
+	}
 	if not office:
 		filters[CLASS_TEACHER_FIELD] = frappe.session.user
 
@@ -250,20 +255,42 @@ def is_teacher_only(user) -> bool:
 	return TEACHER_ROLE in roles and not OFFICE_ROLES & roles
 
 
+def montessori_branches(user) -> list[str] | None:
+	"""For someone with a Green Dot Montessori role (and no office role): the Montessori branches
+	whose classes they may read. None for everyone else."""
+	from greendot.montessori import ROLES as MONTESSORI_ROLES
+	from greendot.montessori import branches
+
+	roles = set(frappe.get_roles(user))
+	if not set(MONTESSORI_ROLES) & roles or ({"System Manager"} | OFFICE_ROLES) & roles:
+		return None
+	return branches(user)
+
+
 def student_group_permission(doc, ptype=None, user=None, debug=False):
-	"""`has_permission` hook for Student Group."""
+	"""`has_permission` hook for Student Group: an International School teacher reads their own
+	classes, Montessori staff their branches' classes (someone can be both)."""
 	user = user or frappe.session.user
-	if is_teacher_only(user):
-		return doc.get(CLASS_TEACHER_FIELD) == user
-	return True  # no objection: the usual role permissions decide (these hooks can only deny)
+	teacher, montessori = is_teacher_only(user), montessori_branches(user)
+	if not teacher and montessori is None:
+		return True  # no objection: the usual role permissions decide (these hooks can only deny)
+	return bool(
+		(teacher and doc.get(CLASS_TEACHER_FIELD) == user)
+		or (montessori is not None and doc.get("gd_branch") in montessori)
+	)
 
 
 def student_group_query(user=None, doctype=None):
 	"""`permission_query_conditions` hook for Student Group lists."""
 	user = user or frappe.session.user
-	if is_teacher_only(user):
-		return f"`tabStudent Group`.`{CLASS_TEACHER_FIELD}` = {frappe.db.escape(user)}"
-	return ""
+	teacher, montessori = is_teacher_only(user), montessori_branches(user)
+	allowed = []
+	if teacher:
+		allowed.append(f"`tabStudent Group`.`{CLASS_TEACHER_FIELD}` = {frappe.db.escape(user)}")
+	if montessori is not None:
+		values = ", ".join(frappe.db.escape(b) for b in montessori) or "''"
+		allowed.append(f"`tabStudent Group`.`gd_branch` in ({values})")
+	return " or ".join(f"({a})" for a in allowed) if allowed else ""
 
 
 def short_label(student_group) -> str:

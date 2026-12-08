@@ -492,7 +492,7 @@ plan; this is the first part.
   | Central admin | All branches, day to day |
   | Accountant | Fees and money reports, all branches |
   | Branch head, Centre head | Their branch |
-  | Teacher | Their branch (their classes once Montessori attendance is built) |
+  | Teacher | Their branch; attendance and progress reports for the classes they teach |
 
   A branch role is limited by a User Permission on Branch, so Desk limits them too.
 - **Central dashboard** (`/montessori`): children, staff, attendance today and this month's
@@ -520,13 +520,42 @@ plan; this is the first part.
   files and opened only through this page), attendance, and recent changes. The director, central
   admin, branch heads and centre heads can correct everything, move a child to another class (or
   branch, if they see more than one), mark them withdrawn (or undo it) and **add a new child**;
-  teachers and the accountant can only look. Everyone sees only their own branches. A Montessori
-  teacher's login lands here.
+  teachers and the accountant can only look. Everyone sees only their own branches.
 - **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
   in each class this year, and removes them again.
 
-Still to come, in this order: attendance, circulars and messages, the calendar page, the annual progress report, staff; then fees,
-enquiries, documents and reports.
+- **Two teachers per class and attendance** (`/montessori-attendance`,
+  `greendot/montessori_attendance.py`): each class has a Class Teacher and a **Second Teacher**
+  (on the Student Group), set by the branch's head from the class list ("Teachers"). Either teacher
+  marks the class on their phone for today or the last 7 days: everyone starts as here, tap A
+  (absent) or L (leave), and tick **came late** or **picked up early**. Heads mark any class in their
+  branches on any day of the school year. A Montessori teacher's login lands here. Each class has a
+  **month register** (a column a day, with each child's totals and %, downloadable for Excel), and
+  the heads have a **branch summary** for the month: attendance, absences, late arrivals, early
+  pick-ups and which classes missed a day. The records are Education's Student Attendance, as at the
+  International School. Montessori staff can read only their own branches' classes.
+- **Calendar** (`/montessori-calendar`, `greendot/montessori_calendar.py`): the month's events and
+  holidays for one branch or all. The director and central admin add events for every branch or
+  one; branch and centre heads for their own branch; the director also for both schools. Tick
+  **Branch closed** for days with no school (a strike, a local holiday): no attendance is taken and
+  they aren't working days. The holiday list is the school's own (the same as the International
+  School's).
+- **Progress reports** (`/montessori-reports`, `greendot/montessori_reports.py`): the school's
+  *Observational Progress Report* Word template, built in. The activities, in the template's
+  sections and colours, are in `greendot/montessori_activities.py`. Each child has one report per
+  school year that the class's two teachers keep up as the year goes: for each activity they tick
+  **Presented**, **Memory Exercise** (sensorial only) and **Has Mastered**, each saved as it's
+  tapped, and write the teacher's notes, Art, Music & Stories, and General Remarks. The attendance
+  on the report comes from the register (working days are the days it was taken, from the child's
+  joining to the report date), or can be typed in. **Print or save as PDF** gives the report laid
+  out like the Word file, page by page (`/montessori-report-print`), for one child or the whole
+  class; in the print window choose A4 and background graphics. The header, footer and banners
+  are in `greendot/public/images/report/`. The cover picture and the signatures are not kept in
+  the code: the director uploads them on the reports page (they are private files), and without
+  them the cover shows the title only and the signature lines are left for signing by hand.
+
+Still to come, in this order: circulars and messages, staff; then fees, enquiries, documents and
+reports.
 
 ### Frappe Cloud
 

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Calendar · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 640px; }
+	.wrap { max-width: 608px; }
+	.cal-nav { display: flex; align-items: center; gap: 2px; }
+	.cal-nav b { font-size: 15px; font-weight: 650; min-width: 128px; text-align: center; }
+	.arrow { font: inherit; font-size: 20px; line-height: 1; width: 36px; height: 36px; border-radius: 999px; border: 0; background: none; color: var(--green-700); cursor: pointer; }
+	.arrow:hover { background: var(--green-50); }
+	.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; margin-top: 12px; }
+	.cal .dow { font-size: 11.5px; font-weight: 600; color: var(--muted); padding: 2px 0 6px; }
+	.cal .day { font: inherit; font-size: 14px; color: var(--ink); background: none; border: 0; border-radius: 10px; cursor: pointer; height: 48px;
+		display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; font-variant-numeric: tabular-nums; }
+	.cal .day:hover { background: var(--bg); }
+	.cal .day.sun { color: var(--muted); }
+	.cal .day.shut { background: #f1f3f2; }
+	.cal .day.on { background: var(--green-50); box-shadow: inset 0 0 0 1.5px var(--green-700); }
+	.cal .num { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 999px; }
+	.cal .today .num { background: var(--green-700); color: #fff; font-weight: 650; }
+	.dots { display: flex; gap: 3px; height: 6px; }
+	.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--green-700); }
+	.dots i.hol, .dots i.closed { background: var(--amber); }
+	.legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin: 10px 0 0; flex-wrap: wrap; }
+	.legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; background: var(--c); }
+	.list { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+	.list-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+	.list-head b { font-size: 15px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; }
+	.ev { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+	.ev:first-of-type { border-top: 0; }
+	.ev .when { flex: none; width: 46px; text-align: center; line-height: 1.1; padding-top: 2px; }
+	.ev .when b { display: block; font-size: 19px; font-weight: 650; color: var(--green-800); font-variant-numeric: tabular-nums; }
+	.ev .when small { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+	.ev.hol .when b, .ev.closed .when b { color: var(--amber); }
+	.ev .what { flex: 1; min-width: 0; }
+	.ev .what b { font-weight: 600; overflow-wrap: anywhere; }
+	.ev .what small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; white-space: pre-line; overflow-wrap: anywhere; }
+	.ev .tools { display: flex; gap: 14px; margin-top: 4px; }
+	.ev .tools button { font: inherit; font-size: 13px; font-weight: 600; background: none; border: 0; padding: 0; color: var(--green-700); cursor: pointer; }
+	.ev .tools button.red { color: var(--red); }
+	.form { margin-top: 6px; padding: 14px; border-radius: 14px; background: var(--green-50); }
+	.form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.form textarea { min-height: 60px; }
+	.check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 0 0 12px; cursor: pointer; }
+	.check input { width: 18px; height: 18px; accent-color: var(--green-700); margin: 1px 0 0; flex: none; }
+	.check small { color: var(--muted); }
+	.row-btns { display: flex; gap: 10px; align-items: center; }
+	.row-btns .btn { flex: 1; font-size: 16px; padding: 12px; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 11px 16px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--green-800); cursor: pointer; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-attendance">Attendance</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Calendar</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first" id="body"><p class="quiet">Loading…</p></section>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_calendar.";
+	const $ = (id) => document.getElementById(id);
+	let cal = null, picked = null, editing = null, msg = null;
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-calendar"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (key === "checked") node.checked = !!value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const asDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+	const isoOf = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+	const dayLabel = (iso, opts) => asDate(iso).toLocaleDateString("en-IN", opts);
+	const onDay = (iso) => [...cal.holidays.filter((h) => h.date === iso).map((h) => ({ ...h, holiday: true, starts_on: h.date, ends_on: h.date })),
+		...cal.events.filter((e) => e.starts_on <= iso && e.ends_on >= iso)];
+
+	async function load(month, branch) {
+		try { cal = await call("get_month", { month, branch: branch || (cal && cal.branch) }); picked = null; editing = null; }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		draw();
+	}
+
+	function draw() {
+		const body = $("body");
+		if (!cal) return body.replaceChildren(el("div", { class: "note err", style: "margin:0" }, msg ? msg.text : "The calendar couldn't be loaded."));
+		const first = asDate(cal.month + "-01");
+		const cells = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => el("div", { class: "dow" }, d));
+		for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push(el("div"));
+		for (let dt = new Date(first); dt.getMonth() === first.getMonth(); dt.setDate(dt.getDate() + 1)) {
+			const iso = isoOf(dt), things = onDay(iso);
+			const shut = things.some((x) => x.holiday || x.closed);
+			const cls = ["day", dt.getDay() === 0 && "sun", shut && "shut", iso === cal.today && "today", iso === picked && "on"].filter(Boolean).join(" ");
+			cells.push(el("button", { type: "button", class: cls, "aria-pressed": String(iso === picked),
+				"aria-label": dayLabel(iso, { day: "numeric", month: "long" }) + (things.length ? ": " + things.map((x) => x.title).join(", ") : ""),
+				title: things.map((x) => x.title).join("\n") || null,
+				onclick: () => { picked = picked === iso ? null : iso; editing = null; msg = null; draw(); } },
+				el("span", { class: "num" }, String(dt.getDate())),
+				el("span", { class: "dots" }, things.slice(0, 3).map((x) => el("i", { class: x.holiday ? "hol" : x.closed ? "closed" : null })))));
+		}
+		const items = picked ? onDay(picked)
+			: [...cal.holidays.map((h) => ({ ...h, holiday: true, starts_on: h.date, ends_on: h.date })), ...cal.events]
+				.sort((a, b) => (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : 0));
+		body.replaceChildren(...[
+			el("div", { class: "head", style: "margin-bottom:6px" },
+				el("div", { class: "cal-nav" },
+					el("button", { type: "button", class: "arrow", "aria-label": "Previous month", onclick: () => load(cal.previous) }, "‹"),
+					el("b", { "aria-live": "polite" }, first.toLocaleDateString("en-IN", { month: "long", year: "numeric" })),
+					el("button", { type: "button", class: "arrow", "aria-label": "Next month", onclick: () => load(cal.next) }, "›")),
+				cal.month !== cal.today.slice(0, 7) ? el("button", { type: "button", class: "small-btn", onclick: () => load(cal.today.slice(0, 7)) }, "This month") : null),
+			cal.branches.length > 1 ? el("div", { class: "chips" }, [["all", "All branches"], ...cal.branches.map((b) => [b, b])].map(([v, label]) =>
+				el("button", { type: "button", "aria-pressed": String(cal.branch === v), onclick: () => load(cal.month, v) }, label))) : null,
+			el("div", { class: "cal" }, cells),
+			el("div", { class: "legend" }, el("span", { style: "--c:var(--green-700)" }, "Event"), el("span", { style: "--c:var(--amber)" }, "Holiday or closed")),
+			el("div", { class: "list" },
+				editing ? form() : [
+					el("div", { class: "list-head" },
+						el("b", {}, picked ? dayLabel(picked, { weekday: "long", day: "numeric", month: "long" }) : "This month"),
+						cal.can_add ? el("button", { type: "button", class: "small-btn", onclick: () => {
+							msg = null;
+							editing = { title: "", starts_on: picked || (cal.today.startsWith(cal.month) ? cal.today : cal.month + "-01"), ends_on: "", notes: "",
+								for_parents: 1, closed: 0, both: 0, branch: cal.every_branch ? "" : (cal.branch !== "all" ? cal.branch : cal.branches[0] || "") };
+							draw();
+						} }, "+ Add") : null),
+					msg ? el("div", { class: "note " + (msg.kind || "ok") }, msg.text) : null,
+					items.length ? items.map(row) : el("p", { class: "quiet" }, picked ? "Nothing on this day." : "Nothing on the calendar this month yet."),
+				]),
+		].filter(Boolean));
+	}
+
+	function row(x) {
+		const span = x.ends_on !== x.starts_on ? `${dayLabel(x.starts_on, { day: "numeric", month: "short" })} – ${dayLabel(x.ends_on, { day: "numeric", month: "short" })}` : null;
+		const where = x.holiday ? null : x.both ? "Both schools" : x.branch || "All branches";
+		return el("div", { class: "ev" + (x.holiday ? " hol" : "") + (x.closed ? " closed" : "") },
+			el("div", { class: "when" }, el("b", {}, String(asDate(x.starts_on).getDate())), el("small", {}, dayLabel(x.starts_on, { weekday: "short" }))),
+			el("div", { class: "what" }, el("b", {}, x.title),
+				el("small", {}, [x.holiday ? "Holiday" : null, x.closed ? "Closed: no attendance" : null, where, span,
+					!x.holiday && !x.for_parents ? "Not shown to parents" : null].filter(Boolean).join(" · ")),
+				x.notes ? el("small", {}, x.notes) : null,
+				x.can_change ? el("div", { class: "tools" },
+					el("button", { type: "button", onclick: () => { msg = null; editing = { ...x, ends_on: x.ends_on !== x.starts_on ? x.ends_on : "" }; draw(); } }, "Edit"),
+					el("button", { type: "button", class: "red", onclick: () => remove(x) }, "Remove")) : null));
+	}
+
+	function form() {
+		const e = editing;
+		const branchSelect = el("select", { name: "branch" },
+			cal.every_branch ? el("option", { value: "" }, "All branches") : null,
+			cal.branches.map((b) => el("option", { value: b, selected: b === e.branch }, b)));
+		const both = el("input", { type: "checkbox", name: "both", checked: e.both });
+		const closed = el("input", { type: "checkbox", name: "closed", checked: e.closed });
+		const branchField = el("label", { class: "field" }, el("span", {}, "Branch"), branchSelect);
+		const closedField = el("label", { class: "check" }, closed,
+			el("span", {}, "Branch closed", el("small", {}, " (no attendance on these days, and they aren't working days)")));
+		const sync = () => { branchField.hidden = both.checked; closedField.hidden = both.checked; };
+		both.addEventListener("change", sync);
+		const f = el("form", { class: "form", onsubmit: async (ev) => {
+			ev.preventDefault();
+			const v = Object.fromEntries(new FormData(f));
+			v.for_parents = f.querySelector("[name=for_parents]").checked ? 1 : 0;
+			v.closed = closed.checked ? 1 : 0;
+			v.both = both.checked ? 1 : 0;
+			Object.assign(editing, v);
+			f.querySelector(".btn").disabled = true;
+			try {
+				cal = await call("save_event", { ...v, name: e.name || null, month_branch: cal.branch }, true);
+				msg = { text: e.name ? "Event changed." : "Event added." };
+				picked = v.starts_on; editing = null;
+			} catch (err) { msg = { text: err.message, kind: "err" }; }
+			draw();
+		} },
+			el("b", { style: "display:block;margin-bottom:10px" }, e.name ? "Change event" : "Add to the calendar"),
+			msg && msg.kind === "err" ? el("div", { class: "note err" }, msg.text) : null,
+			el("label", { class: "field" }, el("span", {}, "What"),
+				el("input", { type: "text", name: "title", value: e.title, required: true, maxlength: 140, autocomplete: "off", placeholder: "e.g. Annual day, Diwali break" })),
+			el("div", { class: "two" },
+				el("label", { class: "field" }, el("span", {}, "From"), el("input", { type: "date", name: "starts_on", value: e.starts_on, required: true })),
+				el("label", { class: "field" }, el("span", {}, "To ", el("small", {}, "(if longer)")), el("input", { type: "date", name: "ends_on", value: e.ends_on || "" }))),
+			branchField,
+			el("label", { class: "field" }, el("span", {}, "Note ", el("small", {}, "(optional)")),
+				el("textarea", { name: "notes", rows: 2, maxlength: 1000 }, e.notes || "")),
+			closedField,
+			el("label", { class: "check" }, el("input", { type: "checkbox", name: "for_parents", checked: e.for_parents }), el("span", {}, "Show to parents")),
+			cal.both_schools ? el("label", { class: "check" }, both, el("span", {}, "For both schools", el("small", {}, " (shows on the International School's calendar too)"))) : null,
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, e.name ? "Save" : "Add"),
+				el("button", { type: "button", class: "sec", onclick: () => { editing = null; msg = null; draw(); } }, "Cancel")));
+		sync();
+		return f;
+	}
+
+	async function remove(x) {
+		if (!confirm(`Remove "${x.title}" from the calendar?`)) return;
+		try { cal = await call("delete_event", { name: x.name, month: cal.month, month_branch: cal.branch }, true); msg = { text: "Removed." }; }
+		catch (err) { msg = { text: err.message, kind: "err" }; }
+		draw();
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", async () => {
+		await load(new URLSearchParams(location.search).get("month"));
+		$("dashboard").hidden = !(cal && cal.dashboard);
+	});
+})();
+</script>
+</body>
+</html>

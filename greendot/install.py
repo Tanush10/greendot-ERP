@@ -9,8 +9,9 @@ from frappe.permissions import add_permission, update_permission_property
 from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
 from greendot.fee_counter import CHEQUE_BANK_FIELD, setup_payment_modes
 from greendot.logins import configure_phone_login
-from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG, REG_FIELD
+from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG, REG_FIELD, SECOND_TEACHER_FIELD
 from greendot.montessori import ROLES as MONTESSORI_ROLES
+from greendot.montessori_attendance import EARLY_FIELD, LATE_FIELD
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -71,6 +72,11 @@ def make_roles():
 		"Custom DocPerm", {"parent": "Student Group", "role": TEACHER_ROLE, "permlevel": 0}
 	):
 		add_permission("Student Group", TEACHER_ROLE, 0)
+	# Green Dot Montessori's staff too (Education checks it when attendance is saved); attendance.py
+	# narrows it to their own branches' classes.
+	for role in MONTESSORI_ROLES:
+		if not frappe.db.exists("Custom DocPerm", {"parent": "Student Group", "role": role, "permlevel": 0}):
+			add_permission("Student Group", role, 0)
 	# Parents see their children's fees in the portal and download the invoices; parent_portal.py
 	# narrows this to their own children.
 	if not frappe.db.exists("Custom DocPerm", {"parent": INVOICE, "role": PARENT_ROLE, "permlevel": 0}):
@@ -166,7 +172,36 @@ def make_custom_fields():
 					"insert_after": "gd_emergency_contacts",
 				},
 			],
-			"Student Group": [montessori_branch | {"insert_after": CLASS_TEACHER_FIELD}],
+			"Student Group": [
+				montessori_branch | {"insert_after": CLASS_TEACHER_FIELD},
+				{
+					"fieldname": SECOND_TEACHER_FIELD,
+					"label": "Second Teacher",
+					"fieldtype": "Link",
+					"options": "User",
+					"insert_after": BRANCH_FIELD,
+					"depends_on": BRANCH_FIELD,
+					"description": "Green Dot Montessori: each class has two teachers. Both mark attendance "
+					"and write the progress reports.",
+				},
+			],
+			# Green Dot Montessori's register also notes late arrivals and early pick-ups
+			"Student Attendance": [
+				{
+					"fieldname": LATE_FIELD,
+					"label": "Came late",
+					"fieldtype": "Check",
+					"insert_after": "status",
+					"allow_on_submit": 1,
+				},
+				{
+					"fieldname": EARLY_FIELD,
+					"label": "Picked up early",
+					"fieldtype": "Check",
+					"insert_after": LATE_FIELD,
+					"allow_on_submit": 1,
+				},
+			],
 		},
 		update=True,
 	)

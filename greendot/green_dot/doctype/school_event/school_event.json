@@ -12,7 +12,8 @@
   "notes",
   "for_parents",
   "school",
-  "branch"
+  "branch",
+  "closed"
  ],
  "fields": [
   {
@@ -67,11 +68,18 @@
    "options": "Branch",
    "depends_on": "eval:doc.school=='Green Dot Montessori'",
    "description": "Empty: every Montessori branch."
+  },
+  {
+   "fieldname": "closed",
+   "fieldtype": "Check",
+   "label": "Branches closed (no attendance)",
+   "depends_on": "eval:doc.school=='Green Dot Montessori'",
+   "description": "Green Dot Montessori: the branch (or every branch) is closed on these days, so no attendance is taken and they are not working days."
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-10 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "School Event",

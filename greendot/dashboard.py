@@ -76,7 +76,7 @@ def home_page(user) -> str | None:
 	if montessori:
 		return "montessori"
 	if MONTESSORI_TEACHER in roles:
-		return "montessori-children"
+		return "montessori-attendance"
 	if "Teacher" in roles:
 		return "attendance"
 	if PARENT_ROLE in roles:

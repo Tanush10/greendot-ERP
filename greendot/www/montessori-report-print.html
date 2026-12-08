@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<meta name="color-scheme" content="light">
+<title>Progress report · Green Dot Montessori</title>
+{#- The Observational Progress Report, laid out like the school's Word template: A4 pages, each with
+    the green header and the branches footer. Print it, or save it as a PDF from the print window. -#}
+<style>
+	@page { size: A4; margin: 0; }
+	:root { --cream: #FFFBEA; --green: #04773C; --deep: #035A2E; --ink: #1F2D24; --soft: #3A4A40; --muted: #8A9A8F; --gold: #F5BE1E; }
+	* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	body { margin: 0; background: #d9ded9; color: var(--ink); font-family: "Lato", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+	.bar { position: sticky; top: 0; z-index: 10; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+		padding: 10px 16px; background: #00663a; color: #fff; font: 15px system-ui, sans-serif; }
+	.bar button { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 9px 18px; background: #fff; color: #00663a; cursor: pointer; }
+	.bar small { opacity: .85; }
+	.msg { max-width: 560px; margin: 40px auto; padding: 16px; border-radius: 12px; background: #fdeceb; color: #7a1a12; font: 16px system-ui, sans-serif; }
+	.page { position: relative; width: 210mm; height: 297mm; margin: 8mm auto; background: var(--cream); overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.18); page-break-after: always; break-after: page; }
+	.page > .head { position: absolute; top: 0; left: 0; width: 210mm; height: 33.5mm; }
+	.page > .foot { position: absolute; bottom: 0; left: 0; width: 210mm; height: 24.1mm; }
+	.page > .num { position: absolute; bottom: 26.5mm; left: 0; right: 0; text-align: center; font-size: 6.5pt; color: var(--deep); }
+	.content { position: absolute; top: 34mm; bottom: 30mm; left: 20mm; right: 20mm; display: flex; flex-direction: column; gap: 4mm; }
+	.content.cover { justify-content: center; align-items: center; text-align: center; gap: 0; }
+	@media print { body { background: none; } .bar { display: none; } .page { margin: 0; box-shadow: none; } }
+
+	/* cover */
+	.frame { width: 132mm; height: 128mm; border-radius: 10mm; background: #FFF6C7; border: 1.2mm solid var(--gold); box-shadow: 0 0 0 1.6mm #fff, 0 1.5mm 4mm rgba(0,0,0,.18);
+		display: grid; place-items: center; overflow: hidden; margin-bottom: 9mm; }
+	.frame img { width: 100%; height: 100%; object-fit: cover; }
+	.cover .eyebrow { font-size: 21pt; color: var(--deep); font-weight: 400; }
+	.cover h1 { margin: 1mm 0 3mm; font-size: 34pt; line-height: 1.05; color: var(--green); font-weight: 800; letter-spacing: -.01em; }
+	.cover .dots { width: 56mm; height: 3.3mm; }
+	.cover .tagline { margin-top: 3mm; font-size: 10pt; color: #6B7C70; font-style: italic; }
+	.cover .for { margin-top: 9mm; font-size: 12pt; color: var(--deep); }
+	.cover .for b { display: block; font-size: 16pt; }
+
+	/* profile */
+	.title { text-align: center; color: var(--green); font-size: 16pt; font-weight: 800; margin: 2mm 0 0; }
+	.title + img.dots { width: 44mm; height: 2.6mm; display: block; margin: 1.5mm auto 0; }
+	.profile { display: flex; gap: 6mm; margin-top: 4mm; align-items: stretch; }
+	.photo { flex: none; width: 58mm; height: 72mm; border: 1.6mm solid var(--gold); background: #fff; padding: 1.4mm; }
+	.photo > div { width: 100%; height: 100%; border: .9mm solid var(--green); overflow: hidden; display: grid; place-items: center; background: #E4F2E8; }
+	.photo img { width: 100%; height: 100%; object-fit: cover; }
+	.facts { flex: 1; border-left: 1.4mm solid var(--gold); }
+	.facts div { padding: 2.6mm 3.5mm; border-bottom: .3mm solid #C9DFCF; background: #fff; min-height: 13.3mm; }
+	.facts dt { font-size: 6.5pt; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--green); }
+	.facts dd { margin: 1mm 0 0; font-size: 10.5pt; }
+	.how { margin-top: 6mm; }
+	.how h2 { text-align: center; color: var(--deep); font-size: 12pt; margin: 0 0 3mm; }
+	.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; }
+	.keys div { padding: 2.5mm 3mm; border-top: .9mm solid var(--c); background: var(--l); font-size: 7.8pt; color: var(--soft); line-height: 1.4; }
+	.keys b { display: block; color: var(--c); font-size: 8.5pt; margin-bottom: .8mm; }
+	.footnote { margin-top: 5mm; border-left: 1.2mm solid var(--green); background: #fff; padding: 2.5mm 4mm; font-size: 7.8pt; font-style: italic; color: var(--deep); line-height: 1.5; }
+
+	/* activity tables */
+	.banner { display: block; width: 100%; aspect-ratio: 1300 / 113; }
+	table { width: 100%; border-collapse: collapse; font-size: 7.6pt; margin-top: .8mm; }
+	th { color: #fff; font-size: 5.8pt; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 1.2mm 1.5mm; text-align: center; line-height: 1.15; }
+	th:first-child { text-align: left; }
+	td { height: 5.9mm; padding: 0 1.5mm; border-bottom: .25mm solid var(--line); }
+	td:first-child { border-right: .25mm solid var(--line); }
+	td.c { width: 19mm; text-align: center; border-left: .25mm solid var(--line); }
+	td.part { padding-left: 6mm; color: var(--soft); }
+	td.part b { color: var(--c); margin-right: 1.6mm; }
+	tr.heading td { font-weight: 800; color: var(--c); }
+	tr:nth-child(even) td { background: var(--l); }
+	tr:nth-child(odd) td { background: #fff; }
+	tr.heading td { background: var(--hl) !important; }
+	table { border-bottom: .6mm solid var(--c); }
+	.tick { display: inline-block; width: 3.1mm; height: 3.1mm; border: .3mm solid var(--c); border-radius: .5mm; vertical-align: middle; position: relative; }
+	.tick.on { background: var(--c); }
+	.tick.on::after { content: ""; position: absolute; left: .85mm; top: .2mm; width: .8mm; height: 1.7mm; border: solid #fff; border-width: 0 .45mm .45mm 0; transform: rotate(45deg); }
+	.box { border: .45mm solid var(--c); background: var(--l); padding: 2.6mm 3.5mm; min-height: 22mm; }
+	.box b { display: block; font-size: 6.5pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--c); margin-bottom: 1.2mm; }
+	.box p { margin: 0; font-size: 9pt; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+	.written { min-height: 30mm; background: #fff; }
+	.written.tall { min-height: 52mm; }
+	.attend { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: -1.5mm; }
+	.attend div { background: #FFF4D6; border-bottom: .9mm solid var(--gold); padding: 3mm; text-align: center; }
+	.attend b { display: block; font-size: 6.5pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: #8A5E00; }
+	.attend span { display: block; margin-top: 1.5mm; font-size: 15pt; font-weight: 700; color: var(--ink); min-height: 6mm; }
+	.signs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9mm; margin-top: 6mm; align-items: end; text-align: center; }
+	.signs .space { height: 17mm; display: flex; align-items: flex-end; justify-content: center; }
+	.signs img { max-height: 16mm; max-width: 100%; }
+	.signs .line { border-top: .35mm solid var(--deep); padding-top: 1.6mm; font-size: 7.5pt; font-weight: 700; color: var(--deep); }
+	.signs small { display: block; font-weight: 400; color: var(--soft); margin-top: .6mm; }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"><span id="what">Loading the report…</span></div>
+<div id="pages"></div>
+
+<script>
+(() => {
+	const ART = "/assets/greendot/images/report/";
+	const API = "/api/method/greendot.montessori_reports.";
+	const $ = (id) => document.getElementById(id);
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	let data = null;
+
+	function page(...blocks) {
+		const content = el("div", { class: "content" }, blocks);
+		return el("section", { class: "page" },
+			el("img", { class: "head", src: ART + "header_band.png", alt: "Green Dot Montessori School" }),
+			content,
+			el("div", { class: "num" }),
+			el("img", { class: "foot", src: ART + "footer_band.png", alt: "Our Montessori branches" }));
+	}
+	const vars = (s) => `--c:${s.color};--l:${s.light};--line:${s.line};--hl:${s.heading_light}`;
+	const banner = (name, alt) => el("img", { class: "banner", src: ART + "banner_" + name + ".png", alt });
+
+	function table(s, rows, marks) {
+		const short = data.labels;
+		return el("table", { style: vars(s) },
+			el("thead", {}, el("tr", { style: `background:${s.color}` }, el("th", {}, "Activity"), s.columns.map((c) => el("th", {}, short[c])))),
+			el("tbody", {}, rows.map((r) => {
+				if (!r.key) return el("tr", { class: "heading" }, el("td", { colspan: s.columns.length + 1 }, r.label));
+				const v = marks[r.key] || "";
+				return el("tr", {},
+					r.letter ? el("td", { class: "part" }, el("b", {}, r.letter + "."), r.label) : el("td", {}, r.label),
+					s.columns.map((c) => el("td", { class: "c" }, el("span", { class: "tick" + (v.includes(c) ? " on" : "") }))));
+			})));
+	}
+	const section = (s, marks, rows, withBanner = true) => el("div", {}, withBanner ? banner(s.key, s.title) : null, table(s, rows || s.rows, marks));
+	const notesBox = (s, rep) => el("div", { class: "box", style: `--c:${s.notes_color};--l:${s.notes_light}` },
+		el("b", {}, "Teacher's notes · " + s.notes[1]), el("p", {}, rep["notes_" + s.notes[0]] || ""));
+	const writtenBox = (w, rep, tall) => el("div", {}, banner(w.banner, w.title),
+		el("div", { class: "box written" + (tall ? " tall" : ""), style: `--c:${w.color};--l:#fff;margin-top:-1.5mm` }, el("p", {}, rep[w.field] || "")));
+
+	function pagesFor(rep) {
+		const S = Object.fromEntries(data.layout.map((s) => [s.key, s]));
+		const m = rep.marks;
+		const ar = S.arithmetic.rows;
+		const cut = ar.findIndex((r) => r.key === "arithmetic/multiplication-colored-bead-bars") + 1 || Math.ceil(ar.length * 0.74);
+		const [art, remarks] = data.written;
+		const photo = rep.has_photo ? API + "photo?student=" + encodeURIComponent(rep.student) : ART + "photo_placeholder.png";
+		const pics = data.pictures;
+		const cover = page();
+		cover.querySelector(".content").classList.add("cover");
+		cover.querySelector(".content").append(
+			pics.cover ? el("div", { class: "frame" }, el("img", { src: API + "picture?kind=cover", alt: "" })) : null,
+			el("div", { class: "eyebrow" }, data.title.split(" ")[0]),
+			el("h1", {}, data.title.split(" ").slice(1).join(" ")),
+			el("img", { class: "dots", src: ART + "dots.png", alt: "" }),
+			el("div", { class: "tagline" }, data.tagline),
+			el("div", { class: "for" }, el("b", {}, rep.name), `${rep.class_label} · ${rep.academic_year}`));
+		const keyColors = { p: ["#04773C", "#E4F2E8"], m: ["#CF4C83", "#FAE4EE"], h: ["#B07800", "#FFF4D6"] };
+		return [
+			cover,
+			page(
+				el("div", {}, el("div", { class: "title" }, "Child Profile"), el("img", { class: "dots", src: ART + "dots.png", alt: "" })),
+				el("div", { class: "profile" },
+					el("div", { class: "photo" }, el("div", {}, el("img", { src: photo, alt: "" }))),
+					el("dl", { class: "facts", style: "margin:0" },
+						[["Child Name", rep.name], ["Class / Level", `${rep.class_label} · ${rep.branch}`], ["Academic Year", rep.academic_year],
+							["Date of Report", rep.report_date_label], ["Guide / Teacher", rep.guides]].map(([k, v]) => el("div", {}, el("dt", {}, k), el("dd", {}, v || ""))))),
+				el("div", { class: "how" }, el("h2", {}, "How to read this report"),
+					el("div", { class: "keys" }, ["p", "m", "h"].map((k) => el("div", { style: `--c:${keyColors[k][0]};--l:${keyColors[k][1]}` },
+						el("b", {}, "✔ " + data.labels[k]), data.key[k])))),
+				el("div", { class: "footnote" }, data.footnote)),
+			page(section(S.prelim, m), section(S.practical, m)),
+			page(section(S.environment, m), section(S.self, m), section(S.movement, m), notesBox(S.movement, rep)),
+			page(section(S.sensorial, m), notesBox(S.sensorial, rep)),
+			page(section(S.language, m), notesBox(S.language, rep)),
+			page(section(S.arithmetic, m, ar.slice(0, cut))),
+			page(section(S.arithmetic, m, ar.slice(cut), false), notesBox(S.arithmetic, rep)),
+			page(section(S.cultural, m), writtenBox(art, rep)),
+			page(writtenBox(remarks, rep, true),
+				el("div", {}, banner("attendance", "Attendance"), el("div", { class: "attend" },
+					el("div", {}, el("b", {}, "Number of working days"), el("span", {}, rep.working_days ?? "")),
+					el("div", {}, el("b", {}, "Number of days child attended"), el("span", {}, rep.days_attended ?? "")))),
+				el("div", {}, banner("signoff", "Signatures"), el("div", { class: "signs" },
+					data.signatures.map((who) => {
+						const kind = who === "Principal" ? "principal" : who === "Academic Co-ordinator" ? "coordinator" : null;
+						return el("div", {}, el("div", { class: "space" }, kind && pics[kind] ? el("img", { src: API + "picture?kind=" + kind, alt: "" }) : null),
+							el("div", { class: "line" }, who, who === "Adults in charge" && rep.guides ? el("small", {}, rep.guides) : null));
+					})))),
+		];
+	}
+
+	// A page whose writing runs long (a long note) passes its last parts on to a new page after it.
+	function fit(pages) {
+		const out = [];
+		for (let p of pages) {
+			$("pages").append(p);
+			out.push(p);
+			let content = p.querySelector(".content");
+			while (content.scrollHeight > content.clientHeight + 2 && content.children.length > 1 && !content.classList.contains("cover")) {
+				const extra = page();
+				const into = extra.querySelector(".content");
+				while (content.scrollHeight > content.clientHeight + 2 && content.children.length > 1) into.prepend(content.lastElementChild);
+				p.after(extra);
+				out.push(extra);
+				p = extra; content = into;
+			}
+		}
+		return out;
+	}
+
+	async function start() {
+		const q = new URLSearchParams(location.search);
+		const args = q.get("report") ? { report: q.get("report") } : { student_group: q.get("student_group") || "" };
+		try {
+			const res = await fetch(API + "print_data?" + new URLSearchParams(args), { headers: { Accept: "application/json" } });
+			if (res.status === 401 || res.status === 403 && !document.cookie.includes("user_id")) { location.href = "/login?redirect-to=" + encodeURIComponent(location.pathname + location.search); return; }
+			const body = await res.json();
+			if (!res.ok) {
+				let text = "";
+				try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+				throw new Error(text || "The report couldn't be loaded.");
+			}
+			data = body.message;
+		} catch (e) {
+			$("what").textContent = "Progress report";
+			return $("pages").replaceChildren(el("div", { class: "msg" }, e.message));
+		}
+		for (const rep of data.reports) {
+			const pages = fit(pagesFor(rep));
+			pages.forEach((p, i) => { p.querySelector(".num").textContent = "Page " + (i + 1); });
+		}
+		const one = data.reports.length === 1;
+		document.title = (one ? data.reports[0].name : data.reports[0] ? `${data.reports[0].class_label} · ${data.reports[0].branch}` : "Class") + " · Progress report";
+		$("bar").replaceChildren(
+			el("span", {}, one ? data.reports[0].name : `${data.reports.length} children`),
+			el("button", { type: "button", onclick: () => window.print() }, "Print or save as PDF"),
+			el("small", {}, "In the print window choose A4 and turn on background graphics."));
+	}
+	start();
+})();
+</script>
+</body>
+</html>
