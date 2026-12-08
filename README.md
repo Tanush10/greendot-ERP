@@ -274,6 +274,18 @@ Pick a date to see an earlier day, up to about a year back.
 The office (Academics User) sees attendance and activity but not the fees. Teachers and parents
 can't open the page.
 
+### School calendar
+
+The overview has a **School calendar** card (`greendot/school_calendar.py`): a month at a time, with
+‹ › to move between months. Days with something on have a dot: green for an event, amber for a
+holiday from the school's holiday list (Sundays aren't marked). Tap a day to see what's on it;
+otherwise the card lists the whole month.
+
+- The school office adds events with **+ Add event**: a name, the day (or from and to, up to 60
+  days), and an optional note. **Edit** and **Remove** sit under each event.
+- Everyone who can see the overview sees the calendar; accounts staff can't change it. Events are
+  kept as **School Event** in Desk.
+
 ### Birthdays
 
 The overview's **Birthdays** card (`greendot/birthdays.py`) lists the children whose birthday is
