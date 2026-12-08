@@ -16,6 +16,8 @@ On a site without a terminal (Frappe Cloud), as a System Manager, in the browser
 It only adds what is missing, so running it again is safe.
 """
 
+from functools import partial
+
 import frappe
 
 # Montessori (pre-primary) classes, each with one named section, as Entab's class-wise statistics list
@@ -98,17 +100,16 @@ def setup_school_structure(academic_year: str):
 	return create_school_structure(academic_year)
 
 
-def create_school_structure(academic_year: str) -> str:
+def create_school_structure(academic_year: str, ignore_permissions: bool = False) -> str:
 	if not frappe.db.exists("Academic Year", academic_year):
 		frappe.throw(f"Create the Academic Year {academic_year} first.")
 
 	created = {"Program": 0, "Student Batch Name": 0, "Student Group": 0}
 	for program, abbreviation, section, group in school_classes(academic_year):
-		created["Student Batch Name"] += insert_if_missing("Student Batch Name", section, batch_name=section)
-		created["Program"] += insert_if_missing(
-			"Program", program, program_name=program, program_abbreviation=abbreviation
-		)
-		created["Student Group"] += insert_if_missing(
+		insert = partial(insert_if_missing, ignore_permissions=ignore_permissions)
+		created["Student Batch Name"] += insert("Student Batch Name", section, batch_name=section)
+		created["Program"] += insert("Program", program, program_name=program, program_abbreviation=abbreviation)
+		created["Student Group"] += insert(
 			"Student Group",
 			group,
 			student_group_name=group,
@@ -122,8 +123,8 @@ def create_school_structure(academic_year: str) -> str:
 	return f"School structure for {academic_year}: created {summary}."
 
 
-def insert_if_missing(doctype, name, **fields) -> int:
+def insert_if_missing(doctype, name, ignore_permissions=False, **fields) -> int:
 	if frappe.db.exists(doctype, name):
 		return 0
-	frappe.get_doc({"doctype": doctype, **fields}).insert()
+	frappe.get_doc({"doctype": doctype, **fields}).insert(ignore_permissions=ignore_permissions)
 	return 1

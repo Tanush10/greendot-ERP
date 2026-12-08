@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5132">
+<meta name="color-scheme" content="light">
+<title>Admissions · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 600px; }
+	.wrap { max-width: 568px; }
+	input[type=search], input[type=tel], input[type=email] { width: 100%; font: inherit; color: var(--ink);
+		background: #fff; border: 1px solid #cfd8d3; border-radius: 12px; padding: 11px 12px; -webkit-appearance: none; }
+	input:focus { outline: 2px solid var(--green-700); outline-offset: 1px; border-color: transparent; }
+	textarea { min-height: 80px; }
+	.views { margin-bottom: 12px; }
+	.find { display: flex; gap: 8px; }
+	.find input { flex: 1; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; color: var(--green-800); cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+	.sec:hover { background: var(--green-50); }
+	.sec.danger { color: var(--red); }
+	.due-line { margin: 12px 0 0; font-size: 14px; color: var(--red); font-weight: 600; }
+	.row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font: inherit;
+		background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 2px; cursor: pointer; color: var(--ink); }
+	.row:first-of-type { border-top: 0; }
+	.row:hover b { color: var(--green-700); }
+	.row .what { flex: 1; min-width: 0; }
+	.row small { display: block; color: var(--muted); font-size: 13px; }
+	.row small.due { color: var(--red); font-weight: 600; }
+	.back { font: inherit; font-size: 14px; background: none; border: 0; padding: 0 0 10px; color: var(--green-700); font-weight: 600; cursor: pointer; }
+	.who h2 { margin: 0; font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+	.who .sub { color: var(--muted); font-size: 14px; margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+	.facts { margin: 14px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; font-size: 15px; }
+	.facts dt { color: var(--muted); font-size: 14px; }
+	.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+	.facts a { color: var(--green-700); font-weight: 600; text-decoration: none; }
+	.facts .gap { margin-left: 12px; }
+	.sibling { margin-top: 14px; padding: 10px 12px; border-radius: 12px; background: var(--green-50); font-size: 14px; color: var(--green-900); }
+	.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+	.notes { list-style: none; margin: 0 0 14px; padding: 0; font-size: 14px; }
+	.notes li { padding: 7px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+	.notes li:first-child { border-top: 0; padding-top: 0; }
+	.notes small { color: var(--muted); }
+	.form { margin-top: 4px; }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+	.group-title { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 6px 0 10px; }
+	.row-btns { display: flex; gap: 10px; align-items: center; }
+	.row-btns .btn { width: auto; flex: 1; font-size: 16px; padding: 12px; }
+	.btn.danger { background: var(--red); }
+	.status-chips { margin-bottom: 14px; }
+	.done-links { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+	.done-links a { color: var(--green-700); font-weight: 600; text-decoration: none; }
+	[hidden] { display: none !important; }
+	@media (max-width: 380px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<span class="mark" aria-hidden="true"></span>
+			<span class="brand-name">Green Dot<small>International School</small></span>
+			<nav class="top-links">
+				<a href="/overview">Overview</a>
+				<a href="/students">Students</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>School office</p>
+			<h1>Admissions</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first" id="top">
+		<div class="chips views" id="views"></div>
+		<div class="find">
+			<input type="search" id="q" autocomplete="off" enterkeyhint="search" placeholder="Name or mobile" aria-label="Find an enquiry">
+			<button type="button" class="sec" id="new">+ New enquiry</button>
+		</div>
+		<p class="due-line" id="due" hidden></p>
+	</section>
+	<div id="body"></div>
+	<footer>Green Dot International School, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.admissions.";
+	const $ = (id) => document.getElementById(id);
+	const VIEWS = [["open", "To follow up"], ["admitted", "Admitted"], ["not joining", "Not joining"], ["all", "All"]];
+	const PILL = { New: "warn", "Follow up": "warn", Visited: "good", Admitted: "good", "Not joining": "off" };
+	let page = null; // get_page
+	let view = "open";
+	let rows = null;
+	let enquiry = null; // get_enquiry
+	let mode = "list"; // "list", "new", "detail", "edit", "admit"
+	let message = null; // {card, text, kind}
+
+	// --- server -----------------------------------------------------------------------------
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) {
+			const body = new FormData();
+			for (const [k, v] of Object.entries(args || {})) body.append(k, v == null ? "" : v);
+			options = { method: "POST", body, headers: { Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		}
+		const res = await fetch(API + method + (post || !args ? "" : "?" + new URLSearchParams(args)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/enquiries"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return ""; }
+	}
+
+	// --- little helpers ---------------------------------------------------------------------
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const phone = (m) => (m || "").replace(/^(\d{5})(\d{5})$/, "$1 $2");
+	const field = (label, input, hint) => el("label", { class: "field" }, el("span", {}, label, hint ? el("small", {}, " " + hint) : null), input);
+	const options = (values, chosen, blank) => [blank != null ? el("option", { value: "" }, blank) : null,
+		values.map((v) => el("option", { value: v.value ?? v, selected: (v.value ?? v) === chosen }, v.label ?? v))];
+	const note = (key) => message && message.card === key ? el("div", { class: "note " + (message.kind || "ok") }, message.text) : null;
+	const pill = (status) => el("span", { class: "pill " + (PILL[status] || "off") }, status);
+	const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00"); d.setDate(d.getDate() + n);
+		return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+	function setUrl(params) {
+		const url = new URL(location.href);
+		url.search = new URLSearchParams(params).toString();
+		history.replaceState(null, "", url);
+	}
+	function formData(form) { return Object.fromEntries(new FormData(form).entries()); }
+
+	// --- the list ---------------------------------------------------------------------------
+	function drawTop(counts) {
+		if (counts) page.counts = counts;
+		const c = page.counts;
+		$("views").replaceChildren(...VIEWS.map(([key, label]) => el("button", { type: "button", "aria-pressed": String(mode === "list" && view === key),
+			onclick: () => { view = key; showList(); } }, label + (c[key] != null ? ` (${c[key]})` : ""))));
+		$("due").hidden = !c.due;
+		$("due").textContent = c.due ? `${c.due === 1 ? "1 follow-up is" : c.due + " follow-ups are"} due today or overdue.` : "";
+	}
+
+	let timer = null;
+	async function showList() {
+		mode = "list"; enquiry = null; message = null;
+		setUrl({});
+		drawTop();
+		const q = $("q").value.trim();
+		$("body").replaceChildren(el("section", { class: "card" }, el("p", { class: "quiet" }, "Loading…")));
+		try {
+			const r = await call("list_enquiries", { view, query: q });
+			if (mode !== "list" || $("q").value.trim() !== q) return;
+			rows = r.rows;
+			drawTop(r.counts);
+		} catch (e) { $("body").replaceChildren(el("section", { class: "card" }, el("div", { class: "note err", style: "margin:0" }, e.message))); return; }
+		drawList();
+	}
+
+	function drawList() {
+		const title = q() ? `Matching “${q()}”` : VIEWS.find(([k]) => k === view)[1];
+		$("body").replaceChildren(el("section", { class: "card", id: "list" },
+			el("div", { class: "head" }, el("h3", {}, title), el("span", { class: "quiet" }, rows.length === 1 ? "1 child" : `${rows.length} children`)),
+			rows.length ? rows.map(listRow) : el("p", { class: "quiet" }, view === "open" && !q()
+				? "No one to follow up. Tap “+ New enquiry” when a family asks about admission." : "Nobody here.")));
+	}
+	const q = () => $("q").value.trim();
+
+	function listRow(r) {
+		const sub = r.status === "Admitted" ? `Admitted · ${r.admission_number || ""}` : r.follow_up_label || `Asked ${r.asked}`;
+		return el("button", { type: "button", class: "row", onclick: () => openEnquiry(r.name) },
+			el("span", { class: "what" }, el("b", {}, r.child_name),
+				el("small", {}, `${r.class_label} · ${r.year} · ${r.parent_name}`),
+				el("small", { class: r.due ? "due" : "" }, sub)),
+			pill(r.status));
+	}
+
+	// --- one enquiry ------------------------------------------------------------------------
+	async function openEnquiry(name, keepMessage) {
+		try { enquiry = await call("get_enquiry", { name }); }
+		catch (e) { $("body").replaceChildren(el("section", { class: "card" }, el("div", { class: "note err", style: "margin:0" }, e.message))); return; }
+		mode = "detail";
+		if (!keepMessage) message = null;
+		setUrl({ enquiry: name });
+		drawTop();
+		drawEnquiry();
+		window.scrollTo(0, 0);
+	}
+
+	function drawEnquiry() {
+		const e = enquiry;
+		const cards = [enquiryCard(e)];
+		if (e.admitted) cards.push(admittedCard(e));
+		else { cards.push(followCard(e)); cards.push(admitCard(e)); }
+		$("body").replaceChildren(...cards);
+	}
+
+	function enquiryCard(e) {
+		const card = el("section", { class: "card", id: "enquiry" },
+			el("button", { type: "button", class: "back", onclick: showList }, "‹ Back to the list"),
+			note("enquiry"),
+			el("div", { class: "who" }, el("h2", {}, e.child_name),
+				el("div", { class: "sub" }, el("span", {}, `${e.class_label} · ${e.year}`), pill(e.status))));
+		if (mode === "edit") return card.append(enquiryForm(e)), card;
+		card.append(el("dl", { class: "facts" },
+			el("dt", {}, "Date of birth"), el("dd", {}, e.dob_label || "—"),
+			el("dt", {}, "Gender"), el("dd", {}, e.gender || "—"),
+			e.previous_school ? [el("dt", {}, "Present school"), el("dd", {}, e.previous_school)] : null,
+			el("dt", {}, "Parent"), el("dd", {}, e.parent_name + (e.relation ? ` · ${e.relation}` : "")),
+			el("dt", {}, "Mobile"), el("dd", {}, el("a", { href: "tel:+91" + e.mobile }, phone(e.mobile)),
+				el("a", { class: "gap", href: "https://wa.me/91" + e.mobile, target: "_blank", rel: "noopener" }, "WhatsApp")),
+			e.email ? [el("dt", {}, "Email"), el("dd", {}, e.email)] : null,
+			e.source ? [el("dt", {}, "Heard about us"), el("dd", {}, e.source)] : null,
+			el("dt", {}, "Asked on"), el("dd", {}, e.asked)),
+			e.siblings.length ? el("div", { class: "sibling" }, (e.siblings.length === 1 ? "Brother or sister already here: " : "Brothers or sisters already here: ") +
+				e.siblings.map((s) => s.class_label ? `${s.name} (${s.class_label})` : s.name).join(", ")) : null,
+			e.admitted ? null : el("div", { class: "actions" }, el("button", { type: "button", class: "sec", onclick: () => { mode = "edit"; message = null; drawEnquiry(); } }, "Edit details")));
+		return card;
+	}
+
+	function followCard(e) {
+		const card = el("section", { class: "card", id: "follow" }, el("div", { class: "head" }, el("h3", {}, "Follow-up"),
+			e.follow_up_label ? el("span", { class: "quiet", style: e.due ? "color:var(--red);font-weight:600" : "" }, e.follow_up_label) : null), note("follow"));
+		card.append(e.notes.length ? el("ul", { class: "notes" }, e.notes.map((n) => {
+			const [when, ...rest] = n.split(": ");
+			return el("li", {}, el("small", {}, when + ": "), rest.join(": "));
+		})) : el("p", { class: "quiet", style: "margin-bottom:14px" }, "No notes yet."));
+		let status = e.status === "New" ? "Follow up" : e.status;
+		const statusChips = el("div", { class: "chips status-chips" });
+		const drawChips = () => statusChips.replaceChildren(...["Follow up", "Visited", "Not joining"].map((s) =>
+			el("button", { type: "button", "aria-pressed": String(status === s), onclick: () => { status = s; drawChips(); dateField.hidden = s === "Not joining"; } }, s)));
+		const dateField = field("Next follow-up", el("input", { type: "date", name: "next_follow_up", min: page.today, value: e.next_follow_up && e.next_follow_up >= page.today ? e.next_follow_up : addDays(page.today, 3) }));
+		drawChips();
+		dateField.hidden = status === "Not joining";
+		const f = el("form", { class: "form", onsubmit: async (ev) => {
+			ev.preventDefault();
+			const d = formData(f);
+			await save("follow_up", { name: e.name, status, note: d.note, next_follow_up: status === "Not joining" ? "" : d.next_follow_up }, "follow", "Saved.");
+		} },
+			el("div", { class: "field" }, el("span", { class: "field-title", style: "display:block;font-size:14px;font-weight:600;margin-bottom:6px" }, "What happened?"), statusChips),
+			field("Note", el("textarea", { name: "note", maxlength: 500, placeholder: "e.g. Called, mother will visit on Saturday" })),
+			dateField,
+			el("button", { class: "btn" }, "Save follow-up"));
+		card.append(f);
+		return card;
+	}
+
+	function admitCard(e) {
+		const card = el("section", { class: "card", id: "admit" }, el("div", { class: "head" }, el("h3", {}, "Admit")), note("admit"));
+		if (mode !== "admit") {
+			card.append(el("p", { class: "quiet", style: "margin-bottom:12px" },
+				`When the family confirms, admit ${e.child_name} to ${e.class_label} for ${e.year}. This makes the student record, ` +
+				"enrols them and puts them on the class list."),
+				el("button", { type: "button", class: "sec", onclick: () => { mode = "admit"; message = null; drawEnquiry(); $("admit").scrollIntoView({ block: "start" }); } }, "Admit " + e.child_name + "…"));
+			return card;
+		}
+		const a = e.admit;
+		const f = el("form", { class: "form", onsubmit: async (ev) => {
+			ev.preventDefault();
+			const d = formData(f);
+			if (!confirm(`Admit ${e.child_name} to ${a.sections.find((s) => s.group === d.student_group)?.label || "this class"} as ${d.admission_number}?`)) return;
+			await save("admit", { name: e.name, ...d }, "admitted", `${e.child_name} is admitted.`);
+		} },
+			field("Section", el("select", { name: "student_group", required: true }, options(a.sections.map((s) => ({ value: s.group, label: s.label })), a.sections.length === 1 ? a.sections[0].group : null, a.sections.length === 1 ? null : "Choose…"))),
+			field("Admission number", el("input", { type: "text", name: "admission_number", value: a.admission_number, required: true, autocomplete: "off" }), "the next free one"),
+			el("div", { class: "two" },
+				field("Joins on", el("input", { type: "date", name: "joining_date", value: a.joining_date, required: true })),
+				field("Date of birth", el("input", { type: "date", name: "date_of_birth", value: e.date_of_birth || "", max: page.today, required: true }))),
+			field("Gender", el("select", { name: "gender", required: true }, options(page.genders, e.gender || null, "Choose…"))),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, "Admit"),
+				el("button", { type: "button", class: "sec", onclick: () => { mode = "detail"; message = null; drawEnquiry(); } }, "Cancel")));
+		card.append(f);
+		return card;
+	}
+
+	function admittedCard(e) {
+		return el("section", { class: "card", id: "admitted" }, el("div", { class: "head" }, el("h3", {}, "Admitted")), note("admitted"),
+			el("dl", { class: "facts", style: "margin-top:0" },
+				el("dt", {}, "Class"), el("dd", {}, `${e.admitted.class_label || e.class_label} · ${e.year}`),
+				el("dt", {}, "Admission no."), el("dd", {}, e.admission_number || "—")),
+			e.notes.length ? el("ul", { class: "notes", style: "margin-top:14px" }, e.notes.map((n) => el("li", {}, n))) : null,
+			el("div", { class: "done-links" },
+				el("a", { href: "/students?student=" + encodeURIComponent(e.admitted.student) }, "Open on the Students page ›"),
+				el("a", { href: "/parent-logins?student=" + encodeURIComponent(e.admitted.student) }, "Print the parent's login slip ›")));
+	}
+
+	// --- new and edit -----------------------------------------------------------------------
+	function showNew() {
+		mode = "new"; enquiry = null; message = null;
+		setUrl({ new: 1 });
+		drawTop();
+		$("body").replaceChildren(el("section", { class: "card", id: "new-card" },
+			el("button", { type: "button", class: "back", onclick: showList }, "‹ Back to the list"),
+			el("div", { class: "head" }, el("h3", {}, "New enquiry")), note("new"), enquiryForm(null)));
+		$("body").querySelector("input[name=child_name]").focus();
+	}
+
+	function enquiryForm(e) {
+		const v = e || {};
+		const f = el("form", { class: "form", onsubmit: async (ev) => {
+			ev.preventDefault();
+			const d = formData(f);
+			if (e) await save("save_enquiry", { name: e.name, ...d }, "enquiry", "Saved.");
+			else await save("save_enquiry", d, "enquiry", "Enquiry added.", "new");
+		} },
+			el("div", { class: "group-title" }, "Child"),
+			field("Child's name", el("input", { type: "text", name: "child_name", value: v.child_name || "", required: true, autocomplete: "off" })),
+			el("div", { class: "two" },
+				field("Class wanted", el("select", { name: "program", required: true }, options(page.classes.map((c) => ({ value: c.program, label: c.label })), v.program || null, "Choose…"))),
+				field("For the year", el("select", { name: "joining_year", required: true }, options(page.years, v.year || page.years[1])))),
+			el("div", { class: "two" },
+				field("Date of birth", el("input", { type: "date", name: "date_of_birth", value: v.date_of_birth || "", max: page.today })),
+				field("Gender", el("select", { name: "gender" }, options(page.genders, v.gender || null, "—")))),
+			field("Present school", el("input", { type: "text", name: "previous_school", value: v.previous_school || "", maxlength: 140 }), "if any"),
+			el("div", { class: "group-title" }, "Parent"),
+			el("div", { class: "two" },
+				field("Parent's name", el("input", { type: "text", name: "parent_name", value: v.parent_name || "", required: true, autocomplete: "off" })),
+				field("Relation", el("select", { name: "relation" }, options(page.relations, v.relation || null, "—")))),
+			el("div", { class: "two" },
+				field("Mobile", el("input", { type: "tel", name: "mobile", value: v.mobile || "", required: true, inputmode: "tel", autocomplete: "off" })),
+				field("Email", el("input", { type: "email", name: "email", value: v.email || "", autocomplete: "off" }), "optional")),
+			el("div", { class: "two" },
+				field("Heard about us", el("select", { name: "source" }, options(page.sources, v.source || null, "—"))),
+				field("Next follow-up", el("input", { type: "date", name: "next_follow_up", min: page.today, value: v.next_follow_up || (e ? "" : addDays(page.today, 2)) }))),
+			e ? null : field("Note", el("textarea", { name: "note", maxlength: 500, placeholder: "What they asked about, when they'll visit…" })),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, e ? "Save" : "Add enquiry"),
+				el("button", { type: "button", class: "sec", onclick: () => e ? (mode = "detail", message = null, drawEnquiry()) : showList() }, "Cancel")));
+		return f;
+	}
+
+	async function save(method, args, card, doneText, errorCard) {
+		const buttons = $("body").querySelectorAll("button");
+		buttons.forEach((b) => (b.disabled = true));
+		try {
+			enquiry = await call(method, args, true);
+			mode = "detail";
+			message = { card, text: doneText };
+			setUrl({ enquiry: enquiry.name });
+			try { drawTop((await call("list_enquiries", { view: "open", query: "" })).counts); } catch (e) { drawTop(); }
+			drawEnquiry();
+			$(card)?.scrollIntoView({ block: "nearest" });
+		} catch (e) {
+			buttons.forEach((b) => (b.disabled = false));
+			const target = errorCard === "new" ? $("new-card") : $(card === "admitted" ? "admit" : card);
+			const old = target && target.querySelector(":scope > .note");
+			if (old) old.remove();
+			const n = el("div", { class: "note err" }, e.message);
+			if (target) { (target.querySelector("form") || target).before(n); n.scrollIntoView({ block: "nearest" }); }
+			else alert(e.message);
+		}
+	}
+
+	// --- start ------------------------------------------------------------------------------
+	async function start() {
+		try { page = await call("get_page"); }
+		catch (e) {
+			$("q").disabled = $("new").disabled = true;
+			$("body").replaceChildren(el("section", { class: "card" }, el("div", { class: "note err", style: "margin:0" }, e.message)));
+			return;
+		}
+		$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(showList, 250); });
+		$("new").addEventListener("click", showNew);
+		const params = new URLSearchParams(location.search);
+		if (params.get("enquiry")) await openEnquiry(params.get("enquiry"));
+		else if (params.get("new")) showNew();
+		else await showList();
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>

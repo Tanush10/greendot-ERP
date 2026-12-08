@@ -284,6 +284,27 @@ number, a temporary password, and a QR code that opens the parents' page.
 - Each slip is noted on the parent's record, so the page shows "Slip printed 8 Dec by Ravi".
 - Parents can choose their own password with **Change password** at the top of their page.
 
+### Admissions
+
+`/enquiries` (`greendot/admissions.py`, office staff) keeps every family that asks about admission,
+from the first call until the child is admitted. (Education's own `/admissions` page and Student
+Applicant forms are left as they are, unused.)
+
+- **+ New enquiry**: the child, the class and year they want (this school year or the next), the
+  parent's name and mobile, how they heard about the school, a note and a follow-up date. If a
+  brother or sister is already at the school, the enquiry says so.
+- **To follow up** lists open enquiries with the follow-ups due today, or overdue, at the top. On
+  each one, note what happened (Follow up, Visited or Not joining), with a dated note and the next
+  follow-up date.
+- **Admit** makes the child a student in one step: the parent (the existing record, if a brother or
+  sister is here, so one login shows all their children), the Student, the enrolment and a place on
+  the class list with the next roll number. Then print the parent's login slip from the same page.
+- Admission numbers follow Entab's: per school year from 001, `001/GDIS/2027-28` for Grades 1–10 and
+  `001/GDISM/2027-28` for Montessori. The page suggests the next one after the highest below 900
+  (Entab's data has a separate run from 900 up); the office can type another, and a number already
+  in use is refused.
+- The first admission into next year creates its Academic Year (1 April to 31 March) and classes.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not
