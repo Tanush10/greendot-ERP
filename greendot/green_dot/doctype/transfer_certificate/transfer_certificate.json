@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "format:TC-{certificate_number}",
  "creation": "2026-12-08 18:00:00.000000",
- "description": "A transfer certificate issued from /students and printed at /tc. The fields keep what was printed, so a reprint is the same certificate.",
+ "description": "A transfer certificate issued from /students and printed at /tc, on the school's own 15-point form. The fields keep what was printed, so a reprint is the same certificate.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -10,29 +10,22 @@
   "student",
   "pupil_name",
   "admission_number",
+  "sts_number",
   "column_break_top",
   "issued_on",
-  "applied_on",
   "left_on",
   "section_details",
+  "gender",
   "mother_name",
   "father_name",
-  "nationality",
-  "category",
-  "first_admission",
   "date_of_birth",
+  "nationality",
+  "caste",
+  "first_admission",
   "class_last_studied",
-  "last_exam",
-  "failed",
+  "column_break_details",
   "subjects",
   "promotion",
-  "column_break_details",
-  "dues_paid_up_to",
-  "concession",
-  "working_days",
-  "days_present",
-  "ncc",
-  "activities",
   "conduct",
   "reason",
   "remarks"
@@ -60,14 +53,19 @@
   {
    "fieldname": "pupil_name",
    "fieldtype": "Data",
-   "label": "Name of pupil",
+   "label": "1. Name of Student",
    "reqd": 1,
    "in_list_view": 1
   },
   {
    "fieldname": "admission_number",
    "fieldtype": "Data",
-   "label": "Admission number"
+   "label": "Admission No."
+  },
+  {
+   "fieldname": "sts_number",
+   "fieldtype": "Data",
+   "label": "STS Number"
   },
   {
    "fieldname": "column_break_top",
@@ -76,134 +74,94 @@
   {
    "fieldname": "issued_on",
    "fieldtype": "Date",
-   "label": "Date of issue",
+   "label": "12. Date of issue of Transfer Certificate",
    "reqd": 1,
    "in_list_view": 1
   },
   {
-   "fieldname": "applied_on",
-   "fieldtype": "Date",
-   "label": "Date of application"
-  },
-  {
    "fieldname": "left_on",
    "fieldtype": "Date",
-   "label": "Struck off the rolls on",
+   "label": "Date struck off the rolls (not printed)",
    "reqd": 1
   },
   {
    "fieldname": "section_details",
    "fieldtype": "Section Break",
-   "label": "As printed"
+   "label": "Certificate"
+  },
+  {
+   "fieldname": "gender",
+   "fieldtype": "Data",
+   "label": "2. Gender"
   },
   {
    "fieldname": "mother_name",
    "fieldtype": "Data",
-   "label": "Mother's name"
+   "label": "3. Name of Mother"
   },
   {
    "fieldname": "father_name",
    "fieldtype": "Data",
-   "label": "Father's or guardian's name"
-  },
-  {
-   "fieldname": "nationality",
-   "fieldtype": "Data",
-   "label": "Nationality"
-  },
-  {
-   "fieldname": "category",
-   "fieldtype": "Data",
-   "label": "Whether SC / ST / OBC"
-  },
-  {
-   "fieldname": "first_admission",
-   "fieldtype": "Data",
-   "label": "Date of first admission, with class"
+   "label": "4. Name of Father"
   },
   {
    "fieldname": "date_of_birth",
    "fieldtype": "Date",
-   "label": "Date of birth"
+   "label": "5. Date of Birth"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "6. Nationality"
+  },
+  {
+   "fieldname": "caste",
+   "fieldtype": "Data",
+   "label": "7. Caste"
+  },
+  {
+   "fieldname": "first_admission",
+   "fieldtype": "Data",
+   "label": "8. Date of first admission to the School & Class"
   },
   {
    "fieldname": "class_last_studied",
    "fieldtype": "Data",
-   "label": "Class last studied"
-  },
-  {
-   "fieldname": "last_exam",
-   "fieldtype": "Data",
-   "label": "Last annual examination, with result"
-  },
-  {
-   "fieldname": "failed",
-   "fieldtype": "Data",
-   "label": "Whether failed"
-  },
-  {
-   "fieldname": "subjects",
-   "fieldtype": "Small Text",
-   "label": "Subjects studied"
-  },
-  {
-   "fieldname": "promotion",
-   "fieldtype": "Data",
-   "label": "Qualified for promotion"
+   "label": "9. Class in which the student last studied"
   },
   {
    "fieldname": "column_break_details",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "dues_paid_up_to",
-   "fieldtype": "Data",
-   "label": "Dues paid up to"
-  },
-  {
-   "fieldname": "concession",
-   "fieldtype": "Data",
-   "label": "Fee concession"
-  },
-  {
-   "fieldname": "working_days",
-   "fieldtype": "Int",
-   "label": "Working days in the session"
-  },
-  {
-   "fieldname": "days_present",
-   "fieldtype": "Int",
-   "label": "Days present"
-  },
-  {
-   "fieldname": "ncc",
-   "fieldtype": "Data",
-   "label": "NCC / Scout / Guide"
-  },
-  {
-   "fieldname": "activities",
+   "fieldname": "subjects",
    "fieldtype": "Small Text",
-   "label": "Games and activities"
+   "label": "10. Subjects Studied at the School"
+  },
+  {
+   "fieldname": "promotion",
+   "fieldtype": "Data",
+   "label": "11. Whether qualified for promotion to higher class? If YES, to which class"
   },
   {
    "fieldname": "conduct",
    "fieldtype": "Data",
-   "label": "General conduct"
+   "label": "13. General Character and Conduct"
   },
   {
    "fieldname": "reason",
    "fieldtype": "Data",
-   "label": "Reason for leaving",
+   "label": "14. Reason for leaving the school",
    "reqd": 1
   },
   {
    "fieldname": "remarks",
    "fieldtype": "Small Text",
-   "label": "Other remarks"
+   "label": "15. Any other remarks"
   }
  ],
  "in_create": 1,
- "modified": "2026-12-08 18:00:00.000000",
+ "modified": "2026-12-08 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "Transfer Certificate",

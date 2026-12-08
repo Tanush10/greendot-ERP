@@ -2,27 +2,27 @@
 # For license information, please see license.txt
 """Transfer certificates (TCs): issued from a child's page on /students, printed at /tc.
 
-The certificate follows the CBSE transfer certificate's 24 points until the school's own form is copied.
-The form comes filled in from what is saved here (parents, date joined, date of birth, class, fees,
-attendance); the office checks it, adds what only they know (subjects, last examination, conduct) and
-issues it. Issuing numbers it on from the last TC number, Entab's included (Parents from Entab saves
-those), keeps what was printed as a Transfer Certificate, and takes the child off the class lists.
+The certificate is the school's own printed form: 15 points, with the school's DISE code, the
+admission number and the child's STS number at the top. The form comes filled in from what is saved
+here (gender, parents, date of birth, date joined, class); the office checks it, adds what only they
+know (STS number, caste, subjects, promotion) and issues it. Issuing numbers it on from the last TC
+number, Entab's included (Parents from Entab saves those), keeps what was printed as a Transfer
+Certificate, and takes the child off the class lists.
 """
 
 from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, flt, formatdate, getdate, in_words, today
+from frappe.utils import add_days, formatdate, getdate, in_words, today
 
 from greendot.attendance import OFFICE_ROLES
 from greendot.dashboard import can_see_fees
-from greendot.fee_counter import INVOICE, dues_by_student
+from greendot.fee_counter import dues_by_student
 from greendot.parent_home import PLACEHOLDER_GUARDIAN, current_classes
 from greendot.student_import import ADMISSION_FIELD
 from greendot.students import (
 	LEAVING_DAYS_AHEAD,
-	attendance_this_year,
 	certificate_printed,
 	mark_left,
 	note_change,
@@ -31,36 +31,29 @@ from greendot.students import (
 
 DOCTYPE = "Transfer Certificate"  # students.certificate_printed
 REASON = "Transfer certificate"  # students.LEAVING_REASONS
-DATES = ("date_of_birth", "applied_on", "left_on", "issued_on")
-NUMBERS = ("working_days", "days_present")
-LONG = ("subjects", "activities", "remarks")  # a few lines each; the rest fit on one
-# The 24 points of the CBSE transfer certificate, in its order: the form and the print use these.
+DISE_CODE = "29200404502"  # the school's UDISE code, printed on its TC form
+# The school's form, in its order and words: the numbered points the form and the print use.
 POINTS = (
-	("pupil_name", "Name of pupil"),
-	("mother_name", "Mother's name"),
-	("father_name", "Father's or guardian's name"),
+	("pupil_name", "Name of Student"),
+	("gender", "Gender"),
+	("mother_name", "Name of Mother"),
+	("father_name", "Name of Father"),
+	("date_of_birth", "Date of Birth"),
 	("nationality", "Nationality"),
-	("category", "Whether the pupil belongs to SC / ST / OBC"),
-	("first_admission", "Date of first admission in the school, with class"),
-	("date_of_birth", "Date of birth as in the admission register (in figures and words)"),
-	("class_last_studied", "Class in which the pupil last studied (in figures and words)"),
-	("last_exam", "School or board annual examination last taken, with result"),
-	("failed", "Whether failed; if so, once or twice in the same class"),
-	("subjects", "Subjects studied"),
-	("promotion", "Whether qualified for promotion to the higher class; if so, to which class"),
-	("dues_paid_up_to", "Month up to which the pupil has paid school dues"),
-	("concession", "Any fee concession availed of; if so, its nature"),
-	("working_days", "Total working days in the academic session"),
-	("days_present", "Total working days the pupil was present"),
-	("ncc", "Whether NCC cadet, Boy Scout or Girl Guide (give details)"),
-	("activities", "Games played or extra-curricular activities taken part in"),
-	("conduct", "General conduct"),
-	("applied_on", "Date of application for the certificate"),
-	("left_on", "Date the pupil's name was struck off the rolls"),
-	("issued_on", "Date of issue of the certificate"),
+	("caste", "Caste"),
+	("first_admission", "Date of first admission to the School & Class"),
+	("class_last_studied", "Class in which the student last studied"),
+	("subjects", "Subjects Studied at the School"),
+	("promotion", "Whether qualified for promotion to higher class? If YES, to which class"),
+	("issued_on", "Date of issue of Transfer Certificate"),
+	("conduct", "General Character and Conduct"),
 	("reason", "Reason for leaving the school"),
 	("remarks", "Any other remarks"),
 )
+# Also on the office's form, not numbered: the STS number prints at the top, the leaving date doesn't.
+EXTRA = (("sts_number", "STS Number"), ("left_on", "Date struck off the rolls"))
+DATES = ("date_of_birth", "left_on", "issued_on")
+LONG = ("subjects", "remarks")  # a few lines each; the rest fit on one
 NEEDED = ("pupil_name", "left_on", "issued_on", "reason")
 ORDINALS = (
 	"First Second Third Fourth Fifth Sixth Seventh Eighth Ninth Tenth Eleventh Twelfth Thirteenth "
@@ -87,10 +80,11 @@ def get_form(student: str):
 	owed = dues_by_student([student]).get(student, 0)
 	return {
 		"points": [{"field": f, "label": label} for f, label in POINTS],
+		"extra": [{"field": f, "label": label} for f, label in EXTRA],
 		"dates": DATES,
-		"numbers": NUMBERS,
+		"long": LONG,
 		"needed": NEEDED,
-		"values": prefill(s, owed),
+		"values": prefill(s),
 		"number": next_number(),
 		"issued": issued,
 		"left_with": None if s.enabled else s.leaving_certificate_number,
@@ -141,40 +135,31 @@ def issue(student: str, values, despite_dues=0):
 # --- filling it in ------------------------------------------------------------------------------
 
 
-def prefill(s, owed) -> dict:
+def prefill(s) -> dict:
 	parents = parent_names(s.name)
 	klass = current_classes([s.name]).get(s.name)
 	program = (klass and frappe.db.get_value("Student Group", klass["group"], "program")) or last_program(
 		s.name
 	)
-	attendance = attendance_this_year(s.name)
 	day = today()
-	left_on = str(s.date_of_leaving) if not s.enabled and s.date_of_leaving else day
 	return {
+		"sts_number": "",
 		"pupil_name": s.student_name,
+		"gender": s.gender or "",
 		"mother_name": parents.get("Mother") or "",
 		"father_name": parents.get("Father") or "",
-		"nationality": "Indian",
-		"category": "",
-		"first_admission": first_admission(s),
 		"date_of_birth": str(s.date_of_birth) if s.date_of_birth else "",
+		"nationality": "Indian",
+		"caste": "",  # not brought over from Entab; the office writes it if the family wants it shown
+		"first_admission": first_admission(s),
 		"class_last_studied": class_in_words(program),
-		"last_exam": "",
-		"failed": "No",
 		"subjects": "",
 		"promotion": "",
-		"dues_paid_up_to": "" if owed else formatdate(left_on, "MMMM yyyy"),  # nothing owed up to leaving
-		"concession": concession(s.name),
-		"working_days": attendance.get("marked") or "",
-		"days_present": attendance.get("present") if attendance.get("marked") else "",
-		"ncc": "No",
-		"activities": "",
-		"conduct": "Good",
-		"applied_on": day,
-		"left_on": left_on,
 		"issued_on": day,
+		"conduct": "Good",
 		"reason": "Parent's request",
 		"remarks": "",
+		"left_on": str(s.date_of_leaving) if not s.enabled and s.date_of_leaving else day,
 	}
 
 
@@ -242,17 +227,6 @@ def date_in_words(day) -> str:
 	return f"{ORDINALS[day.day - 1]} {formatdate(day, 'MMMM')} {year}"
 
 
-def concession(student) -> str:
-	given = flt(
-		frappe.db.sql(
-			f"""select sum(discount_amount) from `tab{INVOICE}`
-			where docstatus = 1 and student = %s and discount_amount > 0""",
-			student,
-		)[0][0]
-	)
-	return f"Yes, ₹{given:,.0f}" if given else "No"
-
-
 def next_number() -> int:
 	"""One more than the highest TC number so far: Entab's (saved on the students) and ours."""
 	numbers = [
@@ -274,7 +248,7 @@ def clean(values, s) -> dict:
 	if not isinstance(values, dict):
 		frappe.throw(_("The certificate's details are missing."))
 	out = {}
-	for field, label in POINTS:
+	for field, label in POINTS + EXTRA:
 		limit = 500 if field in LONG else 140
 		value = " ".join(str(values.get(field) or "").split())[:limit]
 		if field in DATES:
@@ -282,18 +256,14 @@ def clean(values, s) -> dict:
 				value = date.fromisoformat(value).isoformat() if value else None  # the form's date pickers
 			except ValueError:
 				frappe.throw(_("{0}: not a date.").format(label))
-		elif field in NUMBERS:
-			value = int(value) if value.isdigit() else None
 		out[field] = value
-	missing = [label for field, label in POINTS if field in NEEDED and not out[field]]
+	missing = [label for field, label in POINTS + EXTRA if field in NEEDED and not out[field]]
 	if missing:
 		frappe.throw(_("Fill in: {0}.").format("; ".join(missing)))
 	if getdate(out["issued_on"]) > getdate(today()):
 		frappe.throw(_("The date of issue can't be in the future."))
 	if getdate(out["left_on"]) > getdate(add_days(today(), LEAVING_DAYS_AHEAD)):
 		frappe.throw(_("The leaving date can be at most a month ahead."))
-	if out["applied_on"] and getdate(out["applied_on"]) > getdate(out["issued_on"]):
-		frappe.throw(_("The application can't be after the date of issue."))
 	if s.joining_date and getdate(out["left_on"]) < getdate(s.joining_date):
 		frappe.throw(_("The leaving date is before the child joined."))
 	return out
@@ -303,7 +273,7 @@ def clean(values, s) -> dict:
 
 
 def print_points(doc) -> list[dict]:
-	"""The 24 points as printed: dates as dd/mm/yyyy, the birthday in words too."""
+	"""The 15 points as printed: dates as dd/mm/yyyy, the birthday in words too."""
 	rows = []
 	for field, label in POINTS:
 		value = doc.get(field)
@@ -311,8 +281,6 @@ def print_points(doc) -> list[dict]:
 			value = formatdate(value, "dd/MM/yyyy") + (
 				f" ({date_in_words(value)})" if field == "date_of_birth" else ""
 			)
-		elif field in NUMBERS:
-			value = "" if value in (None, "") else str(value)
 		rows.append({"label": label, "value": value or ""})
 	return rows
 
@@ -326,8 +294,10 @@ def print_context(name) -> dict:
 	return {
 		"number": doc.certificate_number,
 		"admission_number": doc.admission_number,
+		"sts_number": doc.sts_number,
+		"dise_code": DISE_CODE,
 		"pupil_name": doc.pupil_name,
 		"student": doc.student,
 		"points": print_points(doc),
-		"long": sum(len(doc.get(f) or "") for f in LONG) > 220,  # printed smaller to stay on one page
+		"long": sum(len(doc.get(f) or "") for f in LONG) > 300,  # printed smaller to stay on one page
 	}

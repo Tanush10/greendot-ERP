@@ -405,7 +405,6 @@
 
 	// --- transfer certificate ---------------------------------------------------------------
 	const TC = "greendot.transfer_certificates.";
-	const LONG = ["subjects", "activities", "remarks"];
 	async function openTc() {
 		message = null;
 		try { tc = await call(TC + "get_form", { student: student.student }); editing = "tc"; }
@@ -417,17 +416,18 @@
 		const v = tc.values;
 		const input = (p) => {
 			const attrs = { name: p.field, required: tc.needed.includes(p.field), autocomplete: "off" };
-			if (LONG.includes(p.field)) return el("textarea", { ...attrs, rows: 2 }, v[p.field] ?? "");
+			if (tc.long.includes(p.field)) return el("textarea", { ...attrs, rows: 2 }, v[p.field] ?? "");
 			if (tc.dates.includes(p.field)) return el("input", { ...attrs, type: "date", value: v[p.field] ?? "" });
-			if (tc.numbers.includes(p.field)) return el("input", { ...attrs, type: "number", min: 0, inputmode: "numeric", value: v[p.field] ?? "" });
 			return el("input", { ...attrs, type: "text", value: v[p.field] ?? "" });
 		};
 		const owed = tc.owed ? (typeof tc.owed === "number" ? rupees(tc.owed) + " in fees is" : "Fees are") + " still owed." : null;
 		const f = el("form", { class: "form", id: "tc-form", onsubmit: (e) => { e.preventDefault(); issueTc(s, f); } },
 			el("p", { class: "intro" }, el("b", {}, `Transfer certificate no. ${tc.number}`), el("br"),
-				"Filled in from what is saved. Check every point and change anything that's wrong; blank points print as a dotted line to write on."),
+				"Filled in from what is saved. Check every point and change anything that's wrong; blank points print empty, to write in by hand."),
 			owed ? el("div", { class: "warn-box" }, owed + " Take the fees first, or issue the TC anyway.") : null,
+			field(tc.extra[0].label, input(tc.extra[0]), "(printed at the top)"),
 			tc.points.map((p, i) => field(`${i + 1}. ${p.label}`, input(p))),
+			field(tc.extra[1].label, input(tc.extra[1]), "(not printed: the child leaves the class lists from this date)"),
 			note("tc"),
 			el("div", { class: "row-btns" }, el("button", { class: "btn" }, "Issue TC"),
 				el("button", { type: "button", class: "sec", onclick: () => { editing = null; tc = null; message = null; drawStudent(); } }, "Cancel")));

@@ -338,24 +338,25 @@ The overview's **No birthday on record** list links each child straight to this 
 ### Transfer certificates
 
 A child's page on `/students` has **Issue transfer certificate** (school office;
-`greendot/transfer_certificates.py`). Until the school's own TC form is copied, the certificate has
-the 24 points of the CBSE transfer certificate.
+`greendot/transfer_certificates.py`). The certificate is the school's own printed form: the school's
+DISE code, Admission No. and STS Number at the top, 15 points in a ruled table, "Checked by" and the
+Head Mistress / Principal's signature, and the school's address at the foot.
 
-- The form comes filled in from what is saved: the child's and parents' names, the date they joined
-  with their class, date of birth, class, days present out of the days marked this year, any fee
-  concession, and the leaving month as the month fees are paid up to when nothing is owed.
-  Nationality is "Indian"; the SC / ST / OBC point is left for the office to fill. The office checks
-  every point and adds what only they know (subjects, the last examination, promotion, activities).
+- The form comes filled in from what is saved: the child's name and gender, the parents' names, date
+  of birth (printed in figures and words), the date they joined with their class, and the class they
+  are in. Nationality is "Indian", conduct "Good" and the reason "Parent's request" until changed.
+  Caste is left blank (it isn't brought over from Entab); the office writes it in if it is to be
+  shown. The office adds the STS number, subjects and promotion, and checks every point.
+- The date struck off the rolls is asked for but not printed: a current student leaves the class
+  lists from that date.
 - Each TC is numbered one on from the highest TC number so far, Entab's included (220 after Entab's
   219, once Parents from Entab has saved Entab's numbers). Two people issuing at once get different
-  numbers.
+  numbers. The number prints at the top left.
 - If fees are still owed, the form says so and issuing asks first.
-- Issuing keeps the certificate as a **Transfer Certificate** (in Desk too) and, for a current
-  student, marks them as left on the date struck off the rolls. A child who left earlier without a
-  TC can be given one; a child with a TC number already can't be given a second.
-- `/tc?name=TC-220` prints it on one A4 page, with blank points as dotted lines and signature lines
-  for the class teacher, the checker and the principal. **Print the TC** on the child's page prints
-  it again. Entab's own TCs weren't kept here, so those can't be reprinted.
+- Issuing keeps the certificate as a **Transfer Certificate** (in Desk too). A child who left earlier
+  without a TC can be given one; a child with a TC number already can't be given a second.
+- `/tc?name=TC-220` prints it on one A4 page; **Print the TC** on the child's page prints it again.
+  Entab's own TCs weren't kept here, so those can't be reprinted.
 - Teachers and parents can't see TCs.
 
 ### Parent login slips
