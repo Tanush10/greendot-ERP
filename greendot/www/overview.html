@@ -164,6 +164,9 @@
 	.cal-form { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--green-50); }
 	.cal-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 	.cal-form textarea { min-height: 60px; }
+	.cal-form .check { display: flex; gap: 10px; align-items: center; font-size: 14px; margin: 0 0 14px; cursor: pointer; }
+	.cal-form .check input { width: 18px; height: 18px; accent-color: var(--green-700); margin: 0; flex: none; }
+	.cal-form .check small { color: var(--muted); }
 	.cal-form .row-btns { display: flex; gap: 10px; align-items: center; }
 	.cal-form .row-btns .btn { flex: 1; font-size: 16px; padding: 12px; }
 	.cal-form .row-btns .chip { padding: 11px 16px; }
@@ -638,7 +641,7 @@
 				el("span", {}, calDay ? dayLabel(calDay, { weekday: "long", day: "numeric", month: "long" }) : "This month"),
 				cal.can_edit ? el("button", { type: "button", class: "small-btn", onclick: () => {
 					calMsg = null;
-					calEdit = { title: "", starts_on: calDay || (cal.today.startsWith(cal.month) ? cal.today : cal.month + "-01"), ends_on: "", notes: "" };
+					calEdit = { title: "", starts_on: calDay || (cal.today.startsWith(cal.month) ? cal.today : cal.month + "-01"), ends_on: "", notes: "", for_parents: 1 };
 					drawCalendar();
 				} }, "+ Add event") : null),
 				calMsg ? el("div", { class: "note " + (calMsg.kind || "ok") }, calMsg.text) : null,
@@ -653,7 +656,7 @@
 		return el("div", { class: "ev" + (x.holiday ? " hol" : "") },
 			el("div", { class: "when" }, el("b", {}, String(asDate(start).getDate())), el("small", {}, dayLabel(start, { weekday: "short" }))),
 			el("div", { class: "what" }, el("b", {}, x.title),
-				el("small", {}, [x.holiday ? "Holiday" : null, span].filter(Boolean).join(" · ") || null),
+				el("small", {}, [x.holiday ? "Holiday" : null, span, !x.holiday && !x.for_parents ? "Not shown to parents" : null].filter(Boolean).join(" · ") || null),
 				x.notes ? el("small", {}, x.notes) : null,
 				cal.can_edit && !x.holiday ? el("div", { class: "tools" },
 					el("button", { type: "button", onclick: () => { calMsg = null; calEdit = { ...x, ends_on: x.ends_on !== x.starts_on ? x.ends_on : "" }; drawCalendar(); } }, "Edit"),
@@ -664,6 +667,7 @@
 		const f = el("form", { class: "cal-form", onsubmit: async (ev) => {
 			ev.preventDefault();
 			const v = Object.fromEntries(new FormData(f));
+			v.for_parents = f.querySelector("[name=for_parents]").checked ? 1 : 0;
 			Object.assign(calEdit, v);
 			f.querySelector(".btn").disabled = true;
 			try {
@@ -682,6 +686,8 @@
 				el("label", { class: "field" }, el("span", {}, "To ", el("small", {}, "(if more than a day)")), el("input", { type: "date", name: "ends_on", value: e.ends_on || "" }))),
 			el("label", { class: "field" }, el("span", {}, "Note ", el("small", {}, "(optional)")),
 				el("textarea", { name: "notes", rows: 2, maxlength: 1000, placeholder: "e.g. Parents welcome from 9 am" }, e.notes || "")),
+			el("label", { class: "check" }, el("input", { type: "checkbox", name: "for_parents", checked: !!e.for_parents }),
+				el("span", {}, "Show to parents", el("small", {}, " (on their page, from a few weeks before)"))),
 			el("div", { class: "row-btns" }, el("button", { class: "btn" }, e.name ? "Save" : "Add event"),
 				el("button", { type: "button", class: "chip", onclick: () => { calEdit = null; calMsg = null; drawCalendar(); } }, "Cancel")));
 		return f;

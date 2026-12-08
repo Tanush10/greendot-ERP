@@ -283,6 +283,9 @@ otherwise the card lists the whole month.
 
 - The school office adds events with **+ Add event**: a name, the day (or from and to, up to 60
   days), and an optional note. **Edit** and **Remove** sit under each event.
+- **Show to parents** is ticked to begin with; untick it for staff-only events (a staff meeting).
+  The parents' page has **Coming up at school**: the next few weeks' events for parents and the
+  holidays, up to eight, with "Today" or "Tomorrow" where it fits.
 - Everyone who can see the overview sees the calendar; accounts staff can't change it. Events are
   kept as **School Event** in Desk.
 
