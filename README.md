@@ -511,11 +511,21 @@ plan; this is the first part.
   already here (a brother or sister at the International School) is reused, so one parent login
   shows both children. Running it again adds only children not already in that branch (same name
   and Reg. No.). Fees are not brought in yet.
+- **Children** (`/montessori-children`, `greendot/montessori_children.py`): find a child by name,
+  Reg. No. or a parent's mobile, or open a branch's class. A child's page has their details,
+  **health and emergencies** (blood group, allergies, which also flag the child in class lists,
+  conditions and medicines, family doctor, up to four emergency contacts besides the parents),
+  parents (shared helpers with `/students`), brothers and sisters (including at the International
+  School), **documents** (photo, birth certificate, previous school's records…, kept as private
+  files and opened only through this page), attendance, and recent changes. The director, central
+  admin, branch heads and centre heads can correct everything, move a child to another class (or
+  branch, if they see more than one), mark them withdrawn (or undo it) and **add a new child**;
+  teachers and the accountant can only look. Everyone sees only their own branches. A Montessori
+  teacher's login lands here.
 - **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
   in each class this year, and removes them again.
 
-Still to come, in this order: children's profiles (medical, emergency contacts, documents),
-attendance, circulars and messages, the calendar page, the annual progress report, staff; then fees,
+Still to come, in this order: attendance, circulars and messages, the calendar page, the annual progress report, staff; then fees,
 enquiries, documents and reports.
 
 ### Frappe Cloud

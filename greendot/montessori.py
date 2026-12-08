@@ -243,7 +243,9 @@ def upcoming_events(shown, day) -> list[dict]:
 
 
 def links() -> list[dict]:
-	out = []
+	out = [
+		{"url": "/montessori-children", "title": "Children", "hint": "Profiles, parents, health, documents"}
+	]
 	if {"System Manager", DIRECTOR} & set(frappe.get_roles()):
 		out.append(
 			{

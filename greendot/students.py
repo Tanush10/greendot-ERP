@@ -442,6 +442,12 @@ def save_parent(
 	made again. siblings_too also links a new parent to the child's brothers and sisters.
 	"""
 	check_office()
+	change_parent(student, name, mobile, relation, email, guardian, siblings_too)
+	return get_student(student)
+
+
+def change_parent(student, name, mobile, relation=None, email=None, guardian=None, siblings_too=1):
+	"""save_parent's work, shared with Green Dot Montessori's children page."""
 	student_doc(student)
 	name = " ".join((name or "").split())
 	if not name:
@@ -505,7 +511,6 @@ def save_parent(
 			children += [s["student"] for s in siblings_of(student, linked) if s["enabled"]]
 		for child in children:
 			link_guardian(child, guardian, relation)
-	return get_student(student)
 
 
 def update_guardian(guardian, name, number, email):
@@ -570,6 +575,11 @@ def link_guardian(student, guardian, relation):
 def remove_parent(student: str, guardian: str):
 	"""Unlink a parent from this one child (a wrong link). The parent stays for any other children."""
 	check_office()
+	unlink_parent(student, guardian)
+	return get_student(student)
+
+
+def unlink_parent(student, guardian):
 	student_doc(student)
 	row = frappe.db.get_value(
 		"Student Guardian", {"parent": student, "parenttype": "Student", "guardian": guardian}
@@ -579,7 +589,6 @@ def remove_parent(student: str, guardian: str):
 	name = frappe.db.get_value("Guardian", guardian, "guardian_name")
 	frappe.db.delete("Student Guardian", {"name": row})
 	note_change(student, _("Removed parent {0}.").format(display_name(name)))
-	return get_student(student)
 
 
 # --- class and leaving ------------------------------------------------------------------------
@@ -755,7 +764,12 @@ def next_roll(group) -> int:
 def year_groups() -> list[str]:
 	groups = frappe.get_all(
 		"Student Group",
-		filters={"academic_year": current_year() or "", "group_based_on": "Batch", "disabled": 0, **INTERNATIONAL},
+		filters={
+			"academic_year": current_year() or "",
+			"group_based_on": "Batch",
+			"disabled": 0,
+			**INTERNATIONAL,
+		},
 		pluck="name",
 	)
 	order = class_order(groups)

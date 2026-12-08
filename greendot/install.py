@@ -133,6 +133,38 @@ def make_custom_fields():
 					"in_standard_filter": 1,
 					"description": "Green Dot Montessori's registration number.",
 				},
+				# a child's care, kept on the Montessori children page (both schools can use them)
+				{
+					"fieldname": "gd_allergies",
+					"label": "Allergies",
+					"fieldtype": "Small Text",
+					"insert_after": "blood_group",
+				},
+				{
+					"fieldname": "gd_medical_notes",
+					"label": "Medical conditions and medicines",
+					"fieldtype": "Small Text",
+					"insert_after": "gd_allergies",
+				},
+				{
+					"fieldname": "gd_doctor",
+					"label": "Family doctor",
+					"fieldtype": "Data",
+					"insert_after": "gd_medical_notes",
+				},
+				{
+					"fieldname": "gd_emergency_contacts",
+					"label": "Emergency contacts",
+					"fieldtype": "Table",
+					"options": "Emergency Contact",
+					"insert_after": "gd_doctor",
+				},
+				{
+					"fieldname": "gd_previous_school",
+					"label": "Previous school",
+					"fieldtype": "Data",
+					"insert_after": "gd_emergency_contacts",
+				},
 			],
 			"Student Group": [montessori_branch | {"insert_after": CLASS_TEACHER_FIELD}],
 		},

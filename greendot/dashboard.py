@@ -66,6 +66,7 @@ def home_page(user) -> str | None:
 	"""Where the logo and "/" go: the overview for anyone who can see it (checked first, as
 	Administrator and some office staff also have the Teacher role), else the class register or the
 	parents' page."""
+	from greendot.montessori import TEACHER as MONTESSORI_TEACHER
 	from greendot.montessori import can_open as can_open_montessori
 
 	roles = set(frappe.get_roles(user))
@@ -74,6 +75,8 @@ def home_page(user) -> str | None:
 		return "schools" if montessori else "overview"
 	if montessori:
 		return "montessori"
+	if MONTESSORI_TEACHER in roles:
+		return "montessori-children"
 	if "Teacher" in roles:
 		return "attendance"
 	if PARENT_ROLE in roles:
@@ -483,6 +486,7 @@ def activity() -> dict:
 
 
 def links(roles) -> list[dict]:
+	from greendot.montessori import TEACHER as MONTESSORI_TEACHER
 	from greendot.montessori import can_open as can_open_montessori
 
 	office = bool(roles & OFFICE_ROLES)
