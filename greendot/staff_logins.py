@@ -23,6 +23,7 @@ from frappe import _
 
 from greendot.attendance import (
 	CLASS_TEACHER_FIELD,
+	INTERNATIONAL,
 	TEACHER_ROLE,
 	current_year,
 	natural_key,
@@ -121,7 +122,7 @@ def year_classes(year):
 		return []
 	groups = frappe.get_all(
 		"Student Group",
-		filters={"academic_year": year, "group_based_on": "Batch", "disabled": 0},
+		filters={"academic_year": year, "group_based_on": "Batch", "disabled": 0, **INTERNATIONAL},
 		fields=["name", "program", CLASS_TEACHER_FIELD],
 	)
 	groups.sort(key=lambda g: (school_order(g.program), natural_key(g.name)))

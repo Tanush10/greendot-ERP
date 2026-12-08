@@ -21,6 +21,7 @@ from frappe.utils import add_days, add_months, flt, formatdate, get_fullname, ge
 
 from greendot.attendance import (
 	CLASS_TEACHER_FIELD,
+	INTERNATIONAL,
 	OFFICE_ROLES,
 	TEACHER_ROLE,
 	academic_years_on,
@@ -118,7 +119,12 @@ def pick_day(value) -> date:
 def attendance_overview(day) -> dict:
 	groups = frappe.get_all(
 		"Student Group",
-		filters={"disabled": 0, "group_based_on": "Batch", "academic_year": ["in", academic_years_on(day)]},
+		filters={
+			"disabled": 0,
+			"group_based_on": "Batch",
+			"academic_year": ["in", academic_years_on(day)],
+			**INTERNATIONAL,
+		},
 		fields=["name", "program", CLASS_TEACHER_FIELD],
 	)
 	groups.sort(key=lambda g: (school_order(g.program), natural_key(g.name)))

@@ -1,0 +1,256 @@
+{% extends "templates/web.html" %}
+
+{% block title %}Montessori children{% endblock %}
+
+{% block style %}
+{{ super() }}
+<style>
+	.gd { --ok: #15803d; --ok-bg: #dcfce7; --no: #b91c1c; --no-bg: #fee2e2; --lv-bg: #fef3c7; --line: #e5e7eb;
+		--muted: #6b7280; max-width: 900px; margin: 0 auto; padding: 12px 0 48px; font-size: 16px; color: #111827;
+		font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+	.gd h1 { font-size: 24px; margin: 0 0 4px; }
+	.gd h2 { font-size: 19px; margin: 28px 0 8px; }
+	.gd p, .gd li { line-height: 1.5; }
+	.gd .muted { color: var(--muted); font-size: 14px; }
+	.gd .box { border: 1px solid var(--line); border-radius: 12px; padding: 16px; background: #fff; }
+	.gd .note { padding: 12px; border-radius: 10px; background: #f3f4f6; margin: 12px 0; }
+	.gd .note.warn { background: var(--lv-bg); color: #78350f; }
+	.gd .note.err { background: var(--no-bg); color: #7f1d1d; }
+	.gd .note.good { background: var(--ok-bg); color: #14532d; }
+	.gd button.main { font: inherit; font-weight: 600; padding: 10px 18px; border: 0; border-radius: 10px;
+		background: #007945; color: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button.plain { font: inherit; padding: 9px 16px; border: 1px solid var(--line); border-radius: 10px;
+		background: #fff; cursor: pointer; margin: 4px 8px 4px 0; }
+	.gd button:disabled { background: #9ca3af; cursor: default; }
+	.gd table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 8px 0; }
+	.gd th, .gd td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+	.gd th { color: var(--muted); font-weight: 600; }
+	.gd td.num, .gd th.num { text-align: right; }
+	.gd .scroll { overflow-x: auto; }
+	.gd details summary { cursor: pointer; color: #007945; margin: 8px 0; }
+	.gd a { color: #007945; text-decoration: underline; }
+	.gd .bar { height: 14px; border-radius: 7px; background: #e5e7eb; overflow: hidden; margin: 12px 0 6px; }
+	.gd .bar > div { height: 100%; background: #007945; transition: width 0.4s; }
+</style>
+{% endblock %}
+
+{% block page_content %}
+<div class="gd" id="gd-montessori-import">
+	<h1>Green Dot Montessori children</h1>
+	<p class="muted">Brings the children in from the school's Student Master Data workbook: every branch, its
+		classes, each child and their father and mother.</p>
+
+	<h2>Upload the workbook</h2>
+	<div class="box">
+		<ol>
+			<li>Choose the Excel workbook (.xlsx) with one sheet per branch, as the school keeps it. The sheet's
+				name becomes the branch's name.</li>
+			<li>You'll see what will be brought in and anything to check. Nothing changes until you press
+				<b>Bring in</b>.</li>
+		</ol>
+		<input type="file" id="gd-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+	</div>
+	<div id="gd-result"></div>
+
+	<p class="muted">Fees in the workbook are not brought in yet. Running it again with a newer workbook adds only
+		the children who aren't here yet.</p>
+	<p class="muted"><a href="/montessori">Montessori dashboard</a> · <a href="/montessori-setup">Branches and logins</a></p>
+</div>
+{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+(() => {
+	const $ = (id) => document.getElementById(id);
+	let file = null; // the workbook, as a data URL
+
+	async function call(method, args, read) {
+		const url = "/api/method/greendot.montessori_import." + method;
+		const res = await (read
+			? fetch(url + "?" + new URLSearchParams(args), { headers: { Accept: "application/json" } })
+			: fetch(url, {
+				method: "POST",
+				headers: { Accept: "application/json", "Content-Type": "application/json",
+					"X-Frappe-CSRF-Token": (window.frappe && frappe.csrf_token) || "" },
+				body: JSON.stringify(args),
+			}));
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-import"; return; }
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(data) || "Something went wrong. Please try again.");
+		return data.message;
+	}
+
+	function serverMessage(data) {
+		try {
+			return JSON.parse(data._server_messages).map((m) => JSON.parse(m).message).join(" ")
+				.replace(/<[^>]+>/g, "");
+		} catch (e) {
+			return "";
+		}
+	}
+
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value);
+		}
+		node.append(...clean(children));
+		return node;
+	}
+	const clean = (nodes) => nodes.flat(Infinity).filter((n) => n != null && n !== false);
+	const note = (text, kind) => el("div", { class: "note " + (kind || "") }, text);
+	const show = (target, ...nodes) => target.replaceChildren(...clean(nodes));
+	const n = (x) => Number(x).toLocaleString("en-IN");
+	const pl = (count, one, many) => n(count) + " " + (count === 1 ? one : many);
+
+	function table(headers, rows, numeric) {
+		const cls = (i) => (numeric && numeric.includes(i) ? "num" : null);
+		return el("div", { class: "scroll" }, el("table", {},
+			el("thead", {}, el("tr", {}, headers.map((h, i) => el("th", { class: cls(i) }, h)))),
+			el("tbody", {}, rows.map((cells) => el("tr", {}, cells.map((c, i) => el("td", { class: cls(i) }, c ?? "")))))));
+	}
+
+	function download(name, header, rows) {
+		const q = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+		const text = [header].concat(rows).map((r) => r.map(q).join(",")).join("\r\n");
+		const a = el("a", { href: URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })), download: name });
+		document.body.append(a);
+		a.click();
+		a.remove();
+	}
+
+	// Things to check, each with what happens to those children and a list to download for the branches.
+	const CHECKS = [
+		["no_class", "row has a name but no class (M0 to M4)", "rows have a name but no class (M0 to M4)",
+			"They are left out. If they are children, add their class in the workbook and upload it again.", "Class written"],
+		["repeated", "child appears twice in the same sheet", "children appear twice in the same sheet",
+			"Each is brought in once.", "Same as"],
+		["shared_reg", "child shares a Reg. No. with another child", "children share a Reg. No. with another child",
+			"All of them are brought in; the branch may want to correct the numbers.", "Reg. No."],
+		["no_gender", "child has no boy/girl", "children have no boy/girl", "Brought in with it blank.", null],
+		["bad_dob", "child's date of birth can't be right", "children's dates of birth can't be right",
+			"Brought in without it, for the branch to correct.", "Written"],
+		["no_dob", "child has no date of birth", "children have no date of birth", "Brought in with it blank.", null],
+		["no_mobile", "child has no parent mobile number", "children have no parent mobile number",
+			"Brought in without a parent, so no parent login yet.", null],
+	];
+
+	function check([key, one, many, what, valueLabel], list) {
+		if (!list.length) return null;
+		const headers = ["Branch", "Row", "Name"].concat(valueLabel ? [valueLabel] : []);
+		const rows = list.map((r) => [r.branch, r.row, r.name].concat(valueLabel ? [r.value] : []));
+		return [
+			note(pl(list.length, one, many) + ". " + what, "warn"),
+			el("details", {}, el("summary", {}, "Show them"),
+				table(headers, rows),
+				el("button", { class: "plain", onclick: () => download("montessori-" + key.replace("_", "-") + ".csv", headers, rows) },
+					"Download this list")),
+		];
+	}
+
+	// --- upload and preview --------------------------------------------------------------------
+	$("gd-file").addEventListener("change", (e) => {
+		const chosen = e.target.files[0];
+		if (!chosen) return;
+		const reader = new FileReader();
+		reader.onload = () => { file = reader.result; showPreview(); };
+		reader.readAsDataURL(chosen);
+	});
+
+	async function showPreview() {
+		show($("gd-result"), note("Reading the workbook…"));
+		let p;
+		try {
+			p = await call("preview", { file });
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		const toBring = p.children - p.already;
+		const programs = ["M0", "M1", "M2", "M3", "M4"];
+		const perClass = (b, prog) => { const c = b.classes.find((x) => x.program === prog); return c ? n(c.children) : ""; };
+		show($("gd-result"),
+			el("h2", {}, "Check before bringing them in"),
+			p.errors.length
+				? [note("These need fixing in the workbook before anything can be brought in:", "err"),
+					table(["Branch", "Problem"], p.errors.map((r) => [r.branch, r.reason]))]
+				: note(pl(p.children, "child", "children") + " in " + pl(p.branches.length, "branch", "branches") +
+					" for " + p.academic_year + ", with " + pl(p.parents, "parent mobile number", "parent mobile numbers") +
+					" (brothers and sisters share their parents)." +
+					(p.already ? " " + n(p.already) + (p.already === 1 ? " is" : " are") + " already here and will be skipped." : ""),
+					"good"),
+			p.branches.length ? table(["Branch"].concat(programs, ["Children", ""]),
+				p.branches.map((b) => [b.branch].concat(programs.map((prog) => perClass(b, prog)),
+					[n(b.children), b.new_branch ? "new branch" : (b.already ? n(b.already) + " already here" : "")])),
+				[1, 2, 3, 4, 5, 6]) : null,
+			CHECKS.map((c) => check(c, p.notes[c[0]] || [])),
+			!p.errors.length && toBring > 0
+				? el("button", { class: "main", id: "gd-start", onclick: start }, "Bring in " + pl(toBring, "child", "children"))
+				: !p.errors.length ? note("Everyone in this workbook is already here.", "good") : null,
+		);
+	}
+
+	// --- the import --------------------------------------------------------------------------
+	async function start() {
+		const button = $("gd-start");
+		button.disabled = true;
+		button.textContent = "Starting…";
+		try {
+			await call("start", { file });
+		} catch (e) {
+			button.disabled = false;
+			button.textContent = "Bring them in";
+			return $("gd-result").prepend(note(e.message, "err"));
+		}
+		$("gd-file").value = "";
+		follow();
+	}
+
+	async function follow() {
+		let s;
+		try {
+			s = await call("progress", {}, true);
+		} catch (e) {
+			return show($("gd-result"), note(e.message, "err"));
+		}
+		if (s.state === "none") return;
+		const pct = s.total ? Math.round((100 * s.done) / s.total) : 0;
+		const failures = s.failures || [];
+		const failed = failures.length ? [
+			note(pl(failures.length, "child", "children") + " could not be brought in. Correct them in the workbook " +
+				"and upload it again; everyone else is kept.", "err"),
+			table(["Branch", "Row", "Name", "Problem"], failures.map((f) => [f.branch, f.row, f.name, f.reason])),
+		] : null;
+		if (s.state === "queued" || s.state === "running") {
+			show($("gd-result"),
+				el("h2", {}, "Bringing them in…"),
+				el("div", { class: "bar" }, el("div", { style: "width:" + pct + "%" })),
+				el("p", {}, n(s.done) + " of " + n(s.total) + " children" + (s.current ? " · now " + s.current : "") +
+					". You can leave this page open; it takes a few minutes."),
+				failed);
+			return setTimeout(follow, 2000);
+		}
+		const already = s.done - failures.length - (s.created || 0);
+		show($("gd-result"),
+			el("h2", {}, s.state === "done" ? "Done" : "Stopped"),
+			s.state === "done"
+				? note(pl(s.created || 0, "child", "children") + " brought in" +
+					(already > 0 ? ", " + n(already) + " were already here" : "") + ".", "good")
+				: note("It stopped after " + n(s.done) + " of " + n(s.total) + " children" +
+					(s.error ? " (" + s.error + ")" : "") + ". Upload the same workbook again to carry on; " +
+					"children already brought in are skipped.", "err"),
+			failed,
+			el("p", {}, el("a", { href: "/montessori" }, "Montessori dashboard"), " · ",
+				el("a", { href: "/montessori-setup" }, "Branches and logins")));
+	}
+
+	(async () => {
+		try {
+			const s = await call("progress", {}, true);
+			if (s.state === "queued" || s.state === "running") follow();
+		} catch (e) { /* not important */ }
+	})();
+})();
+</script>
+{% endblock %}

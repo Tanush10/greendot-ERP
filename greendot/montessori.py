@@ -3,7 +3,7 @@
 """Green Dot Montessori: the second school, with its branches, in the same ERP and the same logins.
 
 One database for both schools. A Montessori branch is an ERPNext Branch ticked "Green Dot Montessori
-branch"; each branch has its classes (Playgroup, M1, M2, M3) for each school year, as Student Groups
+branch"; each branch has its classes (M0 to M4) for each school year, as Student Groups
 named "M1 · Whitefield (2026-27)". A Montessori child is a Student whose branch is set.
 
 Who sees what (the roles are Frappe roles, given on /montessori-setup):
@@ -25,7 +25,9 @@ from greendot.attendance import academic_years_on, current_year
 BRANCH = "Branch"
 BRANCH_FLAG = "gd_montessori"  # Branch: a Green Dot Montessori branch
 BRANCH_FIELD = "gd_branch"  # Student and Student Group: the Montessori branch
-CLASSES = (("Playgroup", "PG"), ("M1", "M1"), ("M2", "M2"), ("M3", "M3"))
+REG_FIELD = "gd_reg_no"  # Student: the Montessori school's registration number
+# As the school writes them: M0 (the youngest) to M4. The International School's are M-0 to M-4.
+CLASSES = (("M0", "M0"), ("M1", "M1"), ("M2", "M2"), ("M3", "M3"), ("M4", "M4"))
 PROGRAMS = tuple(p for p, _a in CLASSES)
 
 DIRECTOR = "Montessori Director"
@@ -95,7 +97,7 @@ def group_name(program, branch, year) -> str:
 
 
 def branch_classes(year, branch_list) -> list[dict]:
-	"""This year's classes in these branches, Playgroup first."""
+	"""This year's classes in these branches, M0 first."""
 	rows = frappe.get_all(
 		"Student Group",
 		filters={"academic_year": year, BRANCH_FIELD: ["in", branch_list or [""]], "disabled": 0},
@@ -248,6 +250,14 @@ def links() -> list[dict]:
 				"url": "/montessori-setup",
 				"title": "Branches and logins",
 				"hint": "Branches, classes, who sees what",
+			}
+		)
+	if "System Manager" in frappe.get_roles():
+		out.append(
+			{
+				"url": "/montessori-import",
+				"title": "Bring in children",
+				"hint": "From the school's master workbook",
 			}
 		)
 	if international_access():

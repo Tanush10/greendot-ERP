@@ -480,8 +480,8 @@ someone who works for one goes straight to it. Montessori is being built in the 
 plan; this is the first part.
 
 - **Branches and classes** (`/montessori-setup`, System Managers and the Montessori Director): add
-  each branch (name, address, phone), then tick which classes it runs each year: Playgroup, M1, M2,
-  M3. A branch is an ERPNext **Branch** ticked "Green Dot Montessori branch"; a class is a Student
+  each branch (name, address, phone), then tick which classes it runs each year: M0 to
+  M4. A branch is an ERPNext **Branch** ticked "Green Dot Montessori branch"; a class is a Student
   Group named like "M1 · Whitefield (2026-27)". A Montessori child is a Student with a branch set;
   the International School's pages leave them out.
 - **Who sees what**, on the same page, by mobile number:
@@ -500,6 +500,17 @@ plan; this is the first part.
   weeks of events; quick links. Branch heads see only their branch.
 - **Calendar**: a School Event is now for the International School, Green Dot Montessori or both,
   and a Montessori event can be for one branch. Each school's pages show their own and shared ones.
+- **Bringing the children in** (`/montessori-import`, System Managers; `greendot/montessori_import.py`):
+  upload the school's Student Master Data workbook (.xlsx, one sheet per branch). Columns are found
+  by their headings (the RK sheet has its own order), and the fee instalment rows under each child
+  ("1st", "2nd", "3rd") are skipped. The preview shows children per branch and class and lists, with
+  downloads, rows without a class, children sharing a Reg. No., and missing boy/girl, date of birth
+  or parent mobile. The import makes the branches, this year's classes (M0 to M4), a Student per
+  child (branch, **Montessori Reg. No.**, date of birth, gender, address), their enrolment with an
+  alphabetical roll number, and a Guardian for the father and the mother by mobile number. A parent
+  already here (a brother or sister at the International School) is reused, so one parent login
+  shows both children. Running it again adds only children not already in that branch (same name
+  and Reg. No.). Fees are not brought in yet.
 - **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
   in each class this year, and removes them again.
 

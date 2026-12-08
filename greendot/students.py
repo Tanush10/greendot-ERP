@@ -35,7 +35,7 @@ from frappe.utils import (
 	validate_email_address,
 )
 
-from greendot.attendance import OFFICE_ROLES, current_year, short_label
+from greendot.attendance import INTERNATIONAL, OFFICE_ROLES, current_year, short_label
 from greendot.dashboard import can_see_fees, class_order
 from greendot.fee_counter import COUNTER_ROLES, dues_by_student, find_students
 from greendot.logins import guardians_with_mobile, parse_mobile
@@ -755,7 +755,7 @@ def next_roll(group) -> int:
 def year_groups() -> list[str]:
 	groups = frappe.get_all(
 		"Student Group",
-		filters={"academic_year": current_year() or "", "group_based_on": "Batch", "disabled": 0},
+		filters={"academic_year": current_year() or "", "group_based_on": "Batch", "disabled": 0, **INTERNATIONAL},
 		pluck="name",
 	)
 	order = class_order(groups)

@@ -22,7 +22,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, formatdate, getdate, today
 
-from greendot.attendance import OFFICE_ROLES, as_list, holidays_between, natural_key
+from greendot.attendance import INTERNATIONAL, OFFICE_ROLES, as_list, holidays_between, natural_key
 from greendot.dashboard import check_view, class_order, pick_day
 from greendot.parent_home import current_classes, display_name, parent_contacts
 from greendot.parent_messages import BIRTHDAY, SCHOOL_NAME, record, sent_messages
@@ -88,7 +88,8 @@ def birthday_children(dates, students=None) -> list[dict]:
 	on = {key: d for d in dates for key in month_days(d)}
 	if not on or (students is not None and not students):
 		return []
-	condition = "and name in %(students)s" if students is not None else ""
+	# the office's list is the International School's; a parent's own children can be in either school
+	condition = "and name in %(students)s" if students is not None else "and ifnull(gd_branch, '') = ''"
 	rows = frappe.db.sql(
 		f"""select name, student_name, date_of_birth from `tabStudent`
 		where enabled = 1 and date_format(date_of_birth, '%%m-%%d') in %(days)s {condition}""",
@@ -118,7 +119,9 @@ def birthday_children(dates, students=None) -> list[dict]:
 def missing_birth_dates() -> list[dict]:
 	"""Current pupils with no birth date, or one that can't be real, for the office to correct."""
 	this_year = getdate(today()).year
-	rows = frappe.get_all("Student", filters={"enabled": 1}, fields=["name", "student_name", "date_of_birth"])
+	rows = frappe.get_all(
+		"Student", filters={"enabled": 1, **INTERNATIONAL}, fields=["name", "student_name", "date_of_birth"]
+	)
 	unsure = [r for r in rows if not r.date_of_birth or this_year - getdate(r.date_of_birth).year not in AGES]
 	classes = current_classes([r.name for r in unsure])
 	order = class_order({c["group"] for c in classes.values()})

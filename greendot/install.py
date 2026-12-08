@@ -9,7 +9,7 @@ from frappe.permissions import add_permission, update_permission_property
 from greendot.attendance import CLASS_TEACHER_FIELD, TEACHER_ROLE
 from greendot.fee_counter import CHEQUE_BANK_FIELD, setup_payment_modes
 from greendot.logins import configure_phone_login
-from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG
+from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG, REG_FIELD
 from greendot.montessori import ROLES as MONTESSORI_ROLES
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
@@ -122,7 +122,18 @@ def make_custom_fields():
 					"insert_after": "gd_address",
 				},
 			],
-			"Student": [montessori_branch | {"insert_after": ADMISSION_FIELD}],
+			"Student": [
+				montessori_branch | {"insert_after": ADMISSION_FIELD},
+				{
+					"fieldname": REG_FIELD,
+					"label": "Montessori Reg. No.",
+					"fieldtype": "Data",
+					"insert_after": BRANCH_FIELD,
+					"depends_on": BRANCH_FIELD,
+					"in_standard_filter": 1,
+					"description": "Green Dot Montessori's registration number.",
+				},
+			],
 			"Student Group": [montessori_branch | {"insert_after": CLASS_TEACHER_FIELD}],
 		},
 		update=True,

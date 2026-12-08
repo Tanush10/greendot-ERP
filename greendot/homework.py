@@ -17,6 +17,7 @@ from frappe.utils import add_days, cstr, formatdate, get_fullname, getdate, toda
 
 from greendot.attendance import (
 	CLASS_TEACHER_FIELD,
+	INTERNATIONAL,
 	OFFICE_ROLES,
 	TEACHER_ROLE,
 	current_year,
@@ -124,7 +125,7 @@ def current_classes() -> list[dict]:
 	"""This year's classes, in school order."""
 	groups = frappe.get_all(
 		"Student Group",
-		filters={"group_based_on": "Batch", "academic_year": current_year() or "", "disabled": 0},
+		filters={"group_based_on": "Batch", "academic_year": current_year() or "", "disabled": 0, **INTERNATIONAL},
 		fields=["name", "program", "batch", CLASS_TEACHER_FIELD],
 	)
 	groups.sort(key=lambda g: (school_order(g.program), natural_key(g.name)))

@@ -24,6 +24,8 @@ TEACHER_ROLE = "Teacher"
 OFFICE_ROLES = {"System Manager", "Academics User", "Education Manager"}
 TEACHER_DAYS_BACK = 7
 STATUSES = ("Present", "Absent", "Leave")
+# Green Dot Montessori's classes and children have a branch; the International School's pages leave them out.
+INTERNATIONAL = {"gd_branch": ["is", "not set"]}
 
 
 @frappe.whitelist()
@@ -31,7 +33,7 @@ def get_classes(date: str | None = None):
 	"""The classes this user may mark, each with its attendance for the date."""
 	date = getdate(date or today())
 	office = is_office()
-	filters = {"disabled": 0, "group_based_on": "Batch", "academic_year": ["in", academic_years_on(date)]}
+	filters = {"disabled": 0, "group_based_on": "Batch", "academic_year": ["in", academic_years_on(date)], **INTERNATIONAL}
 	if not office:
 		filters[CLASS_TEACHER_FIELD] = frappe.session.user
 
