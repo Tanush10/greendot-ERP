@@ -213,7 +213,7 @@ can't open the page.
 The overview's **Birthdays** card (`greendot/birthdays.py`) lists the children whose birthday is
 today, with their parents' numbers. **Send wish** opens WhatsApp (the app on a phone, WhatsApp Web
 on a computer) with the wish typed out to that parent, ready to send. The tap is logged as a
-**Birthday Wish**, so the card shows "Sent by …" to the rest of the office. Nothing goes out by
+**Parent Message**, so the card shows "Sent by …" to the rest of the office. Nothing goes out by
 itself; sending automatically would need the WhatsApp Business API.
 
 - Birthdays on a Sunday or holiday (from the school's Holiday List) come up again on the next school
@@ -223,6 +223,25 @@ itself; sending automatically would need the WhatsApp Business API.
   21), are left out. The office sees them under **No birthday on record**, with a link to fix each
   on the Students page.
 - Class teachers see a 🎂 note on their attendance register, without the parents' numbers.
+
+### Absence messages and fee reminders
+
+Two more WhatsApp buttons on the overview work the same way as birthday wishes
+(`greendot/parent_messages.py`): the tap opens WhatsApp with the message typed out to the parent's
+number, and is logged as a **Parent Message**, so the rest of the office sees "✓ Messaged by Ravi,
+9:57 am" and nobody sends it twice.
+
+- **Absent today**: in the attendance card's **Absent or on leave** list, each child marked Absent
+  (not On leave) has **Message** next to **Call**. The message says the child was marked absent
+  today and asks the parent to let the school know if they weren't expecting it. For the office;
+  only on today's page.
+- **Fee reminders**: in **Who still owes**, open a class, and each child has **Remind**. The
+  reminder gives the amount owed and the date it has been due since, and asks the parent to pay at
+  the school office or ignore it if they already have. For accounts and the principal. The
+  downloaded list has a **Last reminder** column.
+
+All messages, including birthday wishes, are in Desk under **Parent Message**, with who sent each
+and when.
 
 ### Students
 

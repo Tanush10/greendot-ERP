@@ -33,6 +33,16 @@ from greendot.attendance import (
 from greendot.fee_counter import COUNTER_ROLES, PAYMENT
 from greendot.logins import parse_mobile
 from greendot.parent_home import current_classes, display_name, parent_contacts
+from greendot.parent_messages import (
+	ABSENCE,
+	FEE_REMINDER,
+	absence_text,
+	can_message_absences,
+	last_messages,
+	reminder,
+	sent_messages,
+	whatsapp_url,
+)
 from greendot.parent_portal import INVOICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -147,11 +157,15 @@ def attendance_overview(day) -> dict:
 		"leave": leave,
 		"percent": round(present * 100 / marked_students, 1) if marked_students else None,
 		"away": absentees(day, names),
+		"can_message": day == getdate(today()) and can_message_absences(),
 	}
 
 
 def absentees(day, groups) -> list[dict]:
-	"""Absent and on-leave students, class by class, each with a parent's number to call."""
+	"""Absent and on-leave students, class by class, each with a parent's number to call.
+
+	The absent ones (not those on leave, whose parents asked for it) also get a WhatsApp message to
+	that number, and who sent it if someone has."""
 	rows = frappe.get_all(
 		"Student Attendance",
 		filters={
@@ -163,14 +177,29 @@ def absentees(day, groups) -> list[dict]:
 		fields=["student", "student_name", "student_group", "status"],
 	)
 	mobiles = parent_mobiles([r.student for r in rows])
+	sent = {
+		student: info
+		for (student, _day, _mobile), info in sent_messages(
+			ABSENCE, [r.student for r in rows if r.status == "Absent"], [day]
+		).items()
+	}
 	order = {g: i for i, g in enumerate(groups)}
 	by_class = {}
 	for r in sorted(rows, key=lambda r: (order.get(r.student_group, 999), r.student_name or "")):
+		mobile = (mobiles.get(r.student) or [None])[0]
+		name = display_name(r.student_name)
 		by_class.setdefault(r.student_group, []).append(
 			{
-				"name": display_name(r.student_name),
+				"student": r.student,
+				"name": name,
 				"status": r.status,
-				"mobile": (mobiles.get(r.student) or [None])[0],
+				"mobile": mobile,
+				"message": {
+					"url": whatsapp_url(mobile, absence_text(name, short_label(r.student_group), day)),
+					"sent": sent.get(r.student),
+				}
+				if mobile and r.status == "Absent"
+				else None,
 			}
 		)
 	return [{"label": short_label(g), "students": s} for g, s in by_class.items()]
@@ -256,15 +285,16 @@ def fee_overview(day) -> dict:
 	}
 
 
-def student_dues() -> list[dict]:
-	"""Every student who owes something now: the total and the oldest unpaid due date."""
+def student_dues(students=None) -> list[dict]:
+	"""Every student who owes something now (or just these): the total and the oldest due date."""
 	return frappe.db.sql(
 		f"""select student, sum(outstanding_amount) as amount, min(due_date) as oldest,
 			sum(case when due_date < %(today)s then outstanding_amount else 0 end) as overdue
 		from `tab{INVOICE}`
 		where docstatus = 1 and outstanding_amount > 0 and ifnull(student, '') != ''
+			{"and student in %(students)s" if students is not None else ""}
 		group by student""",
-		{"today": today()},
+		{"today": today(), "students": tuple(students or [""])},
 		as_dict=True,
 	)
 
@@ -324,15 +354,17 @@ def get_dues(student_group: str | None = None):
 		if g.guardian_name and not g.guardian_name.startswith("Parent of "):
 			parent_names.setdefault(g.parent, display_name(g.guardian_name))
 	mobiles = parent_mobiles([r.student for r in rows])
+	reminded = last_messages(FEE_REMINDER, [r.student for r in rows])
 	now = getdate(today())
 	result = []
 	for r in rows:
 		s = info.get(r.student) or {}
 		klass = classes.get(r.student, {})
+		name = display_name(s.get("student_name"))
 		result.append(
 			{
 				"student": r.student,
-				"name": display_name(s.get("student_name")),
+				"name": name,
 				"admission_number": s.get(ADMISSION_FIELD),
 				"class_label": klass.get("label") or ("Left school" if not s.get("enabled") else ""),
 				"roll": klass.get("roll"),
@@ -342,6 +374,15 @@ def get_dues(student_group: str | None = None):
 				"days": (now - getdate(r.oldest)).days if r.oldest and getdate(r.oldest) < now else 0,
 				"parent": parent_names.get(r.student),
 				"mobiles": mobiles.get(r.student, []),
+				"reminder": reminder(
+					name,
+					klass.get("label"),
+					(mobiles.get(r.student) or [None])[0],
+					r.amount,
+					r.oldest,
+					r.overdue,
+				),
+				"reminded": reminded.get(r.student),
 			}
 		)
 	order = class_order({c.get("group") for c in classes.values() if c.get("group")})

@@ -4,7 +4,7 @@
 
 The overview (/overview) lists the day's birthdays. The office taps "Send wish": WhatsApp opens (the
 app on a phone, WhatsApp Web on a computer) with the wish typed out to the parent's number, ready to
-send, and the tap is logged as a Birthday Wish so the rest of the office can see it's done. Nothing
+send, and the tap is logged as a Parent Message so the rest of the office can see it's done. Nothing
 goes out by itself; sending automatically needs the WhatsApp Business API.
 
 Class teachers see their class's birthdays on the attendance register, without parents' numbers.
@@ -20,14 +20,13 @@ from urllib.parse import quote
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, format_datetime, formatdate, get_fullname, getdate, now_datetime, today
+from frappe.utils import add_days, formatdate, getdate, today
 
 from greendot.attendance import OFFICE_ROLES, as_list, holidays_between, natural_key
 from greendot.dashboard import check_view, class_order, pick_day
 from greendot.parent_home import current_classes, display_name, parent_contacts
+from greendot.parent_messages import BIRTHDAY, SCHOOL_NAME, record, sent_messages
 
-WISH = "Birthday Wish"
-SCHOOL_NAME = "Green Dot International School"
 AGES = range(1, 22)  # a pupil's age on their birthday; any other birth date is a placeholder
 LOOK_BACK_DAYS = 7  # the longest run of holidays a belated wish waits out
 
@@ -60,11 +59,7 @@ def log_wish(students, mobile: str, birthday: str):
 	numbers = {c["mobile"] for contacts in parent_contacts(students).values() for c in contacts}
 	if mobile not in numbers:
 		frappe.throw(_("That isn't a parent's number for this child."))
-	for student in students:
-		frappe.get_doc({"doctype": WISH, "student": student, "birthday": birthday, "mobile": mobile}).insert(
-			ignore_permissions=True
-		)
-	return {"sent_by": sender_name(frappe.session.user), "sent_at": sent_label(now_datetime())}
+	return record(BIRTHDAY, students, birthday, mobile)
 
 
 # --- whose birthday ---------------------------------------------------------------------------
@@ -201,35 +196,7 @@ def wish_text(names, belated=False) -> str:
 
 def sent_wishes(students, dates) -> dict:
 	"""{(student, birthday, mobile): {by, at, label}}: the latest logged wish of each."""
-	if not students or not dates:
-		return {}
-	rows = frappe.get_all(
-		WISH,
-		filters={"student": ["in", students], "birthday": ["in", list(dates)]},
-		fields=["student", "birthday", "mobile", "owner", "creation"],
-		order_by="creation asc",
-	)
-	names = {}
-	result = {}
-	for r in rows:
-		if r.owner not in names:
-			names[r.owner] = sender_name(r.owner)
-		result[(r.student, getdate(r.birthday), r.mobile)] = {
-			"by": names[r.owner],
-			"at": r.creation,
-			"label": sent_label(r.creation),
-		}
-	return result
-
-
-def sent_label(when) -> str:
-	"""9:14 am today; 7 Dec, 9:14 am before."""
-	same_day = getdate(when) == getdate(today())
-	return format_datetime(when, "h:mm a" if same_day else "d MMM, h:mm a")
-
-
-def sender_name(user) -> str:
-	return display_name(get_fullname(user)).split(" ")[0] or user
+	return sent_messages(BIRTHDAY, students, dates)
 
 
 # --- the class teacher's register -------------------------------------------------------------

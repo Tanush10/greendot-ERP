@@ -84,6 +84,13 @@
 		font-size: 14px; text-decoration: none; white-space: nowrap; }
 	a.send:hover { background: var(--green-800); }
 	a.send.again { background: var(--green-50); color: var(--green-700); }
+	a.send.small { padding: 5px 13px; font-size: 13px; }
+	.due { padding: 10px 0; border-top: 1px solid #e2e8e4; font-size: 14px; }
+	.due:first-child { border-top: 0; }
+	.due-top { display: flex; justify-content: space-between; gap: 10px; }
+	.due-top b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+	.due small { display: block; color: var(--muted); font-size: 12.5px; }
+	.due-acts { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 7px; }
 	.sent { display: block; color: var(--green-700); font-size: 12.5px; margin-top: 2px; }
 	.class-head { font-size: 12.5px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 12px 0 2px; }
 	.drawer { background: var(--bg); border-radius: 12px; padding: 4px 12px; margin: 2px 0 8px; }
@@ -158,6 +165,7 @@
 	let data = null;
 	let birthdays = null; // get_birthdays for the same day; null if it couldn't load
 	let openClass = null; // the dues class whose list is open
+	let awayOpen = false; // whether the absent list is unfolded
 	const duesCache = {};
 
 	// --- helpers ----------------------------------------------------------------------------
@@ -275,11 +283,19 @@
 		}
 		if (a.away.length) {
 			const count = a.away.reduce((n, c) => n + c.students.length, 0);
-			card.append(el("details", { class: "more" }, el("summary", {}, `Absent or on leave (${count}) ›`),
+			// "Message" opens WhatsApp with the absence message typed out; the tap is logged so the office sees it's done
+			card.append(el("details", { class: "more", open: awayOpen, ontoggle: (e) => { awayOpen = e.target.open; } },
+				el("summary", {}, `Absent or on leave (${count}) ›`),
 				a.away.map((c) => [el("div", { class: "class-head" }, c.label),
 					el("div", { class: "people" }, c.students.map((s) => el("div", { class: "person" },
-						el("span", { class: "who" }, s.name, s.status === "Leave" ? el("small", {}, "On leave") : null),
-						el("span", { class: "act" }, s.mobile ? call(s.mobile, "Call parent") : el("small", { class: "quiet" }, "No number")))))])));
+						el("span", { class: "who" }, s.name, s.status === "Leave" ? el("small", {}, "On leave") : null,
+							s.message && s.message.sent ? el("span", { class: "sent" }, `✓ Messaged by ${s.message.sent.by}, ${s.message.sent.label}`) : null),
+						el("span", { class: "act" },
+							s.message && a.can_message ? el("a", { class: "send small" + (s.message.sent ? " again" : ""), href: s.message.url,
+								target: "_blank", rel: "noopener", title: "Opens WhatsApp with the message typed out",
+								onclick: () => logMessage("log_absence", s, (r) => { s.message.sent = r; }, "attendance", attendanceCard) },
+								s.message.sent ? "Again" : "Message") : null,
+							s.mobile ? call(s.mobile, s.message && a.can_message ? "Call" : "Call parent") : el("small", { class: "quiet" }, "No number")))))])));
 		}
 		const done = a.classes.filter((c) => c.marked);
 		if (done.length) {
@@ -344,6 +360,23 @@
 			fresh.style.order = old.style.order;
 			old.replaceWith(fresh);
 		} catch (e) { /* the wish still opened; only the "sent" mark is missing */ }
+	}
+
+	// Absence messages and fee reminders: the WhatsApp link opens on its own; this logs the tap.
+	async function logMessage(method, s, done, cardId, makeCard) {
+		try {
+			const res = await fetch(API + "parent_messages." + method, {
+				method: "POST", keepalive: true,
+				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
+				body: JSON.stringify({ student: s.student, mobile: s.mobile || s.reminder.mobile }),
+			});
+			if (!res.ok) return;
+			const r = (await res.json()).message;
+			done({ by: r.sent_by, label: r.sent_at });
+			const old = $(cardId), fresh = makeCard();
+			fresh.style.order = old.style.order;
+			old.replaceWith(fresh);
+		} catch (e) { /* the message still opened; only the "sent" mark is missing */ }
 	}
 
 	// --- fees -------------------------------------------------------------------------------
@@ -463,12 +496,16 @@
 		const list = duesCache[group];
 		if (!list) { box.append(el("p", { class: "empty", style: "padding:8px 0" }, "Loading…")); return box; }
 		const counter = data.links.some((l) => l.url === "/fee-counter");
-		box.append(el("div", { class: "people" }, list.map((s) => el("div", { class: "person" },
-			el("span", { class: "who" }, s.roll ? `${s.roll}. ${s.name}` : s.name,
-				el("small", {}, [s.parent, s.overdue ? `overdue since ${s.oldest}` : s.oldest && `due ${s.oldest}`].filter(Boolean).join(" · "))),
-			el("span", { class: "act" }, el("b", {}, rupees(s.amount)),
+		box.append(...list.map((s) => el("div", { class: "due" },
+			el("div", { class: "due-top" }, el("span", {}, s.roll ? `${s.roll}. ${s.name}` : s.name), el("b", {}, rupees(s.amount))),
+			el("small", {}, [s.parent, s.overdue ? `overdue since ${s.oldest}` : s.oldest && `due ${s.oldest}`].filter(Boolean).join(" · ")),
+			s.reminded ? el("span", { class: "sent" }, `✓ Reminded by ${s.reminded.by}, ${s.reminded.label}`) : null,
+			el("div", { class: "due-acts" },
+				s.reminder ? el("a", { class: "send small" + (s.reminded ? " again" : ""), href: s.reminder.url, target: "_blank", rel: "noopener",
+					title: "Opens WhatsApp with the reminder typed out",
+					onclick: () => logMessage("log_reminder", s, (r) => { s.reminded = r; }, "dues", duesCard) }, s.reminded ? "Remind again" : "Remind") : null,
 				s.mobiles[0] ? call(s.mobiles[0], "Call") : null,
-				counter ? el("a", { class: "go", href: "/fee-counter?student=" + encodeURIComponent(s.student) }, "Take fees") : null)))));
+				counter ? el("a", { class: "go", href: "/fee-counter?student=" + encodeURIComponent(s.student) }, "Take fees") : null))));
 		return box;
 	}
 
@@ -485,13 +522,14 @@
 	async function download() {
 		let rows;
 		try { rows = await get("dashboard.get_dues"); } catch (e) { return alert(e.message); }
-		const head = ["Class", "Roll", "Student", "Admission no", "Parent", "Mobile", "Owed", "Oldest due date", "Days overdue"];
+		const head = ["Class", "Roll", "Student", "Admission no", "Parent", "Mobile", "Owed", "Oldest due date", "Days overdue", "Last reminder"];
 		const cell = (v) => {
 			let s = v == null ? "" : String(v);
 			if (/^[=+\-@]/.test(s)) s = "'" + s; // keep spreadsheets from treating text as a formula
 			return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 		};
-		const lines = [head, ...rows.map((r) => [r.class_label, r.roll, r.name, r.admission_number, r.parent, r.mobiles.join(" / "), r.amount, r.oldest, r.days])]
+		const lines = [head, ...rows.map((r) => [r.class_label, r.roll, r.name, r.admission_number, r.parent, r.mobiles.join(" / "), r.amount, r.oldest, r.days,
+			r.reminded ? `${r.reminded.date} by ${r.reminded.by}` : ""])]
 			.map((r) => r.map(cell).join(","));
 		const blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
 		const a = el("a", { href: URL.createObjectURL(blob), download: `fees-owed-${data.today}.csv` });
