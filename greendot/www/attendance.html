@@ -44,14 +44,14 @@
 	.gd .save button:disabled { background: #9ca3af; }
 	.gd .note.bday { background: #ecfdf3; color: #14532d; }
 	.gd .cake { margin-left: 6px; }
-	.gd-links { max-width: 640px; margin: 8px auto 0; display: flex; justify-content: flex-end; gap: 18px;
+	.gd-links { max-width: 640px; margin: 8px auto 0; padding: 0 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px;
 		font-size: 15px; }
 	.gd-links a { color: #007945; font-weight: 600; text-decoration: none; }
 </style>
 {% endblock %}
 
 {% block page_content %}
-<p class="gd-links"><a href="/homework">Set homework →</a>{% if has_children %}<a href="/parent">My children →</a>{% endif %}</p>
+<p class="gd-links"><a href="/homework">Set homework →</a><a href="/marks">Enter marks →</a><a href="/report-cards">Report cards →</a>{% if has_children %}<a href="/parent">My children →</a>{% endif %}</p>
 <div class="gd" id="gd-attendance">
 	<p class="sub">Loading…</p>
 </div>

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Marks · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 640px; }
+	.wrap { max-width: 608px; }
+	.tabs { display: flex; gap: 4px; background: #eef2ef; border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+	.tabs button { flex: 1; font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 9px; padding: 9px; background: none;
+		color: var(--muted); cursor: pointer; }
+	.tabs button[aria-pressed=true] { background: #fff; color: var(--green-800); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
+	.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.pick label.field { margin-bottom: 12px; }
+	.subjects { margin: 2px 0 6px; }
+	.subjects button { display: inline-flex; align-items: center; gap: 6px; }
+	.subjects button small { font-size: 11.5px; font-weight: 600; color: var(--green-700); background: var(--green-50); border-radius: 999px; padding: 1px 6px; }
+	.subjects button[aria-pressed=true] small { background: rgba(255, 255, 255, .22); color: #fff; }
+	.subjects button.done small { color: var(--green-800); }
+	.sheet-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 16px 0 8px; }
+	.sheet-head b { font-size: 16px; }
+	.sheet-head span { font-size: 13px; color: var(--muted); text-align: right; }
+	.rows { border-top: 1px solid var(--line); }
+	.mark-row { display: grid; grid-template-columns: 34px 1fr 84px; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); }
+	.mark-row .roll { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+	.mark-row .who { font-size: 15px; overflow-wrap: anywhere; line-height: 1.25; }
+	.mark-row input { width: 100%; font: inherit; font-size: 17px; font-weight: 600; text-align: center; padding: 8px 6px; border: 1px solid #cfd8d3;
+		border-radius: 10px; font-variant-numeric: tabular-nums; }
+	.mark-row input.bad { border-color: var(--red); background: var(--red-50); color: var(--red); }
+	.mark-row input.ab { color: var(--amber); background: var(--amber-50); }
+	.sum { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--muted); margin: 12px 0; }
+	.sum b { color: var(--ink); font-weight: 600; }
+	.save-bar { position: sticky; bottom: 0; background: linear-gradient(to top, #fff 70%, rgba(255, 255, 255, 0)); padding: 14px 0 calc(4px + env(safe-area-inset-bottom)); }
+	.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+	.everyone { background: var(--green-50); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; }
+	.everyone p { margin: 0 0 8px; font-size: 13.5px; color: var(--green-900); }
+	.review { border-top: 1px solid var(--line); padding: 14px 0; }
+	.review:first-of-type { border-top: 0; }
+	.review h4 { margin: 0 0 10px; font-size: 16px; font-weight: 650; display: flex; gap: 8px; align-items: baseline; }
+	.review h4 small { font-size: 13px; color: var(--muted); font-weight: 400; }
+	.grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 12px; margin-bottom: 10px; }
+	.grid2 label { display: grid; grid-template-columns: 1fr 96px; gap: 8px; align-items: center; font-size: 13.5px; }
+	.grid2 select { padding: 7px 8px; border-radius: 10px; font-size: 14px; }
+	.grid2 select:invalid, .grid2 select.empty { color: var(--faint); }
+	.sub-title { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 4px 0 6px; }
+	.review textarea { min-height: 64px; font-size: 15px; }
+	@media (max-width: 420px) { .pick { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot International School">
+			<nav class="top-links">
+				<a href="/report-cards">Report cards</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Marks</p>
+			<h1 id="who">&nbsp;</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const root = document.getElementById("root");
+	const API = "/api/method/greendot.report_cards.";
+	const qs = new URLSearchParams(location.search);
+	let page = null, tab = qs.get("tab") === "review" ? "review" : "marks", msg = null, busy = false;
+	let pick = { student_group: qs.get("class") || "", exam: qs.get("exam") || "", subject: qs.get("subject") || "" };
+	let sheet = null, dirty = false;
+	let review = { student_group: "", term: "Term I" }, reviews = null;
+
+	// --- server -----------------------------------------------------------------------------
+	async function call(method, args, post) {
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const options = post
+			? { method: "POST", body: new URLSearchParams(clean), headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "", Accept: "application/json" } }
+			: { headers: { Accept: "application/json" } };
+		const url = API + method + (post ? "" : "?" + new URLSearchParams(clean));
+		const res = await fetch(url, options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/marks"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return body.exception ? String(body.exception).split(":").slice(1).join(":").trim() : ""; }
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = () => msg ? el("div", { class: "note " + (msg.kind || "ok"), role: msg.kind === "err" ? "alert" : "status" }, msg.text) : null;
+	const field = (label, input) => el("label", { class: "field" }, el("span", {}, label), input);
+	const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
+
+	document.getElementById("logout").addEventListener("click", async () => {
+		await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }).catch(() => {});
+		location.href = "/login";
+	});
+	window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+	// --- the page ---------------------------------------------------------------------------
+	async function load() {
+		try { page = await call("marks_page"); }
+		catch (e) { return root.replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err" }, e.message))); }
+		document.getElementById("who").textContent = page.name || "Marks";
+		const mine = page.classes.filter((c) => c.mine);
+		if (!pick.student_group && mine.length) pick.student_group = mine[0].student_group;
+		review.student_group = mine.length ? mine[0].student_group : (page.office && page.classes[0] ? page.classes[0].student_group : "");
+		if (pick.student_group && pick.exam && pick.subject) await openSheet();
+		draw();
+	}
+
+	function draw() {
+		root.replaceChildren(el("section", { class: "card first" },
+			el("div", { class: "tabs", role: "group" },
+				el("button", { type: "button", "aria-pressed": String(tab === "marks"), onclick: () => switchTab("marks") }, "Exam marks"),
+				reviewClasses().length ? el("button", { type: "button", "aria-pressed": String(tab === "review"), onclick: () => switchTab("review") }, "Term report") : null),
+			note(),
+			tab === "marks" ? marksView() : reviewView()));
+	}
+	function switchTab(to) {
+		if (dirty && !confirm("Leave without saving the marks?")) return;
+		dirty = false; tab = to; msg = null;
+		if (to === "review" && review.student_group && !reviews) return openReviews();
+		draw();
+	}
+
+	// --- exam marks -------------------------------------------------------------------------
+	const groupOf = (name) => page.classes.find((c) => c.student_group === name);
+	function examsFor(group) {
+		const g = groupOf(group);
+		return g ? page.exams.filter((e) => e.grades.includes(g.grade)) : [];
+	}
+	function marksView() {
+		const g = groupOf(pick.student_group);
+		const exams = examsFor(pick.student_group);
+		if (pick.exam && !exams.some((e) => e.exam === pick.exam)) pick.exam = "";
+		if (!pick.exam && exams.length) pick.exam = (exams.find((e) => !e.published) || exams[0]).exam;
+		const subjects = g ? page.subjects[g.grade] : [];
+		const byTerm = (term) => exams.filter((e) => e.term === term);
+		return [
+			el("div", { class: "pick" },
+				field("Class", el("select", { onchange: (e) => choose({ student_group: e.target.value }) },
+					el("option", { value: "" }, "Choose…"),
+					page.classes.map((c) => el("option", { value: c.student_group, selected: c.student_group === pick.student_group }, c.label + (c.mine ? " (yours)" : ""))))),
+				field("Exam", el("select", { disabled: !g, onchange: (e) => choose({ exam: e.target.value }) },
+					page.terms.map((t) => byTerm(t).length ? el("optgroup", { label: t }, byTerm(t).map((e) =>
+						el("option", { value: e.exam, selected: e.exam === pick.exam }, `${e.title} (${e.max})${e.published ? " · published" : ""}`))) : null)))),
+			g ? [el("div", { class: "quiet", style: "font-size:13px;margin:-2px 0 6px" }, "Subject"),
+				el("div", { class: "chips subjects" }, subjects.map((s) => {
+					const n = sheet && sheet.exam.exam === pick.exam && sheet.student_group === pick.student_group ? sheet.entered[s] : null;
+					return el("button", { type: "button", "aria-pressed": String(s === pick.subject), class: n ? "done" : null, onclick: () => choose({ subject: s }) },
+						s, n ? el("small", {}, String(n)) : null);
+				}))] : el("p", { class: "quiet" }, page.classes.length ? "Choose a class." : "No Grade 1–10 classes are set up for this year yet."),
+			sheet ? sheetView() : (pick.subject ? el("p", { class: "quiet", style: "margin-top:14px" }, "Loading…") : null),
+		];
+	}
+	async function choose(change) {
+		if (dirty && !confirm("Leave without saving the marks?")) return draw();
+		dirty = false; msg = null;
+		Object.assign(pick, change);
+		if (change.student_group !== undefined) { const g = groupOf(pick.student_group); if (g && pick.subject && !page.subjects[g.grade].includes(pick.subject)) pick.subject = ""; }
+		sheet = null;
+		history.replaceState(null, "", "?" + new URLSearchParams(Object.fromEntries(Object.entries({ class: pick.student_group, exam: pick.exam, subject: pick.subject }).filter(([, v]) => v))));
+		draw();
+		if (pick.student_group && pick.exam && pick.subject) { await openSheet(); draw(); }
+		else if (pick.student_group && pick.exam) { await openSheet(true); draw(); }
+	}
+	async function openSheet(countsOnly) {
+		const g = groupOf(pick.student_group);
+		const subject = countsOnly ? page.subjects[g.grade][0] : pick.subject;
+		try {
+			const s = await call("get_sheet", { exam: pick.exam, student_group: pick.student_group, subject });
+			sheet = countsOnly ? Object.assign(s, { countsOnly: true }) : s;
+		} catch (e) { msg = { text: e.message, kind: "err" }; sheet = null; }
+	}
+
+	let inputs = [];
+	function sheetView() {
+		if (sheet.countsOnly) return el("p", { class: "quiet", style: "margin-top:14px" }, "Choose a subject. The numbers are how many children have marks in it.");
+		const max = sheet.exam.max;
+		inputs = [];
+		const rows = sheet.students.map((s, i) => {
+			const input = el("input", { type: "text", inputmode: "decimal", autocomplete: "off", enterkeyhint: "next", value: s.marks,
+				disabled: sheet.locked, "aria-label": `Marks of ${s.name}`, "data-student": s.student,
+				oninput: () => { dirty = true; check(input); summary(); },
+				onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); (inputs[i + 1] || saveBtn).focus(); } } });
+			check(input);
+			inputs.push(input);
+			return el("div", { class: "mark-row" }, el("span", { class: "roll" }, String(s.roll || "")), el("span", { class: "who" }, s.name), input);
+		});
+		function check(input) {
+			const v = input.value.trim().toUpperCase();
+			const n = Number(v);
+			input.classList.toggle("ab", v === "AB" || v === "A");
+			input.classList.toggle("bad", v !== "" && v !== "AB" && v !== "A" && (isNaN(n) || n < 0 || n > max || Math.round(n * 2) !== n * 2));
+		}
+		const sumBox = el("div", { class: "sum" });
+		function summary() {
+			const values = inputs.map((x) => x.value.trim().toUpperCase()).filter((v) => v !== "");
+			const nums = values.filter((v) => v !== "AB" && v !== "A").map(Number).filter((n) => !isNaN(n));
+			const avg = nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length) : null;
+			sumBox.replaceChildren(
+				el("span", {}, el("b", {}, `${values.length} of ${inputs.length}`), " entered"),
+				values.length - nums.length ? el("span", {}, el("b", {}, String(values.length - nums.length)), " absent") : null,
+				avg != null ? el("span", {}, "Class average ", el("b", {}, `${avg.toFixed(1)} / ${max}`)) : null,
+				inputs.some((x) => x.classList.contains("bad")) ? el("span", { style: "color:var(--red);font-weight:600" }, `Marks must be 0 to ${max}`) : null);
+		}
+		summary();
+		const saveBtn = el("button", { type: "button", class: "btn", disabled: sheet.locked || busy, onclick: save }, busy ? "Saving…" : `Save ${pick.subject} marks`);
+		return [
+			el("div", { class: "sheet-head" }, el("b", {}, `${sheet.label} · ${pick.subject}`),
+				el("span", {}, `${sheet.exam.title} · out of ${max}`, sheet.saved_by ? el("br") : null, sheet.saved_by ? `Last saved by ${sheet.saved_by}` : null)),
+			sheet.locked ? el("div", { class: "note warn" }, "These results are published. Ask the office to change a mark.") : null,
+			el("div", { class: "rows" }, rows),
+			sumBox,
+			el("p", { class: "hint" }, "Type AB for a child who was absent. Leave a box empty for a child who doesn't take this subject: it stays out of their total."),
+			sheet.locked ? null : el("div", { class: "save-bar" }, saveBtn),
+		];
+	}
+	async function save() {
+		const marks = Object.fromEntries(inputs.map((x) => [x.dataset.student, x.value.trim()]));
+		busy = true; draw();
+		try {
+			sheet = await call("save_sheet", { exam: pick.exam, student_group: pick.student_group, subject: pick.subject, marks: JSON.stringify(marks) }, true);
+			dirty = false;
+			msg = { text: `Saved: ${plural(Object.values(marks).filter((v) => v).length, "mark")} in ${pick.subject}.` };
+		} catch (e) { msg = { text: e.message, kind: "err" }; }
+		busy = false; draw();
+		if (msg && msg.kind === "err") window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
+	// --- the term report: co-scholastic grades, traits, remarks --------------------------------
+	function reviewClasses() { return page.office ? page.classes : page.classes.filter((c) => c.mine); }
+	function reviewView() {
+		const list = reviewClasses();
+		return [
+			el("div", { class: "pick" },
+				field("Class", el("select", { onchange: (e) => { review.student_group = e.target.value; openReviews(); } },
+					list.map((c) => el("option", { value: c.student_group, selected: c.student_group === review.student_group }, c.label)))),
+				field("Term", el("select", { onchange: (e) => { review.term = e.target.value; openReviews(); } },
+					page.terms.map((t) => el("option", { value: t, selected: t === review.term }, t))))),
+			reviews ? reviewForm() : el("p", { class: "quiet" }, "Loading…"),
+		];
+	}
+	async function openReviews() {
+		if (dirty && !confirm("Leave without saving?")) return draw();
+		dirty = false; reviews = null; msg = null; draw();
+		try { reviews = await call("get_reviews", review); } catch (e) { msg = { text: e.message, kind: "err" }; }
+		draw();
+	}
+	function pickBox(options, value, label, onchange) {
+		const s = el("select", { "aria-label": label, class: value ? null : "empty", onchange: (e) => { dirty = true; s.classList.toggle("empty", !e.target.value); onchange(e.target.value); } },
+			el("option", { value: "" }, "—"), options.map((o) => el("option", { value: o, selected: o === value }, o)));
+		return s;
+	}
+	function reviewForm() {
+		const acts = reviews.activities;
+		const fillAll = (kind, key, value) => { reviews.students.forEach((s) => { if (!s[kind][key]) s[kind][key] = value; }); dirty = true; draw(); };
+		return [
+			el("div", { class: "everyone" },
+				el("p", {}, "Same for most of the class? Choose it here: it fills in everyone still blank, and you change the few who differ."),
+				el("div", { class: "grid2" },
+					acts.map((a) => el("label", {}, a, pickBox(page.activity_grades, "", a, (v) => v && fillAll("activities", a, v)))),
+					page.traits.map((t) => el("label", {}, t, pickBox(page.ratings, "", t, (v) => v && fillAll("traits", t, v)))))),
+			reviews.students.map((s) => el("div", { class: "review" },
+				el("h4", {}, s.name, s.roll ? el("small", {}, "Roll " + s.roll) : null),
+				el("div", { class: "sub-title" }, "Co-scholastic"),
+				el("div", { class: "grid2" }, acts.map((a) => el("label", {}, a, pickBox(page.activity_grades, s.activities[a] || "", `${a}, ${s.name}`, (v) => { if (v) s.activities[a] = v; else delete s.activities[a]; })))),
+				el("div", { class: "sub-title" }, "Personality traits"),
+				el("div", { class: "grid2" }, page.traits.map((t) => el("label", {}, t, pickBox(page.ratings, s.traits[t] || "", `${t}, ${s.name}`, (v) => { if (v) s.traits[t] = v; else delete s.traits[t]; })))),
+				el("textarea", { placeholder: "Remarks (optional)", maxlength: 600, "aria-label": `Remarks for ${s.name}`, oninput: (e) => { dirty = true; s.remarks = e.target.value; } }, s.remarks || ""))),
+			el("div", { class: "save-bar" }, el("button", { type: "button", class: "btn", disabled: busy, onclick: saveReviews }, busy ? "Saving…" : `Save ${review.term} reports`)),
+		];
+	}
+	async function saveReviews() {
+		const data = Object.fromEntries(reviews.students.map((s) => [s.student, { activities: s.activities, traits: s.traits, remarks: s.remarks }]));
+		busy = true; draw();
+		try {
+			reviews = await call("save_reviews", { student_group: review.student_group, term: review.term, reviews: JSON.stringify(data) }, true);
+			dirty = false; msg = { text: `Saved ${review.term} for ${reviews.label}.` };
+		} catch (e) { msg = { text: e.message, kind: "err" }; }
+		busy = false; draw(); window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+
+	load();
+})();
+</script>
+</body>
+</html>

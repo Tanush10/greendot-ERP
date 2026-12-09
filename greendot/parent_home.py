@@ -57,6 +57,10 @@ def parent_home(user, student=None, month=None) -> dict:
 	page["today"] = today_status(child["name"])
 	page["attendance"] = month_attendance(child["name"], month)
 	page["fees"] = child_fees(child["name"])
+	if not child["montessori"]:
+		from greendot.report_cards import for_parent
+
+		page["results"] = for_parent(child["name"])
 	return page
 
 

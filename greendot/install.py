@@ -39,6 +39,9 @@ def setup_site():
 	from greendot import calendar_load
 
 	calendar_load.load_all()  # the school's printed calendars: holidays and events, once each
+	from greendot import report_cards
+
+	report_cards.setup_year()  # the year's usual exams, for the report cards
 	brand_site()
 	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
 	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)

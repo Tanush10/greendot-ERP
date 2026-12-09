@@ -402,6 +402,42 @@ Head Mistress / Principal's signature, and the school's address at the foot.
   Entab's own TCs weren't kept here, so those can't be reprinted.
 - Teachers and parents can't see TCs.
 
+### Marks and report cards
+
+The International School's report cards follow the school's own formats (December 2026), redrawn
+(`greendot/report_cards.py`):
+
+- **Exams.** Grades 1 to 3 write Monthly Assessments I to IV (30 marks a subject). Grades 4 to 10
+  write Unit Tests (50) and a Terminal Examination each term (80): Unit Test I and Terminal
+  Examination I in Term I, with Unit Test II also in Term I for Grades 8 to 10 and in Term II for
+  Grades 4 to 7, and Terminal Examination II in Term II. Each year gets these on migrate (School
+  Exam records); the office changes them or adds more under **Exams** on `/report-cards`.
+- **Subjects** are each grade's, as on the formats (`SUBJECTS`): Grades 1 and 2 have EVS, Grade 3
+  Science and Social Studies, Grades 6 to 10 Physics, Chemistry, Biology, History and Geography,
+  Grades 9 and 10 also Physical Education, Economics and EVS.
+- **`/marks`** (teachers and the office, on a phone): choose the class, the exam and a subject, then
+  type each child's marks. AB is absent (counted as 0). A box left empty is a subject the child
+  doesn't take (Hindi, an elective): it stays out of their total, so they are out of 800 rather
+  than 880. Halves are fine; more than the maximum is refused. Any teacher can enter marks for any
+  class, since subject teachers aren't recorded; the page notes who saved last.
+- **Term report** on `/marks` is the class teacher's (or the office's): the co-scholastic grades
+  (A, B, C or NA; PE and Sports, Art and Craft, Dance and Yoga, with Tennis, Swimming and Martial
+  Arts up to Grade 7), the personality traits (Excellent, Good, Fair, Poor) and remarks. "Same for
+  most of the class" fills in everyone still blank.
+- **`/report-cards`** (the office for every class, a class teacher for their own) shows a class's
+  marks for an exam or a term: how many children have marks in each subject, and each child's
+  marks, percentage and grade, with **Print all** and **Print** per child.
+- **`/report-card`** prints one A4 page per child: an exam's statement of marks, or a term report
+  with a cover (the school building, name, admission number, grade and section), then the term's
+  exams side by side with each subject's total, percentage and grade, the grand total, co-scholastic
+  grades, traits, remarks, the grading scale and three signatures. Attendance is the term's, from
+  the register. Subjects a child has no marks in are left off. "Without the cover" leaves the cover
+  out.
+- Grades follow the school's scale: 90 and above A+, 80 A, 70 B+, 60 B, 50 C, 40 D, below 40 E.
+- **Publishing** (office) an exam stops teachers changing its marks and shows the results to parents
+  on `/parent` under **Results**, each opening the child's report card. A term's report is shown
+  once its Terminal Examination is published.
+
 ### Year-end promotion
 
 `/promotion` (System Managers; `greendot/promotion.py`) moves every child up into next school year.

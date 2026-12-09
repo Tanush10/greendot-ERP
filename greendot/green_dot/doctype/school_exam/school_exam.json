@@ -1,0 +1,130 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "title",
+  "short_title",
+  "kind",
+  "academic_year",
+  "column_break_1",
+  "term",
+  "max_marks",
+  "grades",
+  "sort_order",
+  "published"
+ ],
+ "fields": [
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "As printed on the report, e.g. Unit Test I."
+  },
+  {
+   "fieldname": "short_title",
+   "fieldtype": "Data",
+   "label": "Short title",
+   "description": "Column heading on the term report, e.g. UT-I."
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Monthly Assessment\nUnit Test\nTerm Exam",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "academic_year",
+   "fieldtype": "Link",
+   "label": "Academic Year",
+   "options": "Academic Year",
+   "reqd": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "term",
+   "fieldtype": "Select",
+   "label": "Term",
+   "options": "Term I\nTerm II",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "max_marks",
+   "fieldtype": "Int",
+   "label": "Maximum marks per subject",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "grades",
+   "fieldtype": "Data",
+   "label": "Grades",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The grades that write it, e.g. 4, 5, 6, 7."
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Order in the year",
+   "description": "Earlier exams first on the term report."
+  },
+  {
+   "fieldname": "published",
+   "fieldtype": "Check",
+   "label": "Results published",
+   "description": "Parents see the results on /parent, and teachers can no longer change the marks."
+  }
+ ],
+ "modified": "2026-12-09 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "School Exam",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Academics User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "title_field": "title",
+ "description": "An exam the International School's report cards are made from (/report-cards). Marks are entered on /marks."
+}

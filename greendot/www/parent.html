@@ -117,6 +117,12 @@
 	.text { font-size: 15px; }
 	.thumb { display: block; margin-top: 10px; }
 	.thumb img { display: block; max-width: 100%; max-height: 240px; border-radius: 12px; border: 1px solid var(--line); }
+	.result { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); text-decoration: none; }
+	.result:first-of-type { border-top: 0; padding-top: 0; }
+	.result b { display: block; font-weight: 600; }
+	.result small { color: var(--muted); font-size: 13.5px; }
+	.result .grade { flex: none; min-width: 44px; text-align: center; font-weight: 700; font-size: 17px; color: var(--green-800); background: var(--green-50);
+		border-radius: 12px; padding: 7px 8px; }
 	.ev { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); }
 	.ev:first-of-type { border-top: 0; padding-top: 0; }
 	.ev .when { flex: none; width: 44px; text-align: center; line-height: 1.1; padding-top: 2px; }
@@ -234,6 +240,18 @@
 		<p class="quiet">No homework this week.</p>
 		{% endfor %}
 	</section>
+
+	{% if results %}
+	<section class="card" aria-labelledby="res-h">
+		<div class="head"><h3 id="res-h">Results</h3></div>
+		{% for r in results %}
+		<a class="result" href="{{ r.url | e }}">
+			<span><b>{{ r.title | e }}</b><small>{{ r.percentage }}</small></span>
+			<span class="grade">{{ r.grade }}</span>
+		</a>
+		{% endfor %}
+	</section>
+	{% endif %}
 
 	{% if events %}
 	<section class="card" aria-labelledby="cal-h">

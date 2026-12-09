@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Report cards · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 760px; }
+	.wrap { max-width: 728px; }
+	.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+	.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 6px; }
+	.actions a, .actions button, .small-btn { font: inherit; font-size: 15px; font-weight: 600; border-radius: 12px; padding: 10px 16px; cursor: pointer;
+		text-decoration: none; border: 1px solid var(--green-700); background: #fff; color: var(--green-700); }
+	.actions .primary { background: var(--green-700); color: #fff; }
+	.small-btn { font-size: 13px; padding: 6px 12px; border-radius: 999px; }
+	.status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 14px; font-size: 14px; color: var(--muted); }
+	.gd-table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+	.gd-table th { text-align: left; font-size: 12px; font-weight: 650; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+	.gd-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+	.gd-table .n { text-align: right; }
+	.gd-table td a { color: var(--green-700); font-weight: 600; text-decoration: none; }
+	.gd-table td small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; }
+	.gd-table td b { font-weight: 600; white-space: nowrap; }
+	.scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+	.full { color: var(--green-700); font-weight: 600; }
+	.part { color: var(--amber); font-weight: 600; }
+	.zero { color: var(--faint); }
+	.section-title { font-size: 13px; font-weight: 650; color: var(--muted); margin: 18px 0 6px; }
+	.exam-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+	.exam-row b { font-size: 15px; }
+	.exam-row small { display: block; color: var(--muted); font-size: 13px; }
+	.grades-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+	.grades-pick label { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; border: 1px solid #cfd8d3; border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+	.grades-pick input { accent-color: var(--green-700); }
+	input[type=number] { width: 100%; font: inherit; border: 1px solid #cfd8d3; border-radius: 12px; padding: 11px 12px; }
+	.row-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+	.row-btns .btn { flex: 1; }
+	.sec { font: inherit; font-weight: 600; font-size: 16px; padding: 13px 18px; border-radius: 14px; border: 1px solid #cfd8d3; background: #fff; cursor: pointer; }
+	@media (max-width: 480px) { .pick { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot International School">
+			<nav class="top-links">
+				<a href="/marks">Marks</a>
+				<a href="/overview" id="overview-link">Overview</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Report cards</p>
+			<h1 id="year">&nbsp;</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const root = document.getElementById("root");
+	const API = "/api/method/greendot.report_cards.";
+	const qs = new URLSearchParams(location.search);
+	let page = null, msg = null, busy = false, editing = null;
+	let pick = { student_group: qs.get("class") || "", what: qs.get("what") || "" };
+
+	async function call(method, args, post) {
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const options = post
+			? { method: "POST", body: new URLSearchParams(clean), headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "", Accept: "application/json" } }
+			: { headers: { Accept: "application/json" } };
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/report-cards"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return ""; }
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = () => msg ? el("div", { class: "note " + (msg.kind || "ok"), role: msg.kind === "err" ? "alert" : "status" }, msg.text) : null;
+	const field = (label, input) => el("label", { class: "field" }, el("span", {}, label), input);
+	document.getElementById("logout").addEventListener("click", async () => {
+		await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }).catch(() => {});
+		location.href = "/login";
+	});
+
+	// what = "exam:<name>" or "term:Term I"
+	function args() {
+		const [kind, value] = (pick.what || "").split(/:(.*)/s);
+		return { student_group: pick.student_group, exam: kind === "exam" ? value : "", term: kind === "term" ? value : "" };
+	}
+	async function load() {
+		try { page = await call("results_page", pick.student_group && pick.what ? args() : {}); }
+		catch (e) { msg = { text: e.message, kind: "err" }; if (!page) return root.replaceChildren(el("section", { class: "card first" }, note())); }
+		document.getElementById("year").textContent = page.year ? `${page.year}` : "Report cards";
+		if (!page.office) document.getElementById("overview-link").remove();
+		if (!pick.student_group && page.classes.length) { pick.student_group = page.classes[0].student_group; }
+		draw();
+	}
+	function draw() {
+		root.replaceChildren(results(), page.office ? examsCard() : null);
+	}
+
+	// --- a class's results ------------------------------------------------------------------
+	const groupOf = (name) => page.classes.find((c) => c.student_group === name);
+	function choices() {
+		const g = groupOf(pick.student_group);
+		if (!g) return [];
+		const exams = page.exams.filter((e) => e.grades.includes(g.grade));
+		return page.terms.flatMap((t) => {
+			const mine = exams.filter((e) => e.term === t);
+			return mine.length ? [{ group: t, items: [...mine.map((e) => ({ value: "exam:" + e.exam, label: e.title + (e.published ? " ✓" : "") })),
+				{ value: "term:" + t, label: `${t} report (${mine.map((e) => e.short).join(" + ")})` }] }] : [];
+		});
+	}
+	function results() {
+		if (!page.classes.length) return el("section", { class: "card first" }, note(),
+			el("p", { class: "quiet" }, page.office ? "No Grade 1–10 classes are set up for this year yet." : "Report cards are for class teachers and the office. You can enter marks on the Marks page."),
+			el("div", { class: "actions", style: "margin-top:12px" }, el("a", { href: "/marks", class: "primary" }, "Enter marks")));
+		const opts = choices();
+		if (!opts.flatMap((o) => o.items).some((i) => i.value === pick.what)) pick.what = "";
+		const s = page.shown && page.shown.student_group === pick.student_group ? page.shown : null;
+		return el("section", { class: "card first" },
+			note(),
+			el("div", { class: "pick" },
+				field("Class", el("select", { onchange: (e) => go({ student_group: e.target.value, what: "" }) },
+					page.classes.map((c) => el("option", { value: c.student_group, selected: c.student_group === pick.student_group }, c.label)))),
+				field("Report", el("select", { onchange: (e) => go({ what: e.target.value }) },
+					el("option", { value: "" }, "Choose…"),
+					opts.map((o) => el("optgroup", { label: o.group }, o.items.map((i) => el("option", { value: i.value, selected: i.value === pick.what }, i.label))))))),
+			s && pick.what ? shownView(s) : el("p", { class: "quiet" }, "Choose an exam to see the class's marks, or a term for the term report."));
+	}
+	async function go(change) {
+		Object.assign(pick, change); msg = null;
+		history.replaceState(null, "", "?" + new URLSearchParams(Object.fromEntries(Object.entries({ class: pick.student_group, what: pick.what }).filter(([, v]) => v))));
+		if (pick.what) { busy = true; draw(); await load(); busy = false; } else draw();
+	}
+	function shownView(s) {
+		const a = args();
+		const link = (extra) => "/report-card?" + new URLSearchParams(Object.fromEntries(Object.entries({ class: s.student_group, exam: a.exam, term: a.term, ...extra }).filter(([, v]) => v)));
+		const last = s.exams[s.exams.length - 1];
+		const published = a.exam ? s.exams[0].published : last.published;
+		const target = a.exam ? s.exams[0] : last;
+		const strength = s.strength;
+		const cell = (n) => el("td", { class: "n " + (n >= strength && strength ? "full" : n ? "part" : "zero") }, n ? `${n}` : "—");
+		return [
+			el("div", { class: "status" },
+				el("span", { class: "pill " + (published ? "good" : "off") }, published ? "Published to parents" : "Not published"),
+				a.term ? el("span", {}, `The ${a.term} report goes to parents when ${last.title} is published.`) : null),
+			el("div", { class: "actions" },
+				el("a", { class: "primary", href: link({}), target: "_blank" }, `Print all ${strength}`),
+				page.office ? el("button", { type: "button", disabled: busy, onclick: () => publish(target, !published) },
+					published ? `Unpublish ${target.title}` : `Publish ${target.title}`) : null,
+				el("a", { href: "/marks?" + new URLSearchParams({ class: s.student_group, exam: target.exam }) }, "Enter marks")),
+			el("div", { class: "section-title" }, "Marks entered (children with marks, of " + strength + ")"),
+			el("div", { class: "scroll" }, el("table", { class: "gd-table" },
+				el("tr", {}, el("th", {}, "Subject"), s.exams.map((e) => el("th", { class: "n" }, e.short))),
+				s.progress.map((p) => el("tr", {}, el("td", {}, p.subject), p.entered.map(cell))))),
+			s.reviews != null ? el("p", { class: "quiet", style: "margin-top:8px;font-size:13px" },
+				`Term report filled in by the class teacher for ${s.reviews} of ${strength} children.`) : null,
+			el("div", { class: "section-title" }, "Children"),
+			el("div", { class: "scroll" }, el("table", { class: "gd-table" },
+				el("tr", {}, el("th", {}, "Roll"), el("th", {}, "Name"), el("th", { class: "n" }, "Marks"), el("th", {}, "Grade"), el("th", {}, "")),
+				s.students.map((r) => el("tr", {},
+					el("td", {}, String(r.roll || "")), el("td", {}, r.name),
+					el("td", { class: "n" }, r.max ? [el("b", {}, r.percentage_text), el("small", {}, `${r.secured_text} / ${r.max}`)] : "—"),
+					el("td", {}, r.grade ? el("b", {}, r.grade) : "—"),
+					el("td", {}, el("a", { href: link({ student: r.student }), target: "_blank" }, "Print")))))),
+		];
+	}
+	async function publish(exam, on) {
+		if (on && !confirm(`Publish ${exam.title}? Parents will see the results on their phones, and teachers can no longer change the marks.`)) return;
+		busy = true; draw();
+		try { await call("publish", { exam: exam.exam, published: on ? 1 : 0 }, true); msg = { text: on ? `${exam.title} is published.` : `${exam.title} is no longer published.` }; await load(); }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		busy = false; draw();
+	}
+
+	// --- the year's exams (office) ------------------------------------------------------------
+	function examsCard() {
+		if (editing) return el("section", { class: "card" }, examForm());
+		return el("section", { class: "card" },
+			el("div", { class: "head" }, el("h3", {}, `Exams in ${page.year}`),
+				el("button", { type: "button", class: "small-btn", onclick: () => { editing = {}; draw(); } }, "Add an exam")),
+			page.terms.map((t) => [
+				el("div", { class: "section-title", style: "margin-top:4px" }, t),
+				page.exams.filter((e) => e.term === t).map((e) => el("div", { class: "exam-row" },
+					el("div", {}, el("b", {}, e.title), el("small", {}, `${e.short} · out of ${e.max} · ${e.grades_text}${e.published ? " · published" : ""}`)),
+					el("button", { type: "button", class: "small-btn", onclick: () => { editing = e; draw(); } }, "Edit"))),
+			]));
+	}
+	function examForm() {
+		const e = editing;
+		const f = el("form", { onsubmit: async (ev) => {
+			ev.preventDefault();
+			const v = Object.fromEntries(new FormData(f));
+			v.grades = JSON.stringify([...f.querySelectorAll("input[name=g]:checked")].map((x) => Number(x.value)));
+			busy = true;
+			try { page = await call("save_exam", { values: JSON.stringify({ ...v, grades: JSON.parse(v.grades) }), exam: e.exam }, true); editing = null; msg = { text: "Saved the exam." }; await load(); }
+			catch (err) { msg = { text: err.message, kind: "err" }; draw(); }
+			busy = false;
+		} },
+			el("div", { class: "head" }, el("h3", {}, e.exam ? `Change ${e.title}` : "Add an exam")),
+			field("Name, as printed", el("input", { type: "text", name: "title", value: e.title || "", required: true, maxlength: 80, placeholder: "e.g. Unit Test III" })),
+			el("div", { class: "pick" },
+				field("Short name (term report column)", el("input", { type: "text", name: "short_title", value: e.short || "", maxlength: 20, placeholder: "e.g. UT-III" })),
+				field("Kind", el("select", { name: "kind" }, page.kinds.map((k) => el("option", { value: k, selected: k === (e.kind || "Unit Test") }, k))))),
+			el("div", { class: "pick" },
+				field("Term", el("select", { name: "term" }, page.terms.map((t) => el("option", { value: t, selected: t === (e.term || "Term II") }, t)))),
+				field("Out of (per subject)", el("input", { type: "number", name: "max_marks", min: 1, max: 200, value: e.max || 50, required: true }))),
+			el("div", { class: "field" }, el("span", { style: "display:block;font-size:14px;font-weight:600;margin-bottom:6px" }, "Grades that write it"),
+				el("div", { class: "grades-pick" }, page.grades.map((g) => el("label", {}, el("input", { type: "checkbox", name: "g", value: g, checked: (e.grades || []).includes(g) }), `Grade ${g}`)))),
+			el("div", { class: "row-btns" },
+				el("button", { type: "submit", class: "btn" }, "Save"),
+				el("button", { type: "button", class: "sec", onclick: () => { editing = null; msg = null; draw(); } }, "Cancel")),
+			e.exam ? el("button", { type: "button", class: "link-btn", style: "margin-top:10px", onclick: async () => {
+				if (!confirm(`Remove ${e.title}?`)) return;
+				try { await call("delete_exam", { exam: e.exam }, true); editing = null; msg = { text: "Removed." }; await load(); }
+				catch (err) { msg = { text: err.message, kind: "err" }; draw(); }
+			} }, "Remove this exam") : null,
+			note());
+		return f;
+	}
+
+	load();
+})();
+</script>
+</body>
+</html>
