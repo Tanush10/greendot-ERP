@@ -69,6 +69,7 @@ def list_enquiries(view: str = "open", query: str = ""):
 		"admitted": {"status": ADMITTED},
 		"not joining": {"status": NOT_JOINING},
 	}.get(view, {})
+	filters["branch"] = ["is", "not set"]  # Green Dot Montessori's are on /montessori-enquiries
 	or_filters = None
 	query = " ".join((query or "").split())
 	if query:
@@ -91,10 +92,17 @@ def list_enquiries(view: str = "open", query: str = ""):
 
 
 def counts() -> dict:
+	ours = {"branch": ["is", "not set"]}
 	by_status = dict(
-		frappe.get_all(ENQUIRY, fields=["status", {"COUNT": "*", "as": "n"}], group_by="status", as_list=True)
+		frappe.get_all(
+			ENQUIRY,
+			filters=ours,
+			fields=["status", {"COUNT": "*", "as": "n"}],
+			group_by="status",
+			as_list=True,
+		)
 	)
-	due = frappe.db.count(ENQUIRY, {"status": ["in", OPEN], "next_follow_up": ["<=", today()]})
+	due = frappe.db.count(ENQUIRY, ours | {"status": ["in", OPEN], "next_follow_up": ["<=", today()]})
 	return {
 		"open": sum(by_status.get(s, 0) for s in OPEN),
 		"due": due,
@@ -197,6 +205,8 @@ def get_enquiry(name: str):
 def enquiry_doc(name):
 	if not frappe.db.exists(ENQUIRY, name):
 		frappe.throw(_("No such enquiry."), frappe.DoesNotExistError)
+	if frappe.db.get_value(ENQUIRY, name, "branch"):
+		frappe.throw(_("That is a Green Dot Montessori enquiry, on the Montessori enquiries page."))
 	return frappe.get_doc(ENQUIRY, name)
 
 

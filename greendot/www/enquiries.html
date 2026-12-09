@@ -235,8 +235,8 @@
 			e.source ? [el("dt", {}, "Heard about us"), el("dd", {}, e.source)] : null,
 			el("dt", {}, "Asked on"), el("dd", {}, e.asked)),
 			e.siblings.length ? el("div", { class: "sibling" }, (e.siblings.length === 1 ? "Brother or sister already here: " : "Brothers or sisters already here: ") +
-				e.siblings.map((s) => s.class_label ? `${s.name} (${s.class_label})` : s.name).join(", ")) : null,
-			e.admitted ? null : el("div", { class: "actions" }, el("button", { type: "button", class: "sec", onclick: () => { mode = "edit"; message = null; drawEnquiry(); } }, "Edit details")));
+				e.siblings.map((s) => s.class_label ? `${s.name} (${s.class_label})` : s.name).join(", ")) : "",
+			e.admitted ? "" : el("div", { class: "actions" }, el("button", { type: "button", class: "sec", onclick: () => { mode = "edit"; message = null; drawEnquiry(); } }, "Edit details")));
 		return card;
 	}
 

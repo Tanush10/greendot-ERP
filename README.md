@@ -498,6 +498,8 @@ Applicant forms are left as they are, unused.)
   (Entab's data has a separate run from 900 up); the office can type another, and a number already
   in use is refused.
 - The first admission into next year creates its Academic Year (1 April to 31 March) and classes.
+- Green Dot Montessori's enquiries are kept on their own page (`/montessori-enquiries`, below) and
+  don't appear here.
 
 ### Lead Manager
 
@@ -585,6 +587,17 @@ plan; this is the first part.
   admin, branch heads and centre heads can correct everything, move a child to another class (or
   branch, if they see more than one), mark them withdrawn (or undo it) and **add a new child**;
   teachers and the accountant can only look. Everyone sees only their own branches.
+- **Enquiries** (`/montessori-enquiries`, `greendot/montessori_enquiries.py`): families asking about
+  admission, branch by branch. The same steps as the International School's `/enquiries`: the
+  child, the branch, class (M0 to M4) and year they want, the parent and mobile, how they heard
+  about the school, dated notes, the next follow-up (due and overdue ones first) and the status
+  (New, Follow up, Visited, Not joining). Branch heads and centre heads see their own branch's
+  enquiries; the director and central admin see every branch's and can move an enquiry to another
+  branch. **Admit** adds the child to the branch's class in one step, as "Add a child" does: the
+  parent (reused if a brother or sister is at either school), the Student with its Reg. No. (the
+  page suggests the next one after the branch's highest) and the place on the class list; next
+  year's classes are made on the first admission into them. Teachers and the accountant don't see
+  enquiries. The dashboard's "New enquiries" tile opens the page and counts follow-ups due.
 - **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
   in each class this year, and removes them again.
 

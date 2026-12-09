@@ -28,7 +28,8 @@
 	.branch-chips { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; }
 	.tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 	@media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, 1fr); } }
-	.tile { background: var(--bg); border-radius: 14px; padding: 14px 16px; min-width: 0; }
+	.tile { background: var(--bg); border-radius: 14px; padding: 14px 16px; min-width: 0; text-decoration: none; display: block; }
+	a.tile:hover { background: var(--green-50); }
 	.tile .label { font-size: 13px; color: var(--muted); }
 	.tile .value { font-size: 30px; font-weight: 700; letter-spacing: -.02em; margin-top: 4px; color: var(--green-800); font-variant-numeric: tabular-nums; }
 	.tile .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
@@ -105,7 +106,7 @@
 	}
 	const num = (n) => (n || 0).toLocaleString("en-IN");
 	const pct = (n) => (n == null ? "–" : n + "%");
-	const tile = (label, value, sub) => el("div", { class: "tile" }, el("div", { class: "label" }, label), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
+	const tile = (label, value, sub, href) => el(href ? "a" : "div", { class: "tile", href }, el("div", { class: "label" }, label + (href ? " ›" : "")), el("div", { class: "value" }, value), sub ? el("div", { class: "sub" }, sub) : null);
 	const card = (title, extra, ...body) => el("section", { class: "card" + (extra.wide ? " wide" : "") }, el("div", { class: "head" }, el("h3", {}, title), extra.side || null), ...body);
 
 	let state = { branch: "all", day: "" };
@@ -147,7 +148,8 @@
 				? `${d.staff_today.present} in today` + (d.staff_today.away ? `, ${d.staff_today.away} away` : "") : "attendance not marked yet"),
 			tile(state.day ? "Attendance that day" : "Attendance today", pct(t.attendance),
 				t.classes ? `${t.classes_marked} of ${t.classes} classes marked` : "no classes yet"),
-			tile("New enquiries", num(t.enquiries.count), `${t.enquiries.month}` + (t.enquiries.admitted ? `, ${t.enquiries.admitted} admitted` : ""))));
+			tile("New enquiries", num(t.enquiries.count), `${t.enquiries.month}` + (t.enquiries.admitted ? `, ${t.enquiries.admitted} admitted` : "")
+				+ (t.enquiries.due ? `, ${t.enquiries.due} to follow up` : ""), d.links.some((l) => l.url === "/montessori-enquiries") ? "/montessori-enquiries" : null)));
 
 		const rows = d.rows;
 		const table = el("table", { class: "branches" },
@@ -173,7 +175,7 @@
 					b.wish ? el("a", { href: b.wish, target: "_blank", rel: "noopener", style: "color:var(--green-700);font-weight:600;font-size:13px" }, "Wish on WhatsApp ›") : null))));
 		const quick = el("div", { class: "quick" },
 			d.links.map((l) => el("a", { href: l.url }, el("b", {}, l.title + " ›"), el("small", {}, l.hint))),
-			el("div", { class: "soon" }, "Coming next: enquiries, documents and reports."));
+			el("div", { class: "soon" }, "Coming next: documents and reports."));
 
 		$("grid").replaceChildren(...[tiles,
 			card(state.branch === "all" && many ? "Branch overview" : "This branch", {}, table),

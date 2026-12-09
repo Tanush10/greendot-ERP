@@ -239,10 +239,13 @@ def new_enquiries(shown, day) -> dict:
 	everything = frappe.get_all("Admission Enquiry", filters=base, fields=["branch", "status"])
 	seen_all = set(shown) == set(branches()) and ALL_BRANCHES & set(frappe.get_roles())
 	mine = [e for e in everything if e.branch in shown or (seen_all and not e.branch)]
+	from greendot.montessori_enquiries import due_count
+
 	return {
 		"month": formatdate(start, "MMMM"),
 		"count": len(mine),
 		"admitted": sum(1 for e in mine if e.status == "Admitted"),
+		"due": due_count(shown),
 	}
 
 
@@ -304,7 +307,18 @@ def links() -> list[dict]:
 			"hint": "The day's register, leave requests, month summary",
 		},
 	]
+	from greendot.montessori_enquiries import can_open as can_open_enquiries
 	from greendot.montessori_fees import can_view as can_view_fees
+
+	if can_open_enquiries():
+		out.insert(
+			1,
+			{
+				"url": "/montessori-enquiries",
+				"title": "Enquiries",
+				"hint": "Families asking about admission, follow-ups, admit",
+			},
+		)
 
 	if can_view_fees():
 		out.append(
