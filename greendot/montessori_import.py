@@ -471,6 +471,9 @@ def run_import(children, academic_year):
 		from greendot.calendar_load import load_all
 
 		load_all()  # the Montessori calendar's branch events, now that the branches exist
+		from greendot.montessori_company import setup_banks
+
+		setup_banks()  # and each branch's bank
 		set_progress(
 			state="done", done=done, total=len(children), current="", failures=failures, created=created
 		)

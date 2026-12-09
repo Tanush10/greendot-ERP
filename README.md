@@ -668,9 +668,18 @@ plan; this is the first part.
   separate company, as the school decided. Every migrate makes sure the company **Green Dot
   Montessori** (abbreviation GDM) exists once the school's own company does, with the same country,
   currency, chart of accounts and holiday list, and gives the counter's Cash, Cheque, UPI and Online
-  their accounts in it (rename "School Bank Account - GDM" to Montessori's real bank in Desk).
-  Montessori staff still in the school's company move to it, with their attendance. Montessori fee
-  bills, receipts and new staff go to it from then on.
+  their accounts in it. Montessori staff still in the school's company move to it, with their
+  attendance. Montessori fee bills, receipts and new staff go to it from then on.
+- **Each branch's bank** (`BANKS` in `greendot/montessori_company.py`): the four accounts of Green
+  Dot Educational Trust become bank ledgers in Montessori's books, named by bank and the account
+  number's last four digits (ICICI Bank 0242: Bidaraguppe and Marsur; HDFC Bank 4303: RK, Chandapura
+  and Anekal; Union Bank of India 8529: AECS; Punjab National Bank 0036: Bellendur), each with a Bank
+  Account record holding its IFSC. Every branch gets **Fees paid into** (on the Branch in Desk) set to
+  its bank, and the counter puts that branch's cheque, UPI and online fees there; cash goes to Cash.
+  A branch whose Fees paid into is already set keeps it, so a change made in Desk stays. A branch
+  with none set uses "School Bank Account - GDM". /montessori-fees shows the month's money by where
+  it went. Full account numbers are not in the code: add them on the Bank Account records in Desk if
+  wanted.
 
 Still to come, in this order: enquiries, documents and reports. Staff appraisals are in the
 plan's third level.

@@ -406,6 +406,13 @@ def save_payment(allocations, received_on, mode, amount, reference_no, reference
 	pe.posting_date = received_on
 	pe.mode_of_payment = mode
 	pe.paid_to = get_bank_cash_account(mode, pe.company)["account"]
+	if mode != "Cash":  # a Montessori branch's cheque, UPI and online fees go into its own bank
+		branch = frappe.db.get_value(
+			"Student", frappe.db.get_value(INVOICE, allocations[0][0], "student"), "gd_branch"
+		)
+		own = branch and frappe.db.get_value("Branch", branch, "gd_bank_account")
+		if own and frappe.db.get_value("Account", own, "company") == pe.company:
+			pe.paid_to = own
 	pe.paid_to_account_currency = frappe.get_cached_value("Account", pe.paid_to, "account_currency")
 	pe.paid_amount = pe.received_amount = amount
 	pe.set("references", [])

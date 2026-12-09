@@ -134,6 +134,15 @@ def make_custom_fields():
 					"fieldtype": "Data",
 					"insert_after": "gd_address",
 				},
+				{
+					"fieldname": "gd_bank_account",
+					"label": "Fees paid into",
+					"fieldtype": "Link",
+					"options": "Account",
+					"insert_after": "gd_phone",
+					"description": "Green Dot Montessori: the bank ledger the branch's cheque, UPI and online "
+					"fees go into (the fee counter). Cash goes to the cash account.",
+				},
 			],
 			"Student": [
 				montessori_branch | {"insert_after": ADMISSION_FIELD},

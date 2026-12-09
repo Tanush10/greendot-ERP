@@ -112,6 +112,13 @@ def get_page(branch: str | None = None):
 		args,
 		as_dict=True,
 	)
+	into = frappe.db.sql(
+		f"""select ifnull(a.account_name, pe.paid_to) as account, sum(pe.paid_amount) as amount, count(*) as count
+		from (select pe.paid_to, pe.paid_amount {RECEIPTS} and pe.posting_date between %(month)s and %(day)s) pe
+		left join `tabAccount` a on a.name = pe.paid_to group by 1 order by 2 desc""",
+		args,
+		as_dict=True,
+	)
 	receipts_today = frappe.db.sql(f"select count(*) {RECEIPTS} and pe.posting_date = %(day)s", args)[0][0]
 	dues = owing(shown)
 	return {
@@ -127,6 +134,7 @@ def get_page(branch: str | None = None):
 		"before_erp": paid_before_erp(shown, start, end),
 		"months": months,
 		"modes": [{"mode": m.mode, "amount": flt(m.amount), "count": m.count} for m in modes],
+		"into": [{"account": r.account, "amount": flt(r.amount), "count": r.count} for r in into],
 		"branch_rows": branch_rows(shown, start, end, dues),
 		"dues": dues_summary(dues),
 		"can_take": can_take(MONTESSORI),

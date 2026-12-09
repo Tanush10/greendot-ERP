@@ -36,6 +36,8 @@
 	table.branches button { font: inherit; color: var(--green-700); font-weight: 600; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 	.scroll { overflow-x: auto; }
 	/* class names carry the branch ("M1 · Bidaraguppe"), so they need more room than on the overview */
+	.into-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+	.into-row b { font-weight: 600; white-space: nowrap; } .into-row small { color: var(--muted); font-weight: 400; }
 	#dues .bar-row { grid-template-columns: minmax(96px, 150px) 1fr auto; }
 	/* figures */
 	.hero { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
@@ -261,7 +263,10 @@
 				el("span", { class: "name" }, m.mode),
 				el("span", { class: "track" }, el("i", { style: `width:${(m.amount * 100) / maxMode}%;background:var(--bar)` })),
 				el("span", { class: "fig" }, money(m.amount), el("small", {}, plural(m.count, "receipt"))))))
-			: el("p", { class: "empty" }, `Nothing collected at the counter in ${f.month_name} yet.`));
+			: el("p", { class: "empty" }, `Nothing collected at the counter in ${f.month_name} yet.`),
+			f.into.length ? [el("div", { class: "section-title" }, `${f.month_name} by where it went`),
+				el("div", { class: "into" }, f.into.map((r) => el("div", { class: "into-row" },
+					el("span", {}, r.account), el("b", {}, money(r.amount), el("small", {}, " · " + plural(r.count, "receipt"))))))] : null);
 	}
 
 	let showTable = false;

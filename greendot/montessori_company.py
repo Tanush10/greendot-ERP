@@ -8,7 +8,11 @@ migrate (install.after_migrate) makes sure of it, so nobody has to set it up in 
   with the same country, currency, chart of accounts and holiday list (the branches close on the
   school's holidays), and the fee counter's Cash, Cheque, UPI and Online get accounts in it;
 - Montessori staff (Employees ticked gd_montessori) still in the school's company move to it, with
-  their attendance.
+  their attendance;
+- each of the branches' bank accounts (BANKS, from the school's list of December 2026) becomes a
+  bank ledger, and each branch gets its bank as "Fees paid into", so the fee counter puts a branch's
+  cheque, UPI and online fees into its own bank. A branch whose "Fees paid into" is already set (or
+  changed in Desk) keeps it.
 
 New Montessori staff, fee bills and receipts go to it from then on (montessori_staff.company()). Bills
 already brought in from the workbook in the school's books move when the workbook is brought in again
@@ -20,6 +24,40 @@ import frappe
 from greendot.montessori_staff import MONTESSORI_COMPANY, STAFF_FLAG
 
 ABBREVIATIONS = ("GDM", "GDMS", "GDMONT")
+BANK_FIELD = "gd_bank_account"  # Branch: the ledger its non-cash fees go into
+# Green Dot Montessori's bank accounts, all in the name of Green Dot Educational Trust, and the
+# branches that collect into each. The ledger is named with the account number's last four digits;
+# the full number is kept off the code (it can go on the Bank Account record in Desk).
+BANKS = (
+	{
+		"bank": "ICICI Bank",
+		"ifsc": "ICIC0004378",
+		"last4": "0242",
+		"type": "Savings",
+		"branches": ("Bidaraguppe", "Marsur"),
+	},
+	{
+		"bank": "HDFC Bank",
+		"ifsc": "HDFC0009207",
+		"last4": "4303",
+		"type": "Current",
+		"branches": ("RK", "Chandapura", "Anekal"),
+	},
+	{
+		"bank": "Union Bank of India",
+		"ifsc": "UBIN0912280",
+		"last4": "8529",
+		"type": "Current",
+		"branches": ("AECS",),
+	},
+	{
+		"bank": "Punjab National Bank",
+		"ifsc": "PUNB0215410",
+		"last4": "0036",
+		"type": "Savings",
+		"branches": ("Bellendur",),
+	},
+)
 
 
 def school_company() -> str | None:
@@ -35,6 +73,7 @@ def setup():
 	"""Make the company if it is missing, and move Montessori staff into it. Safe to repeat."""
 	if ensure_company():
 		move_staff()
+		setup_banks()
 
 
 def ensure_company() -> str | None:
@@ -112,3 +151,72 @@ def move_staff():
 			{"company": MONTESSORI_COMPANY, "department": department},
 			update_modified=False,
 		)
+
+
+# --- the branches' bank accounts -----------------------------------------------------------------
+
+
+def setup_banks():
+	"""A bank ledger for each of BANKS, and each branch's "Fees paid into". Safe to repeat; also run by
+	the Montessori import once it has made the branches."""
+	if not frappe.db.exists("Company", MONTESSORI_COMPANY):
+		return
+	from greendot.calendar_load import match_branch
+
+	branches = frappe.get_all("Branch", filters={"gd_montessori": 1}, fields=["name", BANK_FIELD])
+	for bank in BANKS:
+		ledger = bank_ledger(bank)
+		bank_account(bank, ledger)
+		for wanted in bank["branches"]:
+			found = match_branch(wanted, [b.name for b in branches])
+			current = next((b.get(BANK_FIELD) for b in branches if b.name == found), None)
+			if found and not current:
+				frappe.db.set_value("Branch", found, BANK_FIELD, ledger, update_modified=False)
+
+
+def bank_ledger(bank) -> str:
+	name = f"{bank['bank']} {bank['last4']}"
+	found = frappe.db.get_value("Account", {"company": MONTESSORI_COMPANY, "account_name": name}, "name")
+	if found:
+		return found
+	group = frappe.db.get_value(
+		"Account",
+		{"company": MONTESSORI_COMPANY, "account_type": "Bank", "is_group": 1},
+		"name",
+		order_by="lft asc",
+	)
+	doc = frappe.get_doc(
+		{
+			"doctype": "Account",
+			"account_name": name,
+			"company": MONTESSORI_COMPANY,
+			"parent_account": group,
+			"account_type": "Bank",
+			"is_group": 0,
+		}
+	)
+	doc.flags.ignore_permissions = True
+	doc.insert()
+	return doc.name
+
+
+def bank_account(bank, ledger):
+	"""ERPNext's Bank Account record for the ledger (bank, IFSC), for reconciling statements later."""
+	if frappe.db.exists("Bank Account", {"account": ledger}):
+		return
+	if not frappe.db.exists("Bank", bank["bank"]):
+		frappe.get_doc({"doctype": "Bank", "bank_name": bank["bank"]}).insert(ignore_permissions=True)
+	doc = frappe.get_doc(
+		{
+			"doctype": "Bank Account",
+			"account_name": f"Green Dot Educational Trust {bank['last4']}",
+			"bank": bank["bank"],
+			"account": ledger,
+			"company": MONTESSORI_COMPANY,
+			"is_company_account": 1,
+			"branch_code": bank["ifsc"],
+		}
+	)
+	doc.flags.ignore_permissions = True
+	doc.flags.ignore_mandatory = True
+	doc.insert()
