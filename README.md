@@ -610,6 +610,16 @@ plan; this is the first part.
     numbered `BC/2026-27/001` and `LC/2026-27/001` and printed on one A4 page with the progress
     report's header and footer at `/montessori-certificate`. Montessori Certificate keeps what was
     printed, so a reprint is the same certificate; the page warns if fees are still due.
+- **Reports** (`/montessori-analytics`, `greendot/montessori_analytics.py`): eight reports, each for
+  one branch or every branch side by side, for the school year or one of its months, each with
+  **Download Excel** (a sheet per table) and **Print / Save as PDF** (A4, landscape for wide ones):
+  management summary (a row per branch), children by branch and class, admissions (by branch,
+  month, source and class, conversion, why families didn't join), attendance (by branch and class,
+  late and early, children below 75%), fee collection (billed, paid, owed, by month, mode, bank and
+  class), staff strength (roles, children per teacher, staff attendance, leave), retention (of the
+  children here this year, how many are still here; leaving reasons and months) and progress report
+  status (not started, in progress, finished, by class). The director and central admin see every
+  branch, branch and centre heads their own, the accountant only fees; teachers don't see reports.
 - **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
   in each class this year, and removes them again.
 
@@ -747,7 +757,7 @@ plan; this is the first part.
   it went. Full account numbers are not in the code: add them on the Bank Account records in Desk if
   wanted.
 
-Still to come: reports. Staff appraisals are in the
+All of the plan's first two levels are built. Staff appraisals are in the
 plan's third level.
 
 ### Frappe Cloud

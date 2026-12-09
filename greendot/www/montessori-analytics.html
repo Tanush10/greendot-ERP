@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Reports · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style id="page-size"></style>
+<style>
+	main { max-width: 1040px; }
+	.wrap { max-width: 1008px; }
+	.chips { margin-bottom: 12px; }
+	.controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+	.controls select { width: auto; flex: 0 1 auto; min-width: 150px; }
+	.controls .grow { flex: 1; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; color: var(--green-800); cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+	.sec:hover { background: var(--green-50); }
+	.sec.primary { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+	.print-head { display: none; }
+	.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+	.tile { background: var(--bg); border-radius: 14px; padding: 13px 15px; min-width: 0; }
+	.tile .label { font-size: 13px; color: var(--muted); }
+	.tile .value { font-size: 26px; font-weight: 700; letter-spacing: -.02em; margin-top: 3px; color: var(--green-800); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+	.tile .sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+	.scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+	table.rep { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+	.rep th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding: 0 9px 8px; vertical-align: bottom; line-height: 1.25; }
+	.rep th.t, .rep td.t { text-align: left; }
+	.rep th:first-child, .rep td:first-child { padding-left: 0; }
+	.rep td { padding: 8px 9px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+	.rep td.t { white-space: normal; min-width: 90px; }
+	.rep tr.total td { font-weight: 700; border-top: 2px solid #cfd8d3; }
+	.rep td .meter { height: 4px; border-radius: 2px; background: #e8eeea; margin-top: 4px; min-width: 48px; }
+	.rep td .meter i { display: block; height: 100%; border-radius: 2px; background: var(--green-700); }
+	.rep td .meter.low i { background: var(--amber); }
+	.rep td.none { color: #b5c0b9; }
+	.note-line { margin: 10px 0 0; font-size: 12.5px; color: var(--muted); }
+	.empty { color: var(--muted); font-size: 14px; margin: 0; }
+	[hidden] { display: none !important; }
+	@media print {
+		body { background: #fff; }
+		header.top, #controls, footer { display: none !important; }
+		main { max-width: none; padding: 0; }
+		.card { box-shadow: none; margin: 0 0 5mm; padding: 0; border-radius: 0; break-inside: avoid; }
+		.card.first { margin-top: 0; }
+		.print-head { display: block; border-bottom: 2px solid var(--green-700); padding-bottom: 3mm; margin-bottom: 4mm; }
+		.print-head b { display: block; font-size: 18px; color: var(--green-800); }
+		.print-head span { font-size: 12px; color: var(--muted); }
+		.tile { padding: 2.5mm 3mm; border: 1px solid #e3e9e5; background: #fff; }
+		.tile .value { font-size: 18px; }
+		.scroll { overflow: visible; }
+		table.rep { font-size: 10.5px; }
+		.rep td { padding: 4px 6px; }
+		.rep tr { break-inside: avoid; }
+		.rep td .meter { display: none; }
+	}
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Reports</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first" id="controls">
+		<div class="chips" id="reports" role="group" aria-label="Report"></div>
+		<div class="controls">
+			<select id="branch" aria-label="Branch"></select>
+			<select id="period" aria-label="Period"></select>
+			<span class="grow"></span>
+			<a class="sec" id="excel" href="#">Download Excel</a>
+			<button type="button" class="sec primary" id="print">Print / Save as PDF</button>
+		</div>
+	</section>
+	<div id="body"></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_analytics.";
+	const $ = (id) => document.getElementById(id);
+	let page = null;
+	const state = { report: "", branch: "all", period: "year" };
+
+	async function call(method, args) {
+		const res = await fetch(API + method + "?" + new URLSearchParams(args || {}), { headers: { Accept: "application/json" } });
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-analytics"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) { /* none */ }
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const card = (...kids) => el("section", { class: "card" }, ...kids);
+
+	// --- numbers -----------------------------------------------------------------------------
+	const indian = (n, digits = 0) => Number(n).toLocaleString("en-IN", { maximumFractionDigits: digits, minimumFractionDigits: digits });
+	function money(n) {
+		const v = Math.abs(n);
+		if (v >= 1e7) return "₹" + indian(n / 1e7, 2) + " Cr";
+		if (v >= 1e5) return "₹" + indian(n / 1e5, 2) + " L";
+		return "₹" + indian(n);
+	}
+	function show(value, kind, full) {
+		if (value === "") return "";
+		if (value == null) return "—";
+		if (kind === "money") return full ? "₹" + indian(value) : money(value);
+		if (kind === "pct") return indian(value, 1).replace(/\.0$/, "") + "%";
+		if (kind === "dec") return indian(value, 1).replace(/\.0$/, "");
+		if (kind === "int") return indian(value);
+		return String(value);
+	}
+
+	// --- drawing -----------------------------------------------------------------------------
+	function drawControls() {
+		$("reports").replaceChildren(...page.reports.map((r) => el("button", { type: "button", "aria-pressed": String(state.report === r.key),
+			onclick: () => { state.report = r.key; load(); } }, r.label)));
+		const args = new URLSearchParams({ report: state.report, branch: state.branch, period: state.period });
+		$("excel").href = API + "download?" + args;
+		const url = new URL(location.href);
+		url.search = args.toString();
+		history.replaceState(null, "", url);
+	}
+
+	function drawTable(t) {
+		const cls = (c) => c.kind === "text" ? "t" : "";
+		const cell = (v, c, i) => {
+			const td = el("td", { class: cls(c) + (v == null ? " none" : "") }, show(v, c.kind, c.kind === "money" && Math.abs(v) < 1e5));
+			if (c.kind === "pct" && v != null && v !== "") td.append(el("div", { class: "meter" + (v < 75 ? " low" : "") }, el("i", { style: `width:${Math.max(0, Math.min(100, v))}%` })));
+			return td;
+		};
+		if (!t.rows.length) return card(el("div", { class: "head" }, el("h3", {}, t.title)), el("p", { class: "empty" }, "Nothing in this period."));
+		const body = t.rows.map((r) => el("tr", {}, t.columns.map((c, i) => cell(r[i], c, i))));
+		if (t.total) body.push(el("tr", { class: "total" }, t.columns.map((c, i) => cell(t.total[i], c, i))));
+		return card(el("div", { class: "head" }, el("h3", {}, t.title), el("span", { class: "quiet" }, t.rows.length === 1 ? "1 row" : `${t.rows.length} rows`)),
+			el("div", { class: "scroll" }, el("table", { class: "rep" },
+				el("thead", {}, el("tr", {}, t.columns.map((c) => el("th", { class: cls(c) }, c.label)))),
+				el("tbody", {}, body))),
+			t.note ? el("p", { class: "note-line" }, t.note) : null);
+	}
+
+	async function load() {
+		drawControls();
+		$("body").replaceChildren(card(el("p", { class: "empty" }, "Loading…")));
+		let r;
+		try { r = await call("get_report", state); }
+		catch (e) { $("body").replaceChildren(card(el("div", { class: "note err", style: "margin:0" }, e.message))); return; }
+		const wide = r.tables.some((t) => t.columns.length > 8);
+		$("page-size").textContent = `@page { size: A4 ${wide ? "landscape" : "portrait"}; margin: 12mm; }`;
+		$("body").replaceChildren(
+			el("section", { class: "card" },
+				el("div", { class: "print-head" }, el("b", {}, `Green Dot Montessori · ${r.title}`), el("span", {}, `${r.branch_label} · ${r.period_label} · made ${r.made}`)),
+				el("div", { class: "head" }, el("h3", {}, r.title), el("span", { class: "quiet" }, `${r.branch_label} · ${r.period_label}`)),
+				el("div", { class: "tiles" }, r.tiles.map((t) => el("div", { class: "tile" }, el("div", { class: "label" }, t.label),
+					el("div", { class: "value" }, show(t.value, t.kind)), t.sub ? el("div", { class: "sub" }, t.sub) : null)))),
+			...r.tables.map(drawTable));
+	}
+
+	async function start() {
+		try { page = await call("get_page"); }
+		catch (e) { $("controls").hidden = true; $("body").replaceChildren(el("section", { class: "card first" }, el("div", { class: "note err", style: "margin:0" }, e.message))); return; }
+		$("dashboard").hidden = !page.dashboard;
+		const params = new URLSearchParams(location.search);
+		state.report = page.reports.some((r) => r.key === params.get("report")) ? params.get("report") : page.reports[0].key;
+		if (page.branches.includes(params.get("branch"))) state.branch = params.get("branch");
+		if (page.periods.some((p) => p.value === params.get("period"))) state.period = params.get("period");
+		$("branch").replaceChildren(...[page.branches.length > 1 ? el("option", { value: "all" }, "All branches") : null,
+			...page.branches.map((b) => el("option", { value: b }, b))].filter(Boolean));
+		if (page.branches.length === 1) state.branch = page.branches[0];
+		$("branch").value = state.branch;
+		$("period").replaceChildren(...page.periods.map((p) => el("option", { value: p.value }, p.label)));
+		$("period").value = state.period;
+		$("branch").addEventListener("change", () => { state.branch = $("branch").value; load(); });
+		$("period").addEventListener("change", () => { state.period = $("period").value; load(); });
+		$("print").addEventListener("click", () => window.print());
+		load();
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>
