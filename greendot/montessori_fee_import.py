@@ -20,8 +20,10 @@ fees collected before the ERP" ledger, keeping its date, mode and receipt number
 It is not a receipt here, so the fee counter's day's collection doesn't count it. The accountant
 moves that ledger's balance to the bank and cash accounts with the opening balances.
 
-The bills go to Green Dot Montessori's own company if one is set up (named "Green Dot Montessori"),
-otherwise to the school's (montessori_staff.company()).
+The bills go to Green Dot Montessori's own company (montessori_company.py; the school's only until
+that is made). Bills brought in earlier into the school's books move when the workbook is brought in
+again: the old bill and its payments are cancelled and the child is billed afresh in Montessori's,
+except a bill paid at a counter since, which stays where it is.
 
 Uploading shows a preview and changes nothing. A child whose rows can't be read (an amount that isn't
 a number) is left out and listed: correct the workbook and upload it again. Running it again skips
@@ -236,7 +238,8 @@ def plan(sheets):
 	if not year:
 		errors.append({"branch": "", "reason": _("No academic year covers today.")})
 		return {"year": year, "bills": [], "errors": errors, "problems": [], "notes": {}, "branches": {}}
-	billed = set(frappe.get_all(INVOICE, filters=imported_filters(year), pluck="student"))
+	billed = set(frappe.get_all(INVOICE, filters=imported_filters(year, company()), pluck="student"))
+	elsewhere = billed_elsewhere(year)
 	branches = {}
 	for sheet in sheets:
 		branch = " ".join(sheet["sheet"].split())[:60]
@@ -251,7 +254,7 @@ def plan(sheets):
 			continue
 		b = branches.setdefault(
 			branch,
-			{"branch": branch, "children": 0, "bills": 0, "already": 0, "left_out": 0}
+			{"branch": branch, "children": 0, "bills": 0, "already": 0, "moving": 0, "left_out": 0}
 			| {k: 0.0 for k in ("charged", "paid", "owed")},
 		)
 		here = children_here(branch)
@@ -267,7 +270,8 @@ def plan(sheets):
 				continue
 			seen[student] = block["row"]
 			b["children"] += 1
-			if student in billed:
+			old = elsewhere.get(student)
+			if student in billed or (old and old["paid_here"]):
 				b["already"] += 1
 				continue
 			bill, trouble = work_out(block, fees, start, notes, where)
@@ -279,6 +283,9 @@ def plan(sheets):
 				notes["no_fees"].append(where)
 				continue
 			bill |= where | {"student": student, "reg": block["reg"], "program": block["program"]}
+			if old:
+				bill["move"] = old["name"]
+				b["moving"] += 1
 			bills.append(bill)
 			b["bills"] += 1
 			b["charged"] += bill["total"]
@@ -292,6 +299,17 @@ def plan(sheets):
 		"notes": dict(notes),
 		"branches": branches,
 	}
+
+
+def billed_elsewhere(year) -> dict:
+	"""{Student: {name, paid_here}} for bills from the workbook in another company's books."""
+	bills = frappe.get_all(
+		INVOICE,
+		filters=imported_filters(year) | {"company": ["!=", company()]},
+		fields=["name", "student"],
+	)
+	counter = paid_here([b.name for b in bills])
+	return {b.student: {"name": b.name, "paid_here": b.name in counter} for b in bills}
 
 
 def children_here(branch) -> dict:
@@ -492,6 +510,7 @@ def summarise(result):
 		"errors": result["errors"],
 		"problems": result["problems"],
 		"bills": len(result["bills"]),
+		"moving": sum(1 for b in result["bills"] if b.get("move")),
 		"payments": sum(len(b["payments"]) for b in result["bills"]),
 		"branches": branches,
 		"heads": [{"head": h} | heads[h] for h, _m in HEADS if h in heads],
@@ -513,11 +532,15 @@ def run_import(bills, year, due_on):
 	try:
 		accounts = setup_accounts()
 		start, _end = year_dates(year)
-		already = set(frappe.get_all(INVOICE, filters=imported_filters(year), pluck="student"))
+		already = set(
+			frappe.get_all(INVOICE, filters=imported_filters(year, accounts["company"]), pluck="student")
+		)
 		for b in bills:
 			if b["student"] not in already:
 				frappe.db.savepoint("bill")
 				try:
+					if b.get("move"):
+						move_out(b["move"])
 					make_bill(b, year, start, getdate(due_on), accounts)
 					already.add(b["student"])
 					made += 1
@@ -678,14 +701,52 @@ def make_bill(b, year, start, due_on, accounts):
 # --- what has been brought in, and taking it away again -----------------------------------------
 
 
-def imported_filters(year) -> dict:
+def imported_filters(year, in_company=None) -> dict:
+	"""This year's bills from the workbook (in one company's books, if given)."""
 	start, end = year_dates(year)
 	return {
 		"docstatus": 1,
 		"remarks": ["like", MARK + ":%"],
 		"posting_date": ["between", [start, end]],
 		"student": ["is", "set"],
-	}
+	} | ({"company": in_company} if in_company else {})
+
+
+def move_out(bill):
+	"""Cancel a bill from the workbook in the school's books, so the child is billed in Montessori's."""
+	if paid_here([bill]):
+		frappe.throw(
+			_("Paid at a counter since, so it stays in {0}'s books.").format(
+				frappe.db.get_value(INVOICE, bill, "company")
+			)
+		)
+	cancel_bill(bill, journals_of([bill])[bill])
+
+
+def journals_of(bills) -> dict:
+	"""{bill: the Journal Entries paying it}."""
+	journals = defaultdict(set)
+	for j in frappe.get_all(
+		"Journal Entry Account",
+		filters={
+			"parenttype": "Journal Entry",
+			"reference_type": INVOICE,
+			"reference_name": ["in", bills or [""]],
+			"docstatus": 1,
+		},
+		fields=["parent", "reference_name"],
+	):
+		journals[j.reference_name].add(j.parent)
+	return journals
+
+
+def cancel_bill(bill, journals):
+	"""Cancel the workbook's payments of a bill, then the bill."""
+	for name in journals:
+		remark = frappe.db.get_value("Journal Entry", name, "user_remark") or ""
+		if remark.startswith(MARK):
+			cancel("Journal Entry", name)
+	cancel(INVOICE, bill)
 
 
 def imported_bills(year) -> list[str]:
@@ -717,7 +778,10 @@ def brought_in(year) -> dict | None:
 		for r in rows
 	]
 	bills = imported_bills(year)
+	elsewhere = billed_elsewhere(year)
 	return {
+		"elsewhere": len(elsewhere),
+		"elsewhere_paid_here": sum(1 for b in elsewhere.values() if b["paid_here"]),
 		"branches": branches,
 		"totals": {k: sum(b[k] for b in branches) for k in ("children", "charged", "paid", "owed")},
 		"paid_here": len(paid_here(bills)),
@@ -731,29 +795,14 @@ def run_remove(year):
 	failures, done, kept = [], 0, 0
 	set_progress(kind="remove", state="running", done=0, total=len(bills), failures=[])
 	try:
-		journals = defaultdict(set)
-		for j in frappe.get_all(
-			"Journal Entry Account",
-			filters={
-				"parenttype": "Journal Entry",
-				"reference_type": INVOICE,
-				"reference_name": ["in", bills or [""]],
-				"docstatus": 1,
-			},
-			fields=["parent", "reference_name"],
-		):
-			journals[j.reference_name].add(j.parent)
+		journals = journals_of(bills)
 		for bill in bills:
 			if bill in keep:
 				kept += 1
 			else:
 				frappe.db.savepoint("bill")
 				try:
-					for name in journals[bill]:
-						remark = frappe.db.get_value("Journal Entry", name, "user_remark") or ""
-						if remark.startswith(MARK):
-							cancel("Journal Entry", name)
-					cancel(INVOICE, bill)
+					cancel_bill(bill, journals[bill])
 				except Exception as e:
 					frappe.db.rollback(save_point="bill")
 					failures.append({"name": bill, "reason": strip_message(e)})

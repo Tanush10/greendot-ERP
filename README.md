@@ -611,9 +611,10 @@ plan; this is the first part.
   branch's fees, paid and owed, fee by fee, and lists (with downloads) children not found here,
   overpayments, Balance Fees that differ from fees less payments and payments with no date. Running it
   again skips children already billed; **Remove** cancels the bills and their payments (not any paid
-  at a counter since). The bills go to a company named **Green Dot Montessori** if one is set up in
-  Desk, otherwise to the school's company. Montessori children's dues are left out of the
-  International School's dues list (`/overview`).
+  at a counter since). The bills go to Green Dot Montessori's own company (below). Bills brought in
+  before that company existed move to it when the workbook is brought in again: the old bill and its
+  payments are cancelled and made again there, except a bill paid at a counter since, which stays.
+  Montessori children's dues are left out of the International School's dues list (`/overview`).
 
 - **Fees** (`/montessori-fees`, `greendot/montessori_fees.py`): the same as the fees on the
   International School's overview, for the Montessori branches. Fees collected today, this month and
@@ -630,6 +631,13 @@ plan; this is the first part.
   counter refuses the other school's children, and the International School's overview no longer
   counts Montessori receipts. A Montessori role has no rights on payments in Desk, so the counter
   saves its receipt as Administrator and then puts it in their name.
+- **Its own books** (`greendot/montessori_company.py`): Green Dot Montessori's fees and accounts are a
+  separate company, as the school decided. Every migrate makes sure the company **Green Dot
+  Montessori** (abbreviation GDM) exists once the school's own company does, with the same country,
+  currency, chart of accounts and holiday list, and gives the counter's Cash, Cheque, UPI and Online
+  their accounts in it (rename "School Bank Account - GDM" to Montessori's real bank in Desk).
+  Montessori staff still in the school's company move to it, with their attendance. Montessori fee
+  bills, receipts and new staff go to it from then on.
 
 Still to come, in this order: enquiries, documents and reports. Staff appraisals are in the
 plan's third level.

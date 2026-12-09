@@ -33,6 +33,9 @@ def setup_site():
 	make_roles()
 	make_custom_fields()
 	setup_payment_modes()  # Cash, Cheque, UPI and Online for the fee counter
+	from greendot import montessori_company
+
+	montessori_company.setup()  # Green Dot Montessori's own books
 	brand_site()
 	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
 	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)

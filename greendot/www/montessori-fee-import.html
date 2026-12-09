@@ -180,7 +180,14 @@
 			table(["Branch", "Children", "Fees", "Paid", "Still owed"],
 				b.branches.map((r) => [r.branch, n(r.children), rs(r.charged), rs(r.paid), rs(r.owed)]),
 				[1, 2, 3, 4], ["Total", n(t.children), rs(t.charged), rs(t.paid), rs(t.owed)]),
+			b.elsewhere > b.elsewhere_paid_here
+				? note(pl(b.elsewhere - b.elsewhere_paid_here, "bill is", "bills are") + " still in the International " +
+					"School's books, brought in before Green Dot Montessori had its own. Upload the workbook again " +
+					"below to move them to " + page.company + ".", "warn")
+				: null,
 			el("p", { class: "muted" }, "Billed to " + page.company + "." +
+				(b.elsewhere_paid_here ? " " + pl(b.elsewhere_paid_here, "bill stays", "bills stay") +
+					" in the International School's books, paid at a counter since." : "") +
 				(b.paid_here ? " " + pl(b.paid_here, "child has", "children have") + " paid at a counter since; " +
 					"Remove keeps their bills." : "")),
 			el("button", { class: "plain", id: "gd-remove", onclick: removeAll }, "Remove the fees brought in"));
@@ -228,7 +235,10 @@
 					table(["Branch", "Problem"], p.errors.map((r) => [r.branch, r.reason]))]
 				: note(pl(p.bills, "fee bill", "fee bills") + " to make for " + p.year + ", with " +
 					pl(p.payments, "payment", "payments") + ": fees " + rs(t.charged) + ", paid " + rs(t.paid) +
-					", still owed " + rs(t.owed) + ". They go to " + p.company + ".", p.bills ? "good" : null),
+					", still owed " + rs(t.owed) + ". They go to " + p.company + "." +
+					(p.moving ? " " + pl(p.moving, "child's bill moves", "children's bills move") + " there from the " +
+						"International School's books: the old bill and its payments are cancelled and made again." : ""),
+					p.bills ? "good" : null),
 			p.branches.length ? table(
 				["Branch", "Children found", "Billed already", "To bill", "Left out", "Fees", "Paid", "Still owed"],
 				p.branches.map((b) => [b.branch, n(b.children), b.already ? n(b.already) : "", n(b.bills),
