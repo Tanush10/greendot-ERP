@@ -2,7 +2,7 @@
  "actions": [],
  "autoname": "hash",
  "creation": "2026-12-08 12:00:00.000000",
- "description": "A WhatsApp message the office opened for a child's parent from /overview: a birthday wish, an absence message or a fee reminder. Logged so the rest of the office can see it's done.",
+ "description": "A WhatsApp message to or from a parent: opened in WhatsApp by the office, or sent through the WhatsApp Business API (with Meta's delivery status), and parents' replies. Logged so the office can see it's done and nobody sends it twice.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
@@ -12,7 +12,25 @@
   "column_break_1",
   "day",
   "mobile",
-  "amount"
+  "amount",
+  "section_whatsapp",
+  "status",
+  "text",
+  "error",
+  "school",
+  "branch",
+  "column_break_2",
+  "template",
+  "params",
+  "phone_number_id",
+  "wa_id",
+  "reference_doctype",
+  "reference_name",
+  "automatic",
+  "attempts",
+  "next_try",
+  "sent_at",
+  "status_at"
  ],
  "fields": [
   {
@@ -21,7 +39,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Kind",
-   "options": "Birthday\nAbsence\nFee reminder",
+   "options": "Absence\nFee reminder\nBirthday\nFee receipt\nNotice\nParent wrote\nOffice reply\nTest",
    "reqd": 1
   },
   {
@@ -31,7 +49,7 @@
    "in_standard_filter": 1,
    "label": "Student",
    "options": "Student",
-   "reqd": 1,
+   "reqd": 0,
    "search_index": 1
   },
   {
@@ -47,7 +65,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "description": "The birthday, the day the child was absent, or the day of the fee reminder.",
+   "description": "The birthday, the day of the absence, reminder, payment or notice, or the day it was written.",
    "fieldname": "day",
    "fieldtype": "Date",
    "in_list_view": 1,
@@ -59,7 +77,7 @@
   {
    "fieldname": "mobile",
    "fieldtype": "Data",
-   "label": "Sent to mobile",
+   "label": "Mobile",
    "reqd": 1
   },
   {
@@ -68,10 +86,112 @@
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount owed"
+  },
+  {
+   "fieldname": "section_whatsapp",
+   "fieldtype": "Section Break",
+   "label": "WhatsApp"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "\nOpened in WhatsApp\nQueued\nSent\nDelivered\nRead\nFailed\nReceived",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "text",
+   "fieldtype": "Small Text",
+   "label": "Message"
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Problem",
+   "depends_on": "eval:doc.status == 'Failed'"
+  },
+  {
+   "fieldname": "school",
+   "fieldtype": "Select",
+   "label": "School",
+   "options": "\nInternational\nMontessori"
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "template",
+   "fieldtype": "Data",
+   "label": "Template"
+  },
+  {
+   "fieldname": "params",
+   "fieldtype": "Small Text",
+   "label": "Template values",
+   "hidden": 1
+  },
+  {
+   "fieldname": "phone_number_id",
+   "fieldtype": "Data",
+   "label": "Sent from (phone number ID)"
+  },
+  {
+   "fieldname": "wa_id",
+   "fieldtype": "Data",
+   "label": "WhatsApp message ID",
+   "search_index": 1
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "For",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Record",
+   "options": "reference_doctype"
+  },
+  {
+   "fieldname": "automatic",
+   "fieldtype": "Check",
+   "label": "Sent automatically",
+   "default": "0"
+  },
+  {
+   "fieldname": "attempts",
+   "fieldtype": "Int",
+   "label": "Tries",
+   "default": "0"
+  },
+  {
+   "fieldname": "next_try",
+   "fieldtype": "Datetime",
+   "label": "Next try"
+  },
+  {
+   "fieldname": "sent_at",
+   "fieldtype": "Datetime",
+   "label": "Sent at"
+  },
+  {
+   "fieldname": "status_at",
+   "fieldtype": "Datetime",
+   "label": "Status at"
   }
  ],
  "in_create": 1,
- "modified": "2026-12-08 12:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "Parent Message",
@@ -82,7 +202,8 @@
    "read": 1,
    "report": 1,
    "export": 1,
-   "delete": 1
+   "delete": 1,
+   "write": 1
   },
   {
    "role": "Academics User",

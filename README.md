@@ -352,6 +352,62 @@ number, and is logged as a **Parent Message**, so the rest of the office sees "�
 All messages, including birthday wishes, are in Desk under **Parent Message**, with who sent each
 and when.
 
+### WhatsApp from the school's numbers
+
+Once it is set up, messages to parents go out from the school's own WhatsApp numbers through Meta's
+WhatsApp Business API (Cloud API), without anyone opening WhatsApp (`greendot/whatsapp.py`,
+`greendot/whatsapp_auto.py`). Until then every button works as above.
+
+**What sends**
+
+- The existing buttons: **Message** (absence), **Send wish** and **Remind** on /overview and
+  /montessori-fees now send straight away from the school's number, with the same "✓ Sent by" mark.
+- **Send to all**: "Send to all not messaged yet" in the overview's absent list, "Remind all
+  overdue" on both dues lists (families reminded in the past week are left out), and "Remind them
+  all on WhatsApp" on a Montessori circular (parents who haven't read or acknowledged it).
+- **Automatic**, each turned on in WhatsApp Settings:
+  - absence messages once a day at a set time (10:30 am by default), both schools, skipping
+    children the office already messaged;
+  - birthday wishes (International School) on school days, belated after a holiday;
+  - a fee receipt message when fees are taken at the counter;
+  - a message when a notice (International) or a circular to parents (Montessori) is posted,
+    one per parent's number;
+  - fee reminders on a chosen day each month, for overdue fees.
+- Messages that nobody tapped wait for 8 am to 8 pm. They go to the first parent on the child's
+  record. A Montessori branch's messages go from its own number if it has one, then from a
+  Montessori number, then from the first number.
+
+**/whatsapp** (office, accounts, Montessori director, central admin and accountant) shows whether
+sending is on, the school numbers, the automatic messages, every message of a day with Meta's
+status (Queued, Sent, Delivered, Read, Failed with the reason in plain words, and **Try again**),
+**Parents' replies** from the past week with a reply box (WhatsApp allows written answers within
+24 hours of the parent's last message), and **Templates**: the wording to submit to Meta for each
+message. The System Manager also sees the webhook address and verify token, and can send a test.
+
+If Meta is busy, a message is tried again after 2, 10 and 30 minutes. A problem with the whole
+account (an expired token, a payment problem) shows at the top of /whatsapp.
+
+**Setting it up** (once, by the System Manager)
+
+1. In Meta Business Suite, create a WhatsApp Business Account and add the school's numbers to
+   the Cloud API. A number already used in the WhatsApp Business app can be brought over
+   ("coexistence") or moved; a moved number can no longer be used in the app.
+2. Create a System User with a permanent access token (`whatsapp_business_messaging`,
+   `whatsapp_business_management`) and add a payment method.
+3. Submit the five templates from /whatsapp → Templates (names `gd_absence`, `gd_fee_reminder`,
+   `gd_fee_receipt`, `gd_notice`, `gd_birthday`). Meta treats birthday greetings as marketing,
+   which costs more than the others (utility).
+4. In Desk, **WhatsApp Settings**: tick sending on, paste the access token and the app secret, add
+   each number with its phone number ID, school and (for one Montessori branch) branch, add the
+   approved templates, and tick the automatic messages wanted.
+5. In the Meta app, WhatsApp → Configuration: paste the callback URL and verify token from
+   /whatsapp, and subscribe to **messages**. This needs the live site (a public https address); on
+   the laptop, delivery reports and replies can't arrive.
+6. Send a test from /whatsapp.
+
+For testing without Meta, `whatsapp_graph_url` in `site_config.json` points the sending at a stand-in
+server.
+
 ### Students
 
 `/students` (`greendot/students.py`) is the office's page for looking after one child at a time,

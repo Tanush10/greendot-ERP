@@ -388,6 +388,9 @@ def take_payment(
 		pe.remarks = payment_remarks(student, mode, reference_no, reference_date, bank_name, note)
 		pe.insert()
 		pe.submit()
+	from greendot.whatsapp_auto import payment_received
+
+	payment_received(student, amount, pe.name, received_on)
 	return {
 		"receipt": pe.name,
 		"amount": inr(amount),

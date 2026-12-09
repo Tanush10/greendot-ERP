@@ -3,9 +3,10 @@
 """Messages to parents on WhatsApp: birthday wishes, absence messages and fee reminders.
 
 The office taps a button on /overview and WhatsApp opens (the app on a phone, WhatsApp Web on a
-computer) with the message typed out to the parent's number, ready to send. Nothing goes out by
-itself; sending without a tap needs the WhatsApp Business API. Each tap is logged as a Parent
-Message, so the rest of the office sees "Sent by Ravi, 9:14 am" and nobody sends it twice.
+computer) with the message typed out to the parent's number, ready to send. Once WhatsApp sending
+is set up (greendot.whatsapp), the same tap sends it from the school's own number instead. Each is
+logged as a Parent Message, so the rest of the office sees "Sent by Ravi, 9:14 am" and nobody sends
+it twice.
 
 - Absence: a child marked Absent today (not On leave), from the overview's absent list. Office only.
 - Fee reminder: a child who owes fees, from the overview's "Who still owes" list. Accounts and the
@@ -140,6 +141,32 @@ def log_absence(student: str, mobile: str):
 	if not absent:
 		frappe.throw(_("That child isn't marked absent today. Reload the page."))
 	check_parent_number(student, mobile)
+	from greendot import whatsapp
+
+	if whatsapp.is_on(whatsapp.ABSENCE):  # sent from the school's number, not opened in WhatsApp
+		from greendot.whatsapp_auto import absence_params
+
+		school, branch = whatsapp.school_of(student)
+		group = frappe.db.get_value(
+			"Student Attendance", absent, ["student_group", "student_name"], as_dict=True
+		)
+		from greendot.attendance import short_label
+
+		whatsapp.queue(
+			whatsapp.ABSENCE,
+			mobile,
+			absence_params(
+				display_name(group.student_name),
+				short_label(group.student_group or ""),
+				today(),
+				school,
+				branch,
+			),
+			student=student,
+			school=school,
+			branch=branch,
+		)
+		return whatsapp.sent_by()
 	return record(ABSENCE, [student], today(), mobile)
 
 
@@ -190,4 +217,23 @@ def log_reminder(student: str, mobile: str):
 	if not owed:
 		frappe.throw(_("Nothing is owed for this child now. Reload the page."))
 	check_parent_number(student, mobile)
+	from greendot import whatsapp
+
+	if whatsapp.is_on(whatsapp.FEE_REMINDER):  # sent from the school's number
+		from greendot.parent_home import current_classes
+		from greendot.whatsapp_auto import reminder_params
+
+		school, branch = whatsapp.school_of(student)
+		name = display_name(frappe.db.get_value("Student", student, "student_name"))
+		label = (current_classes([student]).get(student) or {}).get("label")
+		whatsapp.queue(
+			whatsapp.FEE_REMINDER,
+			mobile,
+			reminder_params(name, label, owed[0].amount, owed[0].oldest, school, branch),
+			student=student,
+			school=school,
+			branch=branch,
+			amount=flt(owed[0].amount),
+		)
+		return whatsapp.sent_by()
 	return record(FEE_REMINDER, [student], today(), mobile, amount=flt(owed[0].amount))

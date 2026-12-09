@@ -104,7 +104,15 @@ def get_overview(day: str | None = None):
 		"fees": fee_overview(day) if roles & FEE_ROLES else None,
 		"activity": activity(),
 		"links": links(roles),
+		"whatsapp": whatsapp_flags(),
 	}
+
+
+def whatsapp_flags() -> dict:
+	"""Which message buttons send from the school's number instead of opening WhatsApp."""
+	from greendot.whatsapp import flags
+
+	return flags()
 
 
 def pick_day(value) -> date:
@@ -492,6 +500,12 @@ def activity() -> dict:
 	}
 
 
+def whatsapp_page() -> bool:
+	from greendot.whatsapp import can_open
+
+	return can_open()
+
+
 def links(roles) -> list[dict]:
 	from greendot.montessori import TEACHER as MONTESSORI_TEACHER
 	from greendot.montessori import can_open as can_open_montessori
@@ -504,6 +518,7 @@ def links(roles) -> list[dict]:
 		(office, "/parent-logins", "Parent logins", "Print login slips by class"),
 		(office, "/enquiries", "Admissions", "Enquiries and new admissions"),
 		(office, "/notices", "Notices", "Post to parents"),
+		(whatsapp_page(), "/whatsapp", "WhatsApp", "Messages sent, replies, setup"),
 		(office, "/homework", "Homework", "See or post homework"),
 		(office, "/attendance", "Attendance", "Mark or correct a class"),
 		(office, "/report-cards", "Report cards", "Results, printing, exams"),

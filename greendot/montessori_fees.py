@@ -138,6 +138,7 @@ def get_page(branch: str | None = None):
 		"branch_rows": branch_rows(shown, start, end, dues),
 		"dues": dues_summary(dues),
 		"can_take": can_take(MONTESSORI),
+		"whatsapp": whatsapp_flags(),
 	}
 
 
@@ -300,3 +301,10 @@ def get_dues(branch: str | None = None, student_group: str | None = None):
 		)
 	result.sort(key=lambda x: (x["branch"], x["class_label"], x["roll"] or 999, x["name"].lower()))
 	return result
+
+
+def whatsapp_flags() -> dict:
+	"""Which message buttons send from the school's number instead of opening WhatsApp."""
+	from greendot.whatsapp import flags
+
+	return flags()

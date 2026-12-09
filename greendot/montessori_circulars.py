@@ -225,7 +225,23 @@ def get_page():
 		"sent": sent_list(classes),
 		"for_me": staff_circulars(user),
 		"dashboard": can_open_dashboard(),
+		"whatsapp": whatsapp_on(),
 	}
+
+
+def whatsapp_on() -> bool:
+	"""Reminders can go from the school's WhatsApp number (greendot.whatsapp)."""
+	from greendot.whatsapp import NOTICE, is_on
+
+	return is_on(NOTICE)
+
+
+@frappe.whitelist(methods=["POST"])
+def remind_all(name: str):
+	"""Remind, from the school's WhatsApp number, every parent who hasn't read or acknowledged it."""
+	from greendot.whatsapp_auto import remind_circular
+
+	return remind_circular(name)
 
 
 def recent(filters=None) -> list:

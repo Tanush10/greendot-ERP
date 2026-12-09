@@ -1,0 +1,223 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "access_token",
+  "app_secret",
+  "column_break_1",
+  "api_version",
+  "verify_token",
+  "section_numbers",
+  "numbers",
+  "section_templates",
+  "templates",
+  "section_auto",
+  "auto_absence",
+  "absence_time",
+  "auto_birthday",
+  "birthday_time",
+  "column_break_2",
+  "auto_receipt",
+  "auto_notice",
+  "reminder_day",
+  "reminder_time",
+  "section_last",
+  "last_absence",
+  "last_birthday",
+  "last_reminder",
+  "column_break_3",
+  "last_error",
+  "last_error_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Send WhatsApp messages from the school's numbers",
+   "default": "0",
+   "description": "On: messages go out from the school's own WhatsApp numbers through Meta's WhatsApp Business API, without anyone opening WhatsApp. Off: the buttons open WhatsApp with the message typed out, as before."
+  },
+  {
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access token",
+   "length": 1000,
+   "description": "A permanent token for a System User in Meta Business Settings, with whatsapp_business_messaging and whatsapp_business_management."
+  },
+  {
+   "fieldname": "app_secret",
+   "fieldtype": "Password",
+   "label": "App secret",
+   "description": "Meta app's App secret (App settings, Basic). Used to check that delivery reports really come from Meta."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "api_version",
+   "fieldtype": "Data",
+   "label": "Graph API version",
+   "default": "v26.0",
+   "description": "Like v26.0. Change only if Meta retires it."
+  },
+  {
+   "fieldname": "verify_token",
+   "fieldtype": "Data",
+   "label": "Webhook verify token",
+   "read_only": 1,
+   "description": "Made by the ERP. Paste it in Meta with the webhook address shown on /whatsapp."
+  },
+  {
+   "fieldname": "section_numbers",
+   "fieldtype": "Section Break",
+   "label": "Numbers"
+  },
+  {
+   "fieldname": "numbers",
+   "fieldtype": "Table",
+   "label": "School numbers",
+   "options": "WhatsApp Number",
+   "description": "Each school number on the WhatsApp Business API. A Montessori branch's messages go from its own number if it has one, then from a Montessori number, then from the first number."
+  },
+  {
+   "fieldname": "section_templates",
+   "fieldtype": "Section Break",
+   "label": "Templates"
+  },
+  {
+   "fieldname": "templates",
+   "fieldtype": "Table",
+   "label": "Approved templates",
+   "options": "WhatsApp Template",
+   "description": "Meta only lets a business start a chat with an approved template. /whatsapp shows the wording to submit for each."
+  },
+  {
+   "fieldname": "section_auto",
+   "fieldtype": "Section Break",
+   "label": "Automatic messages"
+  },
+  {
+   "fieldname": "auto_absence",
+   "fieldtype": "Check",
+   "label": "Message parents of absent children",
+   "default": "0",
+   "description": "Once a day at the time below, to the first parent's number. Children on leave are left out, and so are those the office has already messaged."
+  },
+  {
+   "fieldname": "absence_time",
+   "fieldtype": "Time",
+   "label": "Absence messages at",
+   "default": "10:30:00"
+  },
+  {
+   "fieldname": "auto_birthday",
+   "fieldtype": "Check",
+   "label": "Send birthday wishes",
+   "default": "0",
+   "description": "International School children, at the time below (belated wishes after a holiday)."
+  },
+  {
+   "fieldname": "birthday_time",
+   "fieldtype": "Time",
+   "label": "Birthday wishes at",
+   "default": "08:30:00"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "auto_receipt",
+   "fieldtype": "Check",
+   "label": "Confirm fee payments",
+   "default": "0",
+   "description": "When fees are taken at the counter, the parent gets the amount and receipt number."
+  },
+  {
+   "fieldname": "auto_notice",
+   "fieldtype": "Check",
+   "label": "Tell parents about new notices and circulars",
+   "default": "0",
+   "description": "When a notice (International) or a circular to parents (Montessori) is posted."
+  },
+  {
+   "fieldname": "reminder_day",
+   "fieldtype": "Int",
+   "label": "Fee reminders on this day of the month",
+   "default": "0",
+   "description": "Parents of children with overdue fees are reminded on this day each month (1 to 28). 0 means off."
+  },
+  {
+   "fieldname": "reminder_time",
+   "fieldtype": "Time",
+   "label": "Fee reminders at",
+   "default": "11:00:00"
+  },
+  {
+   "fieldname": "section_last",
+   "fieldtype": "Section Break",
+   "label": "Last runs"
+  },
+  {
+   "fieldname": "last_absence",
+   "fieldtype": "Date",
+   "label": "Absence messages last sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_birthday",
+   "fieldtype": "Date",
+   "label": "Birthday wishes last sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_reminder",
+   "fieldtype": "Date",
+   "label": "Fee reminders last sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last problem from Meta",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_error_at",
+   "fieldtype": "Datetime",
+   "label": "When",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "WhatsApp Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "description": "Sends parents' messages from the school's own WhatsApp numbers through Meta's WhatsApp Business API. See /whatsapp.",
+ "track_changes": 1
+}

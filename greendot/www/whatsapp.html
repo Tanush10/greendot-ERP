@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>WhatsApp · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 900px; }
+	.wrap { max-width: 868px; }
+	h3 { margin: 0 0 4px; font-size: 17px; }
+	.quiet { color: var(--muted); font-size: 13.5px; }
+	.state { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+	.badge { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
+	.badge.on { background: var(--green-100); color: var(--green-800); }
+	.badge.off { background: #eef1ef; color: var(--muted); }
+	.badge.bad { background: var(--red-50); color: var(--red); }
+	.badge.wait { background: var(--amber-50); color: var(--amber); }
+	.problem { background: var(--amber-50); color: var(--amber); border-radius: 12px; padding: 10px 13px; font-size: 14px; margin-top: 12px; }
+	.list { list-style: none; margin: 10px 0 0; padding: 0; }
+	.list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+	.list li:first-child { border-top: 0; }
+	.list small { display: block; color: var(--muted); font-size: 12.5px; }
+	.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 14px; }
+	@media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+	.label { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 2px; }
+	.copy { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+	.copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: var(--bg); border-radius: 8px; padding: 7px 9px; font-size: 13px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0;
+		border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+	.small-btn:disabled { opacity: .5; cursor: default; }
+	.primary-btn { font: inherit; font-size: 14px; font-weight: 600; color: #fff; background: var(--green-700); border: 0; border-radius: 10px;
+		padding: 9px 16px; cursor: pointer; white-space: nowrap; }
+	.primary-btn:disabled { opacity: .5; cursor: default; }
+	.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+	.row input, .row select { width: auto; flex: 1 1 160px; }
+	.tabs { margin: 0 0 14px; }
+	.msgs { width: 100%; border-collapse: collapse; font-size: 14px; }
+	.msgs td { padding: 9px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+	.msgs td:first-child { padding-left: 0; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+	.msgs td:last-child { padding-right: 0; text-align: right; }
+	.msgs small { display: block; color: var(--muted); font-size: 12.5px; }
+	.msgs .err { color: var(--red); font-size: 12.5px; margin-top: 2px; }
+	@media (max-width: 560px) {
+		.msgs tr { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; border-top: 1px solid var(--line); padding: 8px 0; }
+		.msgs td { border: 0; padding: 2px 0; }
+		.msgs td:last-child { grid-column: 2; text-align: left; }
+	}
+	.thread { border-top: 1px solid var(--line); padding: 14px 0; }
+	.thread:first-of-type { border-top: 0; padding-top: 4px; }
+	.thread-head { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+	.bubbles { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
+	.bubble { max-width: 80%; padding: 8px 11px; border-radius: 12px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+	.bubble.in { align-self: flex-start; background: var(--bg); border-top-left-radius: 4px; }
+	.bubble.out { align-self: flex-end; background: var(--green-50); border-top-right-radius: 4px; }
+	.bubble small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+	.reply { display: flex; gap: 8px; align-items: flex-end; }
+	.reply textarea { min-height: 44px; height: 44px; }
+	.tmpl { border-top: 1px solid var(--line); padding: 14px 0; }
+	.tmpl:first-of-type { border-top: 0; }
+	.tmpl pre { white-space: pre-wrap; font: inherit; font-size: 14px; background: var(--bg); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+	.steps { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+	.steps li { margin: 4px 0; }
+	.empty { color: var(--muted); font-size: 14px; margin: 0; }
+	details.more summary { cursor: pointer; color: var(--green-700); font-weight: 600; font-size: 14px; list-style: none; padding: 4px 0; }
+	details.more summary::-webkit-details-marker { display: none; }
+	[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/">Home</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot</p>
+			<h1>WhatsApp messages</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<div id="root"><section class="card first"><p class="empty">Loading…</p></section></div>
+	<footer>Green Dot International School and Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.whatsapp.";
+	const $ = (id) => document.getElementById(id);
+	let page = null;
+	let tab = new URLSearchParams(location.search).get("tab") || "messages";
+	let day = null;
+	let filter = "all";
+	let setupOpen = false; // the System Manager's set-up section, kept open across redraws
+	const drafts = {};
+
+	async function call(method, args, post) {
+		const options = post
+			? { method: "POST", body: JSON.stringify(args || {}), headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }
+			: { headers: { Accept: "application/json" } };
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(args || {})), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/whatsapp"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) { /* none */ }
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const plural = (n, one, many) => `${n.toLocaleString("en-IN")} ${n === 1 ? one : many || one + "s"}`;
+	const phone = (m) => (m && m.length === 10 ? m.slice(0, 5) + " " + m.slice(5) : m || "");
+	function copyButton(text) {
+		return el("button", { type: "button", class: "small-btn", onclick: async (e) => {
+			const b = e.currentTarget;
+			try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; }
+			catch (err) { b.textContent = "Select and copy"; }
+			setTimeout(() => { b.textContent = "Copy"; }, 1500);
+		} }, "Copy");
+	}
+	const STATUS_CLASS = { Read: "on", Delivered: "on", Sent: "on", Received: "on", Queued: "wait", Failed: "bad", "Opened in WhatsApp": "off" };
+
+	async function load() {
+		try { page = await call("get_page", day ? { day } : {}); }
+		catch (e) { $("root").replaceChildren(el("section", { class: "card first" }, el("p", { class: "empty" }, e.message))); return; }
+		day = page.day;
+		draw();
+	}
+
+	function draw() {
+		$("root").replaceChildren(setupCard(), el("section", { class: "card" },
+			el("div", { class: "chips tabs", role: "group", "aria-label": "Show" },
+				[["messages", "Messages"], ["replies", `Parents' replies${page.conversations.length ? " (" + page.conversations.length + ")" : ""}`], ["templates", "Templates"]].map(([v, label]) =>
+					el("button", { type: "button", "aria-pressed": String(tab === v), onclick: () => { tab = v; draw(); } }, label))),
+			tab === "messages" ? messages() : tab === "replies" ? replies() : templates()));
+	}
+
+	// --- set-up -------------------------------------------------------------------------------
+	function setupCard() {
+		const p = page;
+		const missing = [];
+		if (!p.enabled) missing.push("turn sending on");
+		if (!p.has_token) missing.push("add Meta's access token");
+		if (!p.numbers.length) missing.push("add the school's numbers");
+		if (!p.templates.some((t) => t.set)) missing.push("add the approved templates");
+		const card = el("section", { class: "card first" },
+			el("div", { class: "state" }, el("h3", { style: "margin:0" }, "Sending from the school's numbers"),
+				el("span", { class: "badge " + (p.on ? "on" : "off") }, p.on ? "On" : "Off")),
+			el("p", { class: "quiet", style: "margin:6px 0 0" }, p.on
+				? "Messages go out from the school's own WhatsApp numbers without anyone opening WhatsApp. Buttons for messages with no approved template still open WhatsApp."
+				: "The message buttons open WhatsApp with the message typed out, as before." + (missing.length ? " To send from the school's numbers: " + missing.join(", ") + "." : "")),
+			p.problem ? el("div", { class: "problem" }, el("b", {}, "Last problem from Meta: "), p.problem.text) : null);
+
+		const numbers = el("div", {}, el("p", { class: "label" }, "School numbers"),
+			p.numbers.length ? el("ul", { class: "list" }, p.numbers.map((n) => el("li", {},
+				el("span", {}, n.label, el("small", {}, [phone(n.number), n.branch ? "Montessori " + n.branch : n.school === "Both" ? "Both schools" : n.school].filter(Boolean).join(" · "))))))
+				: el("p", { class: "empty" }, "None yet."));
+		const auto = el("div", {}, el("p", { class: "label" }, "Automatic messages"),
+			el("ul", { class: "list" }, p.automatic.map((a) => el("li", {},
+				el("span", {}, a.label, el("small", {}, a.when)), el("span", { class: "badge " + (a.on ? "on" : "off") }, a.on ? "On" : "Off")))));
+		card.append(el("div", { class: "grid2" }, numbers, auto));
+
+		if (p.manager) {
+			const testMobile = el("input", { type: "text", inputmode: "numeric", placeholder: "Mobile number for a test", "aria-label": "Mobile number for a test" });
+			const testFrom = p.numbers.length > 1 ? el("select", { "aria-label": "From" }, p.numbers.map((n) => el("option", { value: n.id }, n.label))) : null;
+			card.append(el("details", { class: "more", style: "margin-top:14px", open: setupOpen, ontoggle: (e) => { setupOpen = e.target.open; } },
+				el("summary", {}, "Set-up for the System Manager ›"),
+				el("div", { style: "margin-top:10px" },
+					el("div", { class: "row" }, el("a", { class: "small-btn", href: "/desk/whatsapp-settings" }, "Open WhatsApp Settings ›")),
+					el("p", { class: "label", style: "margin-top:14px" }, "Webhook (Meta app, WhatsApp, Configuration)"),
+					el("p", { class: "quiet", style: "margin:0" }, "Callback URL:"),
+					el("div", { class: "copy" }, el("code", {}, p.webhook), copyButton(p.webhook)),
+					el("p", { class: "quiet", style: "margin:8px 0 0" }, "Verify token:"),
+					p.verify_token ? el("div", { class: "copy" }, el("code", {}, p.verify_token), copyButton(p.verify_token))
+						: el("p", { class: "empty" }, "Save WhatsApp Settings once to make one."),
+					el("p", { class: "quiet", style: "margin:8px 0 0" }, "Then subscribe to the messages field. " +
+						(p.has_secret ? "" : "Add the app secret in WhatsApp Settings, or delivery reports and replies are refused.")),
+					el("p", { class: "label", style: "margin-top:14px" }, "Send a test"),
+					el("p", { class: "quiet", style: "margin:0 0 6px" }, "Sends Meta's hello_world template, to check the token and number."),
+					el("div", { class: "row" }, testMobile, testFrom,
+						el("button", { type: "button", class: "primary-btn", disabled: !p.on, onclick: async (e) => {
+							const b = e.currentTarget;
+							b.disabled = true;
+							try {
+								await call("send_test", { mobile: testMobile.value, number: testFrom ? testFrom.value : "" }, true);
+								alert("Test queued. Its status shows under Messages in a few seconds.");
+								tab = "messages"; day = null; await load();
+							} catch (err) { alert(err.message); b.disabled = false; }
+						} }, "Send test")))));
+		}
+		return card;
+	}
+
+	// --- messages -----------------------------------------------------------------------------
+	function messages() {
+		const list = page.messages;
+		const counts = list.reduce((c, m) => { c[m.status] = (c[m.status] || 0) + 1; return c; }, {});
+		const shown = filter === "all" ? list : list.filter((m) => m.status === filter);
+		const failed = list.filter((m) => m.status === "Failed");
+		const out = [
+			el("div", { class: "row", style: "margin-bottom:10px" },
+				el("input", { type: "date", value: day, max: new Date().toISOString().slice(0, 10), "aria-label": "Day",
+					style: "flex:0 1 180px", onchange: (e) => { if (e.target.value) { day = e.target.value; filter = "all"; load(); } } }),
+				el("button", { type: "button", class: "small-btn", onclick: () => load() }, "Refresh"),
+				failed.length ? el("button", { type: "button", class: "small-btn", onclick: (e) => retry(e.currentTarget, failed.map((m) => m.name)) },
+					`Try ${plural(failed.length, "failed one")} again`) : null),
+			el("div", { class: "chips", style: "margin-bottom:8px" }, [["all", `All (${list.length})`],
+				...["Queued", "Sent", "Delivered", "Read", "Failed", "Opened in WhatsApp"].filter((s) => counts[s]).map((s) => [s, `${s} (${counts[s]})`])]
+				.map(([v, label]) => el("button", { type: "button", "aria-pressed": String(filter === v), onclick: () => { filter = v; draw(); } }, label))),
+		];
+		if (!shown.length) {
+			out.push(el("p", { class: "empty" }, list.length ? "None with this status." : "No messages to parents on this day."));
+			return out;
+		}
+		out.push(el("table", { class: "msgs" }, el("tbody", {}, shown.map((m) => el("tr", {},
+			el("td", {}, m.at),
+			el("td", {}, el("b", {}, m.kind), m.child ? " · " + m.child : "",
+				el("small", {}, [phone(m.mobile), m.by === "Automatic" ? "automatic" : "by " + m.by, m.school].filter(Boolean).join(" · ")),
+				m.text ? el("small", { title: m.text }, m.text.length > 110 ? m.text.slice(0, 110) + "…" : m.text) : null,
+				m.error ? el("div", { class: "err" }, m.error) : null),
+			el("td", {}, el("span", { class: "badge " + (STATUS_CLASS[m.status] || "off") }, m.status),
+				m.status === "Failed" ? el("div", { style: "margin-top:6px" }, el("button", { type: "button", class: "small-btn", onclick: (e) => retry(e.currentTarget, [m.name]) }, "Try again")) : null))))));
+		return out;
+	}
+
+	async function retry(button, names) {
+		button.disabled = true;
+		try { await call("retry", { names: JSON.stringify(names) }, true); await load(); }
+		catch (e) { alert(e.message); button.disabled = false; }
+	}
+
+	// --- replies ------------------------------------------------------------------------------
+	function replies() {
+		if (!page.conversations.length) {
+			return el("p", { class: "empty" }, page.on ? "No parent has written to a school number in the past week." : "Parents' replies show here once WhatsApp sending is set up.");
+		}
+		return [el("p", { class: "quiet", style: "margin:0 0 8px" }, "Parents who wrote to a school number in the past week. WhatsApp allows a written answer within 24 hours of the parent's last message; after that, please call."),
+			page.conversations.map((c) => {
+				const box = el("textarea", { placeholder: "Write a reply", "aria-label": "Reply to " + phone(c.mobile), value: drafts[c.key] || "",
+					oninput: (e) => { drafts[c.key] = e.target.value; } });
+				return el("div", { class: "thread" },
+					el("div", { class: "thread-head" }, el("b", {}, c.child || "Unknown number", el("small", { class: "quiet", style: "display:block;font-weight:400" }, phone(c.mobile) + " · to " + c.to)),
+						el("a", { class: "small-btn", href: "tel:+91" + c.mobile }, "Call")),
+					el("div", { class: "bubbles" }, c.messages.map((m) => el("div", { class: "bubble " + (m.in ? "in" : "out") }, m.text,
+						el("small", {}, [m.at, m.by ? "by " + m.by : null, m.in ? null : m.status].filter(Boolean).join(" · ")),
+						m.error ? el("small", { style: "color:var(--red)" }, m.error) : null))),
+					c.can_reply && page.on ? el("div", { class: "reply" }, box, el("button", { type: "button", class: "primary-btn", onclick: async (e) => {
+						const b = e.currentTarget;
+						b.disabled = true;
+						try { await call("reply", { key: c.key, text: box.value }, true); delete drafts[c.key]; await load(); }
+						catch (err) { alert(err.message); b.disabled = false; }
+					} }, "Send"))
+						: el("p", { class: "quiet", style: "margin:0" }, "More than 24 hours since they wrote: please call."));
+			})];
+	}
+
+	// --- templates ----------------------------------------------------------------------------
+	function templates() {
+		return [
+			el("p", { class: "quiet", style: "margin:0" }, "WhatsApp only lets a school start a chat with a message Meta has approved. Submit each of these once:"),
+			el("ol", { class: "steps" },
+				el("li", {}, "In WhatsApp Manager (business.facebook.com), open Message templates and choose Create template."),
+				el("li", {}, "Pick the category shown, give it the name shown, language English."),
+				el("li", {}, "Paste the wording into Body. Where Meta asks for sample values, use the samples below."),
+				el("li", {}, "Once approved (often within minutes, sometimes a day), add its name in WhatsApp Settings under Approved templates.")),
+			page.templates.map((t) => el("div", { class: "tmpl" },
+				el("div", { class: "state" }, el("b", {}, t.kind), t.set ? el("span", { class: "badge on" }, "Set: " + t.set) : el("span", { class: "badge off" }, "Not set")),
+				el("div", { class: "quiet", style: "margin-top:4px" }, `Name: ${t.suggested} · Category: ${t.category}`),
+				el("pre", {}, t.body),
+				el("div", { class: "row" }, copyButton(t.body),
+					el("span", { class: "quiet" }, "Samples: " + t.sample.map((s, i) => "{" + "{" + (i + 1) + "}" + "} " + s).join(" · "))))),
+		];
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", load);
+})();
+</script>
+</body>
+</html>

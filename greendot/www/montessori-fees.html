@@ -165,6 +165,7 @@
 	let branch = new URLSearchParams(location.search).get("branch") || "all";
 	let openClass = null; // the dues class whose list is open
 	let duesCache = {};
+	const wa = (kind) => !!(data && data.whatsapp && data.whatsapp[kind]);
 
 	// --- helpers ----------------------------------------------------------------------------
 	async function get(method, args) {
@@ -356,7 +357,9 @@
 		const max = Math.max(...d.classes.map((c) => c.amount), 1);
 		const card = el("section", { class: "card wide", id: "dues" },
 			el("div", { class: "head" }, el("h3", {}, "Who still owes"),
-				d.students ? el("button", { type: "button", class: "small-btn", onclick: download }, "Download list") : null),
+				el("span", {}, wa("Fee reminder") && d.overdue > 0 ? el("button", { type: "button", class: "small-btn", style: "margin-right:6px",
+					onclick: (e) => remindAll(e.currentTarget) }, "Remind all overdue") : null,
+				d.students ? el("button", { type: "button", class: "small-btn", onclick: download }, "Download list") : null)),
 			el("p", { class: "quiet", style: "margin:-6px 0 14px" }, d.students
 				? `${money(d.total)} from ${plural(d.students, "child", "children")}, as of now. Tap a class to see who.`
 				: "Nobody owes anything right now."));
@@ -389,7 +392,8 @@
 			s.reminded ? el("span", { class: "sent" }, `✓ Reminded by ${s.reminded.by}, ${s.reminded.label}`) : null,
 			el("div", { class: "due-acts" },
 				s.reminder ? el("a", { class: "send small" + (s.reminded ? " again" : ""), href: s.reminder.url, target: "_blank", rel: "noopener",
-					title: "Opens WhatsApp with the reminder typed out", onclick: () => logReminder(s) }, s.reminded ? "Remind again" : "Remind") : null,
+					title: wa("Fee reminder") ? "Sends the reminder from the school's WhatsApp number" : "Opens WhatsApp with the reminder typed out",
+					onclick: (e) => { if (wa("Fee reminder")) e.preventDefault(); logReminder(s, wa("Fee reminder")); } }, s.reminded ? "Remind again" : "Remind") : null,
 				s.mobiles[0] ? call(s.mobiles[0], "Call") : null,
 				data.can_take ? el("a", { class: "go", href: "/fee-counter?school=montessori&student=" + encodeURIComponent(s.student) }, "Take fees") : null))));
 		return box;
@@ -405,18 +409,36 @@
 		}
 	}
 
-	async function logReminder(s) {
+	async function logReminder(s, api) {
 		try {
 			const res = await fetch(API + "parent_messages.log_reminder", {
 				method: "POST", keepalive: true,
 				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
 				body: JSON.stringify({ student: s.student, mobile: s.reminder.mobile }),
 			});
-			if (!res.ok) return;
+			if (!res.ok) {
+				if (api) { try { await answer(res); } catch (e) { alert(e.message); } }
+				return;
+			}
 			const r = (await res.json()).message;
 			s.reminded = { by: r.sent_by, label: r.sent_at };
 			$("dues").replaceWith(duesCard());
 		} catch (e) { /* the message still opened; only the "sent" mark is missing */ }
+	}
+
+	// "Remind all overdue": queued, then sent from the school's number within a minute or two
+	async function remindAll(button) {
+		if (!confirm("Send a fee reminder to the parents of every child with overdue fees" + (branch === "all" ? "" : " in " + branch) +
+			"? Families reminded in the past week are left out.")) return;
+		button.disabled = true;
+		try {
+			const res = await fetch(API + "whatsapp_auto.remind_all", { method: "POST",
+				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
+				body: JSON.stringify({ school: "Montessori", branch }) });
+			const r = await answer(res);
+			alert(r.queued ? `${plural(r.queued, "reminder")} on the way.` : "Nobody left to remind.");
+		} catch (e) { alert(e.message); }
+		button.disabled = false;
 	}
 
 	async function download() {

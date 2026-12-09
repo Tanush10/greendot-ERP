@@ -326,6 +326,16 @@
 			c.classes.length ? [
 				el("div", { class: "head", style: "margin-top:18px" }, el("h3", {}, "Parents"),
 					el("span", { class: "quiet", style: "font-size:13px" }, left ? `${left} still to ${c.needs_ack ? "acknowledge" : "read"}` : "Everyone has " + (c.needs_ack ? "acknowledged" : "read") + " it")),
+				page.whatsapp && left ? el("button", { type: "button", class: "chip-btn", style: "margin:2px 0 10px;font:inherit;font-size:13px;font-weight:600;color:var(--green-700);background:var(--green-50);border:0;border-radius:8px;padding:7px 12px;cursor:pointer",
+					onclick: async (e) => {
+						const button = e.currentTarget;
+						if (!confirm(`Send a WhatsApp reminder from the school's number to the parents of ${left} ${left === 1 ? "child" : "children"}?`)) return;
+						button.disabled = true;
+						try {
+							const r = await call("remind_all", { name: c.name }, true);
+							alert(r.queued ? `${r.queued} reminder${r.queued === 1 ? "" : "s"} on the way.` : "They have all been reminded today already.");
+						} catch (err) { alert(err.message); button.disabled = false; }
+					} }, "Remind them all on WhatsApp") : null,
 				el("div", { class: "chips" }, [["todo", "Still to do"], ["all", "Everyone"]].map(([v, label]) =>
 					el("button", { type: "button", "aria-pressed": String(filter === v), onclick: () => { filter = v; draw(); } }, label))),
 				c.classes.map((g) => {

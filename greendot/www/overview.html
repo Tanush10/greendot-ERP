@@ -217,6 +217,8 @@
 	let openClass = null; // the dues class whose list is open
 	let awayOpen = false; // whether the absent list is unfolded
 	const duesCache = {};
+	// WhatsApp sending set up for this kind of message: the button sends from the school's number
+	const wa = (kind) => !!(data && data.whatsapp && data.whatsapp[kind]);
 
 	// --- helpers ----------------------------------------------------------------------------
 	async function get(method, args) {
@@ -351,17 +353,21 @@
 		if (a.away.length) {
 			const count = a.away.reduce((n, c) => n + c.students.length, 0);
 			// "Message" opens WhatsApp with the absence message typed out; the tap is logged so the office sees it's done
+			const unsent = a.away.reduce((n, c) => n + c.students.filter((s) => s.message && !s.message.sent).length, 0);
 			card.append(el("details", { class: "more", open: awayOpen, ontoggle: (e) => { awayOpen = e.target.open; } },
 				el("summary", {}, `Absent or on leave (${count}) ›`),
+				wa("Absence") && a.can_message && unsent ? el("button", { type: "button", class: "small-btn", style: "margin:8px 0 4px",
+					onclick: (e) => sendAll(e.currentTarget, "whatsapp_auto.message_all_absent", {}, `Send the absence message to ${plural(unsent, "parent")}?`) },
+					`Send to all ${unsent} not messaged yet`) : null,
 				a.away.map((c) => [el("div", { class: "class-head" }, c.label),
 					el("div", { class: "people" }, c.students.map((s) => el("div", { class: "person" },
 						el("span", { class: "who" }, s.name, s.status === "Leave" ? el("small", {}, "On leave") : null,
 							s.message && s.message.sent ? el("span", { class: "sent" }, `✓ Messaged by ${s.message.sent.by}, ${s.message.sent.label}`) : null),
 						el("span", { class: "act" },
 							s.message && a.can_message ? el("a", { class: "send small" + (s.message.sent ? " again" : ""), href: s.message.url,
-								target: "_blank", rel: "noopener", title: "Opens WhatsApp with the message typed out",
-								onclick: () => logMessage("log_absence", s, (r) => { s.message.sent = r; }, "attendance", attendanceCard) },
-								s.message.sent ? "Again" : "Message") : null,
+								target: "_blank", rel: "noopener", title: wa("Absence") ? "Sends the message from the school's WhatsApp number" : "Opens WhatsApp with the message typed out",
+								onclick: (e) => { if (wa("Absence")) e.preventDefault(); logMessage("log_absence", s, (r) => { s.message.sent = r; }, "attendance", attendanceCard, wa("Absence")); } },
+								s.message.sent ? "Again" : wa("Absence") ? "Send" : "Message") : null,
 							s.mobile ? call(s.mobile, s.message && a.can_message ? "Call" : "Call parent") : el("small", { class: "quiet" }, "No number")))))])));
 		}
 		const done = a.classes.filter((c) => c.marked);
@@ -398,8 +404,9 @@
 				w.parents.length ? w.parents.map((p) => el("div", { class: "person" },
 					el("span", { class: "who" }, p.name || "Parent", el("small", {}, phone(p.mobile)),
 						p.sent_by ? el("span", { class: "sent" }, `✓ Sent by ${p.sent_by}, ${p.sent_at}`) : null),
-					b.can_send ? el("a", { class: "send" + (p.sent_by ? " again" : ""), href: p.url, target: "_blank", rel: "noopener",
-						title: "Opens WhatsApp with the wish typed out", onclick: () => logWish(w, p) }, p.sent_by ? "Send again" : "Send wish") : null))
+					b.can_send && (!b.api || p === w.parents[0] || p.sent_by) ? el("a", { class: "send" + (p.sent_by ? " again" : ""), href: p.url, target: "_blank", rel: "noopener",
+						title: b.api ? "Sends the wish from the school's WhatsApp number" : "Opens WhatsApp with the wish typed out",
+						onclick: (e) => { if (b.api) e.preventDefault(); logWish(w, p, b.api); } }, p.sent_by ? "Send again" : "Send wish") : null))
 					: el("div", { class: "quiet", style: "font-size:13px;margin-top:6px" }, "No parent's mobile on record.")));
 		}
 		if (b.missing && b.missing.length) {
@@ -414,14 +421,14 @@
 		return card;
 	}
 
-	async function logWish(w, p) {
+	async function logWish(w, p, api) {
 		try {
 			const res = await fetch("/api/method/greendot.birthdays.log_wish", {
 				method: "POST", keepalive: true,
 				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
 				body: JSON.stringify({ students: w.children.map((c) => c.student), mobile: p.mobile, birthday: w.date }),
 			});
-			if (!res.ok) return;
+			if (!res.ok) { if (api) alert(await problem(res)); return; }
 			Object.assign(p, (await res.json()).message);
 			const old = $("birthdays"), fresh = birthdaysCard();
 			fresh.style.order = old.style.order;
@@ -430,20 +437,36 @@
 	}
 
 	// Absence messages and fee reminders: the WhatsApp link opens on its own; this logs the tap.
-	async function logMessage(method, s, done, cardId, makeCard) {
+	async function logMessage(method, s, done, cardId, makeCard, api) {
 		try {
 			const res = await fetch(API + "parent_messages." + method, {
 				method: "POST", keepalive: true,
 				headers: { "Content-Type": "application/json", Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" },
 				body: JSON.stringify({ student: s.student, mobile: s.mobile || s.reminder.mobile }),
 			});
-			if (!res.ok) return;
+			if (!res.ok) { if (api) alert(await problem(res)); return; }
 			const r = (await res.json()).message;
 			done({ by: r.sent_by, label: r.sent_at });
 			const old = $(cardId), fresh = makeCard();
 			fresh.style.order = old.style.order;
 			old.replaceWith(fresh);
 		} catch (e) { /* the message still opened; only the "sent" mark is missing */ }
+	}
+
+	async function problem(res) {
+		try { await answer(res); } catch (e) { return e.message; }
+		return "The message couldn't be sent. Please try again.";
+	}
+
+	// "Send to all": queues the messages; they go out from the school's number within a minute or two
+	async function sendAll(button, method, args, question) {
+		if (!confirm(question)) return;
+		button.disabled = true;
+		try {
+			const r = await post(method, args);
+			alert(r.queued ? `${plural(r.queued, "message")} on the way. See them on the WhatsApp page.` : "Nobody left to message.");
+			load(data.day === data.today ? null : data.day);
+		} catch (e) { alert(e.message); button.disabled = false; }
 	}
 
 	// --- fees -------------------------------------------------------------------------------
@@ -534,7 +557,11 @@
 		const max = Math.max(...d.classes.map((c) => c.amount), 1);
 		const card = el("section", { class: "card wide", id: "dues" },
 			el("div", { class: "head" }, el("h3", {}, "Who still owes"),
-				d.students ? el("button", { type: "button", class: "small-btn", onclick: download }, "Download list") : null),
+				el("span", {}, wa("Fee reminder") && d.overdue > 0 ? el("button", { type: "button", class: "small-btn", style: "margin-right:6px",
+					onclick: (e) => sendAll(e.currentTarget, "whatsapp_auto.remind_all", { school: "International" },
+						"Send a fee reminder to the parents of every child with overdue fees? Families reminded in the past week are left out.") },
+					"Remind all overdue") : null,
+				d.students ? el("button", { type: "button", class: "small-btn", onclick: download }, "Download list") : null)),
 			el("p", { class: "quiet", style: "margin:-6px 0 14px" }, d.students
 				? `${money(d.total)} from ${plural(d.students, "student")}, as of now. Tap a class to see who.`
 				: "Nobody owes anything right now."));
@@ -569,8 +596,8 @@
 			s.reminded ? el("span", { class: "sent" }, `✓ Reminded by ${s.reminded.by}, ${s.reminded.label}`) : null,
 			el("div", { class: "due-acts" },
 				s.reminder ? el("a", { class: "send small" + (s.reminded ? " again" : ""), href: s.reminder.url, target: "_blank", rel: "noopener",
-					title: "Opens WhatsApp with the reminder typed out",
-					onclick: () => logMessage("log_reminder", s, (r) => { s.reminded = r; }, "dues", duesCard) }, s.reminded ? "Remind again" : "Remind") : null,
+					title: wa("Fee reminder") ? "Sends the reminder from the school's WhatsApp number" : "Opens WhatsApp with the reminder typed out",
+					onclick: (e) => { if (wa("Fee reminder")) e.preventDefault(); logMessage("log_reminder", s, (r) => { s.reminded = r; }, "dues", duesCard, wa("Fee reminder")); } }, s.reminded ? "Remind again" : "Remind") : null,
 				s.mobiles[0] ? call(s.mobiles[0], "Call") : null,
 				counter ? el("a", { class: "go", href: "/fee-counter?student=" + encodeURIComponent(s.student) }, "Take fees") : null))));
 		return box;

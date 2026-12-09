@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "template_name",
+  "language"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Message",
+   "options": "Absence\nFee reminder\nBirthday\nFee receipt\nNotice",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "template_name",
+   "fieldtype": "Data",
+   "label": "Template name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Exactly as approved in WhatsApp Manager, like gd_absence."
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Data",
+   "label": "Language code",
+   "default": "en",
+   "in_list_view": 1,
+   "description": "As in WhatsApp Manager: en, en_US or en_GB."
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "WhatsApp Template",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

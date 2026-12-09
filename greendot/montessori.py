@@ -342,6 +342,16 @@ def links() -> list[dict]:
 				"hint": "Branch-wise and all branches, Excel and PDF",
 			}
 		)
+	from greendot.whatsapp import can_open as can_open_whatsapp
+
+	if can_open_whatsapp():
+		out.append(
+			{
+				"url": "/whatsapp",
+				"title": "WhatsApp",
+				"hint": "Messages sent to parents, replies, setup",
+			}
+		)
 	if {"System Manager", DIRECTOR} & set(frappe.get_roles()):
 		out.append(
 			{

@@ -1,0 +1,66 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "display_number",
+  "phone_number_id",
+  "school",
+  "branch"
+ ],
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "For example Office, Accounts or Montessori AECS."
+  },
+  {
+   "fieldname": "display_number",
+   "fieldtype": "Data",
+   "label": "Number",
+   "in_list_view": 1,
+   "description": "The number parents see, like 98450 12345."
+  },
+  {
+   "fieldname": "phone_number_id",
+   "fieldtype": "Data",
+   "label": "Phone number ID",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "From Meta: WhatsApp Manager, Phone numbers (a long number, not the phone number itself)."
+  },
+  {
+   "fieldname": "school",
+   "fieldtype": "Select",
+   "label": "School",
+   "options": "International\nMontessori\nBoth",
+   "default": "International",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Montessori branch",
+   "options": "Branch",
+   "in_list_view": 1,
+   "description": "Only for one Montessori branch's number. Leave empty for a number the whole school uses."
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "WhatsApp Number",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

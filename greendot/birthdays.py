@@ -38,8 +38,12 @@ def get_birthdays(day: str | None = None):
 	day = pick_day(day)
 	can_send = day == getdate(today())
 	office = bool(OFFICE_ROLES & set(frappe.get_roles()))
+	from greendot.whatsapp import BIRTHDAY as WISH
+	from greendot.whatsapp import is_on
+
 	return {
 		"can_send": can_send,
+		"api": is_on(WISH),
 		"wishes": family_wishes(birthday_children(birthday_dates(day)), day),
 		"missing": missing_birth_dates() if office else None,
 	}
@@ -59,6 +63,25 @@ def log_wish(students, mobile: str, birthday: str):
 	numbers = {c["mobile"] for contacts in parent_contacts(students).values() for c in contacts}
 	if mobile not in numbers:
 		frappe.throw(_("That isn't a parent's number for this child."))
+	from greendot import whatsapp
+
+	if whatsapp.is_on(whatsapp.BIRTHDAY):  # sent from the school's number
+		from greendot.whatsapp_auto import birthday_params
+
+		kids = sorted(birthday_children([birthday], students), key=lambda c: students.index(c["student"]))
+		for i, student in enumerate(students):
+			if i == 0:
+				whatsapp.queue(
+					whatsapp.BIRTHDAY,
+					mobile,
+					birthday_params([c["name"].split(" ")[0] for c in kids]),
+					student=student,
+					day=birthday,
+					school=whatsapp.INTERNATIONAL,
+				)
+			else:  # a twin: one message names both
+				whatsapp.note_twin(whatsapp.BIRTHDAY, student, birthday, mobile)
+		return whatsapp.sent_by()
 	return record(BIRTHDAY, students, birthday, mobile)
 
 
