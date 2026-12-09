@@ -873,6 +873,60 @@ All of the plan's first two levels are built. Of the third: the parent portal (/
 leave and appraisals, and automatic WhatsApp messages are built; online fee payments are left for
 later, and transport only if the school needs it.
 
+### Phone apps
+
+`mobile/` holds the Green Dot app for the Play Store and the App Store (Capacitor). The app opens the
+live site full screen, so every page works in it exactly as on the web, and any change to the site
+reaches the app without a new store version. One app serves both schools and every role: parents,
+teachers, the office and the Montessori branches.
+
+- App name **Green Dot**, ID `com.greendotinternationalschool.app`. The ID can never change once the
+  app is published.
+- It opens the address in `mobile/capacitor.config.json` (`server.url`), set for now to
+  `https://erp.greendotinternationalschool.com`. To change it: `cd mobile`, `npm install`, then
+  `npm run set-address -- https://the-real-address`.
+- With no internet it shows a green "No connection" page with **Try again** (`mobile/www/offline.html`).
+- The icon is the school's "Dot" mark, redrawn at full size (`mobile/assets/`). After changing those
+  pictures, run `npm run icons`.
+- Printing doesn't work inside the app, so a Print button there says to print from a computer
+  (`greendot/templates/includes/in_app.html`; the app adds `GreenDotApp` to its user agent).
+- The site also has a web app manifest, so it can be added to a phone's home screen from the browser.
+- `/privacy` is the privacy policy both stores ask for. The school should read it before going live.
+
+Every push that changes `mobile/` builds both apps on GitHub (**Actions → Phone app**). The Android
+run keeps a test app, `app-debug.apk`, that can be installed on an Android phone.
+
+**Before sending it to the stores**
+
+1. Accounts, in the school's name: a Google Play developer account (Organisation, one-time US$25) and
+   the Apple Developer Program (Organisation, US$99 a year). Both need the trust's D-U-N-S number
+   (free from D&B, about a week) and take a few days to verify.
+2. The site must be live at its real address, and `server.url` set to it.
+3. A login for the store reviewers: a parent login with one made-up child, given in the review notes.
+4. Store listing: the description, the icon (`mobile/assets/icon-only.png`), phone screenshots,
+   the privacy address `/privacy`, the data-safety form (Google) and privacy answers (Apple): data
+   is collected for running the school, not shared, not used for tracking.
+
+**Android (on the Mac, with Android Studio)**
+
+1. In Terminal: `cd ~/Downloads/greendot-ERP/mobile`, `npm install`, `npx cap sync android`,
+   `npx cap open android`.
+2. In Android Studio: **Build → Generate Signed App Bundle or APK → Android App Bundle**, and create a
+   new key store. Keep the key store file and its passwords safe and out of Git: every update must be
+   signed with it.
+3. Upload the `.aab` in Play Console, first to Internal testing, then Production.
+
+**iPhone (on the Mac, with Xcode)**
+
+1. In Terminal: `cd ~/Downloads/greendot-ERP/mobile`, `npm install`, `npx cap sync ios`,
+   `npx cap open ios`.
+2. In Xcode: choose the App target → **Signing & Capabilities** → the school's team. Then
+   **Product → Archive → Distribute App → App Store Connect**.
+3. In App Store Connect, add the build to TestFlight, then submit it for review.
+
+For each new store version, raise `versionCode` and `versionName` in `mobile/android/app/build.gradle`
+and the Version and Build in Xcode.
+
 ### Frappe Cloud
 
 Custom apps need a **private bench group** (a paid plan, about $25 / ₹2,050 a month per site), not

@@ -1,0 +1,18 @@
+{
+	"appId": "com.greendotinternationalschool.app",
+	"appName": "Green Dot",
+	"webDir": "www",
+	"appendUserAgent": "GreenDotApp",
+	"backgroundColor": "#007945",
+	"server": {
+		"url": "https://erp.greendotinternationalschool.com",
+		"errorPath": "offline.html"
+	},
+	"android": {
+		"allowMixedContent": false
+	},
+	"ios": {
+		"contentInset": "never",
+		"scrollEnabled": true
+	}
+}

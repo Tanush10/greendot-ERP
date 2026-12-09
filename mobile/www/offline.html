@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Green Dot</title>
+<!-- Shown by the app when the school's site can't be reached (no internet, or the site is down). -->
+<style>
+	html, body { margin: 0; height: 100%; }
+	body { font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; background: #00663a; color: #fff;
+		display: flex; align-items: center; justify-content: center; text-align: center;
+		padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); box-sizing: border-box; }
+	.box { max-width: 320px; }
+	.dot { width: 84px; height: 84px; border-radius: 50%; background: #007945; border: 2px solid rgba(255, 255, 255, .35);
+		display: grid; place-items: center; margin: 0 auto 22px; font-weight: 700; font-size: 26px; letter-spacing: -.02em; }
+	.dot small { font-size: 18px; }
+	h1 { font-size: 22px; margin: 0 0 8px; }
+	p { font-size: 16px; line-height: 1.5; margin: 0 0 26px; color: rgba(255, 255, 255, .85); }
+	button { font: inherit; font-size: 17px; font-weight: 600; color: #00663a; background: #fff; border: 0;
+		border-radius: 999px; padding: 13px 34px; }
+</style>
+</head>
+<body>
+<div class="box">
+	<div class="dot" aria-hidden="true"><span>D<small>OT</small></span></div>
+	<h1>No connection</h1>
+	<p>Green Dot couldn't reach the school. Check that the phone has internet, then try again.</p>
+	<button type="button" id="again">Try again</button>
+</div>
+<script>
+	// SCHOOL_ADDRESS is kept the same as server.url in capacitor.config.json by "npm run set-address".
+	const SCHOOL_ADDRESS = "https://erp.greendotinternationalschool.com";
+	document.getElementById("again").addEventListener("click", () => { location.href = SCHOOL_ADDRESS; });
+</script>
+</body>
+</html>

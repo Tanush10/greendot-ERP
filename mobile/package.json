@@ -1,0 +1,20 @@
+{
+	"name": "greendot-app",
+	"version": "1.0.0",
+	"private": true,
+	"description": "The Green Dot phone app for the Play Store and the App Store: the live ERP site in an app.",
+	"scripts": {
+		"set-address": "node scripts/set-address.js",
+		"icons": "capacitor-assets generate --android --ios --iconBackgroundColor '#007945' --iconBackgroundColorDark '#007945' --splashBackgroundColor '#007945' --splashBackgroundColorDark '#007945'",
+		"sync": "cap sync"
+	},
+	"dependencies": {
+		"@capacitor/android": "8.3.6",
+		"@capacitor/core": "8.3.6",
+		"@capacitor/ios": "8.3.6"
+	},
+	"devDependencies": {
+		"@capacitor/assets": "4.0.0",
+		"@capacitor/cli": "8.3.6"
+	}
+}

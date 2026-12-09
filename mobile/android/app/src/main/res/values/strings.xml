@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Green Dot</string>
+    <string name="title_activity_main">Green Dot</string>
+    <string name="package_name">com.greendotinternationalschool.app</string>
+    <string name="custom_url_scheme">com.greendotinternationalschool.app</string>
+</resources>

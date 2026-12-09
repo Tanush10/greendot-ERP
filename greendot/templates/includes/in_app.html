@@ -1,0 +1,9 @@
+{#- Inside the Green Dot phone app (its web view adds "GreenDotApp" to the user agent) printing does
+    nothing, so a Print button says where printing works instead. -#}
+<script>
+	if (/GreenDotApp/.test(navigator.userAgent)) {
+		window.print = function () {
+			alert("Printing works from a computer. Open this page in a browser on a computer to print it.");
+		};
+	}
+</script>
