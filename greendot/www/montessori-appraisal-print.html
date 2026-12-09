@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<title>{% if a %}Appraisal {{ a.year | e }} · {{ a.employee_name | e }}{% else %}Appraisal{% endif %} · Green Dot Montessori</title>
+{#- A staff appraisal on A4, on the progress report's header. Print it, or save it as a PDF from the
+    print window. Jinja here doesn't escape on its own, so everything typed in is escaped with | e. -#}
+<style>
+	@page { size: A4; margin: 0 0 14mm; }
+	:root { --paper: #FFFDF6; --green: #04773C; --deep: #035A2E; --ink: #1F2D24; --soft: #3A4A40; --muted: #7d8c82; --line: #dfe6e1; }
+	* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	body { margin: 0; background: #d9ded9; color: var(--ink); font-family: "Lato", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+	.bar { position: sticky; top: 0; z-index: 10; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+		padding: 10px 16px; background: #00663a; color: #fff; font: 15px system-ui, sans-serif; }
+	.bar button, .bar a { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 9px 18px; background: #fff; color: #00663a; cursor: pointer; text-decoration: none; }
+	.bar a { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); font-weight: 600; }
+	.msg { max-width: 560px; margin: 40px auto; padding: 16px; border-radius: 12px; background: #fdeceb; color: #7a1a12; font: 16px system-ui, sans-serif; }
+	.page { width: 210mm; min-height: 297mm; margin: 8mm auto; background: var(--paper); box-shadow: 0 2px 14px rgba(0,0,0,.18); padding-bottom: 14mm; }
+	.page > img.head { display: block; width: 210mm; height: 33.5mm; }
+	.content { padding: 6mm 18mm 0; }
+	h1 { margin: 2mm 0 0; font-size: 20pt; color: var(--green); font-weight: 800; }
+	.draft { display: inline-block; margin-left: 4mm; font-size: 10pt; padding: 1mm 3mm; border: .3mm solid #b07800; color: #b07800; border-radius: 2mm; vertical-align: middle; }
+	table.who { width: 100%; border-collapse: collapse; margin-top: 4mm; font-size: 10.5pt; }
+	.who td { padding: 1.6mm 0; border-bottom: .25mm solid var(--line); vertical-align: top; }
+	.who td.k { width: 34mm; color: var(--muted); font-size: 8pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; padding-top: 2.2mm; }
+	h2 { margin: 7mm 0 2mm; font-size: 11pt; color: var(--deep); letter-spacing: .06em; text-transform: uppercase; }
+	.nums { display: flex; gap: 4mm; font-size: 9.5pt; color: var(--soft); }
+	.nums div { flex: 1; border: .25mm solid var(--line); border-radius: 2mm; padding: 2mm 3mm; }
+	.nums b { display: block; font-size: 13pt; color: var(--ink); }
+	table.rate { width: 100%; border-collapse: collapse; font-size: 10pt; }
+	.rate th { text-align: left; font-size: 8pt; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; padding: 1.5mm 2mm; border-bottom: .4mm solid var(--green); }
+	.rate td { padding: 2mm; border-bottom: .25mm solid var(--line); vertical-align: top; }
+	.rate td.n { text-align: center; width: 20mm; white-space: nowrap; }
+	.rate tr { break-inside: avoid; }
+	.rate small { color: var(--muted); }
+	.overall { margin-top: 3mm; font-size: 11pt; }
+	.overall b { color: var(--deep); font-size: 14pt; }
+	.box { break-inside: avoid; margin-top: 3mm; }
+	.box .q { font-size: 8pt; color: var(--muted); font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+	.box p { margin: 1mm 0 0; font-size: 10.5pt; line-height: 1.5; white-space: pre-line; }
+	.key { font-size: 8.5pt; color: var(--muted); margin-top: 2mm; }
+	.signs { display: flex; justify-content: space-between; gap: 10mm; margin-top: 16mm; break-inside: avoid; }
+	.sign { flex: 1; text-align: center; font-size: 9pt; color: var(--soft); }
+	.sign::before { content: ""; display: block; border-top: .3mm solid var(--soft); margin-bottom: 2mm; }
+	.sign b { display: block; color: var(--ink); font-size: 9.5pt; }
+	@media print { body { background: none; } .bar { display: none; } .page { margin: 0; box-shadow: none; min-height: 0; } }
+</style>
+</head>
+<body>
+{% if error %}
+	<div class="msg">{{ error | e }}</div>
+{% else %}
+	<div class="bar">
+		<span>Appraisal {{ a.year | e }} · {{ a.employee_name | e }}</span>
+		<button type="button" onclick="window.print()">Print</button>
+		<a href="/montessori-appraisals?name={{ a.name | urlencode }}">Back</a>
+	</div>
+	<div class="page">
+		<img class="head" src="/assets/greendot/images/report/header_band.png" alt="Green Dot Montessori School">
+		<div class="content">
+			<h1>Staff Appraisal {{ a.year | e }}{% if a.stage not in ("Shared", "Acknowledged") %}<span class="draft">Draft</span>{% endif %}</h1>
+			<table class="who">
+				<tr><td class="k">Name</td><td>{{ a.employee_name | e }}</td></tr>
+				{% if a.job %}<tr><td class="k">Role</td><td>{{ a.job | e }}</td></tr>{% endif %}
+				<tr><td class="k">Branch</td><td>{{ a.branch | e }}</td></tr>
+				{% if a.service %}<tr><td class="k">At Green Dot</td><td>{{ a.service | e }}</td></tr>{% endif %}
+				{% if a.review and a.review.reviewer %}<tr><td class="k">Reviewed by</td><td>{{ a.review.reviewer | e }}{% if a.review.shared %}, {{ a.review.shared }}{% endif %}</td></tr>{% endif %}
+			</table>
+
+			{% if a.facts %}
+			<h2>The year in numbers</h2>
+			<div class="nums">
+				<div><b>{% if a.facts.attendance_pct is not none %}{{ a.facts.attendance_pct }}%{% else %}–{% endif %}</b>attendance{% if a.facts.marked %} ({{ a.facts.marked }} days marked){% endif %}</div>
+				<div><b>{{ a.facts.attendance["Absent"] }}</b>days absent</div>
+				<div><b>{{ "%g" | format(a.facts.leave_days) }}</b>days of leave</div>
+				<div><b>{{ a.facts.training | length }}</b>trainings</div>
+			</div>
+			<div class="key">{{ a.facts.period | e }}{% if a.facts.training %}. Training: {{ a.facts.training | join(", ") | e }}{% endif %}</div>
+			{% endif %}
+
+			<h2>Ratings</h2>
+			<table class="rate">
+				<tr><th>Area</th><th class="n">Self</th><th class="n">Rating</th><th>Comment</th></tr>
+				{% for r in a.ratings %}
+				<tr>
+					<td><b>{{ r.area | e }}</b><br><small>{{ r.hint | e }}</small></td>
+					<td class="n">{{ r.self_rating or "–" }}</td>
+					<td class="n"><b>{{ r.rating or "–" }}</b>{% if r.rating %}<br><small>{{ a.scale[r.rating] }}</small>{% endif %}</td>
+					<td>{{ (r.comment or "") | e }}</td>
+				</tr>
+				{% endfor %}
+			</table>
+			<div class="key">1 Needs support · 2 Developing · 3 Good · 4 Very good · 5 Outstanding. "Self" is their own rating.</div>
+			{% if a.review and a.review.overall %}<div class="overall">Overall: <b>{{ "%.1f" | format(a.review.overall) }}</b> of 5, {{ a.review.overall_label | e }}</div>{% endif %}
+
+			{% if a.review %}
+			<h2>Review</h2>
+			{% for label, text in [("Strengths", a.review.strengths), ("To work on", a.review.to_work_on), ("Goals and support for next year", a.review.goals)] %}
+				{% if text %}<div class="box"><div class="q">{{ label }}</div><p>{{ text | e }}</p></div>{% endif %}
+			{% endfor %}
+			{% endif %}
+
+			{% if a.self and (a.self.went_well or a.self.improve or a.self.support) %}
+			<h2>Self-review</h2>
+			{% for label, text in [("What went well this year", a.self.went_well), ("What I'd like to get better at", a.self.improve), ("Support or training I'd like", a.self.support)] %}
+				{% if text %}<div class="box"><div class="q">{{ label }}</div><p>{{ text | e }}</p></div>{% endif %}
+			{% endfor %}
+			{% endif %}
+
+			{% if a.reply.comment %}
+			<h2>Comment by {{ a.first_name | e }}</h2>
+			<div class="box"><p>{{ a.reply.comment | e }}</p></div>
+			{% endif %}
+
+			<div class="signs">
+				<div class="sign"><b>{{ a.employee_name | e }}</b>{% if a.reply.signed %}Read and signed on the ERP, {{ a.reply.signed }}{% else %}Member of staff{% endif %}</div>
+				<div class="sign"><b>{{ (a.review.reviewer if a.review and a.review.reviewer else "") | e }}</b>Reviewer</div>
+				<div class="sign"><b>&nbsp;</b>Director</div>
+			</div>
+			<div class="key" style="margin-top:6mm">Printed {{ printed }}.</div>
+		</div>
+	</div>
+{% endif %}
+</body>
+</html>

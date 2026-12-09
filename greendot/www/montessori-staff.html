@@ -290,6 +290,11 @@
 				p.leave.length ? el("div", { style: "margin-top:14px" }, el("b", { style: "font-size:14px" }, "Leave"),
 					p.leave.slice(0, 6).map((l) => el("div", { class: "item", style: "display:flex;justify-content:space-between;gap:10px" },
 						el("span", {}, el("b", {}, l.when), el("small", {}, l.reason)), el("span", { class: "pill-s " + l.status }, l.status)))) : null),
+			p.appraisals.length || (p.can_edit && !p.me) ? section("Appraisals", el("a", { class: "small-btn", href: "/montessori-appraisals", style: "text-decoration:none" }, p.me ? "My appraisal ›" : "All appraisals ›"),
+				p.appraisals.length ? p.appraisals.map((a) => el("a", { class: "item", href: "/montessori-appraisals?name=" + encodeURIComponent(a.name),
+					style: "display:flex;justify-content:space-between;gap:10px;text-decoration:none;color:inherit" },
+					el("span", {}, el("b", {}, a.year), el("small", {}, a.overall_label || "")), el("span", { class: "pill-s" }, a.stage)))
+				: el("p", { class: "quiet", style: "margin:0" }, "No appraisal yet.")) : null,
 		].filter(Boolean);
 	}
 

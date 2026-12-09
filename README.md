@@ -792,6 +792,27 @@ plan; this is the first part.
   a head's own leave goes to another head or the director. Leave is kept in Montessori Staff Leave,
   not HRMS's Leave Application, which needs leave types and allocations the school doesn't use yet.
   The dashboard shows staff in and away today and leave waiting for an answer.
+- **Staff appraisals** (`/montessori-appraisals`, `greendot/montessori_appraisals.py`): one a year
+  for each member of staff, in four stages. (1) **Self-review**: staff with a login rate themselves
+  1 to 5 in each area and say what went well, what they'd like to get better at and the support
+  they'd like; staff without a login skip it. (2) **Head's review**: the head rates each area (with
+  an optional comment, their self-rating beside it) and writes strengths, things to work on and
+  goals for next year; the year's attendance, absences, approved leave and training are shown. (3)
+  **Shared**: only now does the member of staff see the ratings; the year in numbers is kept as it
+  was that day, and the head can take it back to change it until it is signed. (4) **Signed**: they
+  read it, add a comment if they wish and sign it on their phone. The areas suit the job: teaching
+  staff (prepared environment, presenting lessons, observation and records, guiding the children,
+  care and safety, parents, teamwork, reliability, learning), heads (leading the team, supporting
+  teachers, children's progress, parents, admissions, safety and premises, records, reliability,
+  learning) and support staff (care for the children, hygiene, the job itself, teamwork, reliability,
+  courtesy). They are copied into each appraisal, so changing them later leaves past years as they
+  were. Scale: 1 needs support, 2 developing, 3 good, 4 very good, 5 outstanding; the overall is the
+  average. Branch and centre heads review their branch's staff; the director and central admin
+  review everyone, heads and the central office included; nobody reviews themselves. "Start
+  appraisals for the N not started" starts a branch's at once. The list shows each person's stage
+  and, across the shared appraisals, the average in each area, lowest first (where training helps
+  most). Each appraisal prints on A4 with the report's header and signature lines
+  (`/montessori-appraisal-print`), and shows on the person's staff page.
 
 - **Fees from the workbook** (`/montessori-fee-import`, `greendot/montessori_fee_import.py`; System
   Manager, Accounts Manager or Montessori Accountant), after the children are in: upload the same
@@ -848,8 +869,9 @@ plan; this is the first part.
   it went. Full account numbers are not in the code: add them on the Bank Account records in Desk if
   wanted.
 
-All of the plan's first two levels are built. Staff appraisals are in the
-plan's third level.
+All of the plan's first two levels are built. Of the third: the parent portal (/parent), staff
+leave and appraisals, and automatic WhatsApp messages are built; online fee payments are left for
+later, and transport only if the school needs it.
 
 ### Frappe Cloud
 

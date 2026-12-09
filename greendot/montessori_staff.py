@@ -317,6 +317,7 @@ def wish_url(e) -> str | None:
 
 @frappe.whitelist(methods=["GET"])
 def get_person(employee: str):
+	from greendot.montessori_appraisals import for_profile
 	from greendot.montessori_staff_attendance import person_leave, person_month
 
 	e = check_person(employee)
@@ -386,6 +387,7 @@ def get_person(employee: str):
 		"login": {"role": short_role(login["role"]), "mobile": login["mobile"]} if login else None,
 		"month": person_month(e),
 		"leave": person_leave(employee),
+		"appraisals": for_profile(employee),
 		"can_edit": may_see(e, edit=True),
 		"me": e.get(LOGIN_FIELD) == frappe.session.user,
 	}

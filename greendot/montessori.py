@@ -319,6 +319,16 @@ def links() -> list[dict]:
 			"hint": "The day's register, leave requests, month summary",
 		},
 	]
+	from greendot.montessori_staff import can_edit as reviews_staff
+
+	if reviews_staff():
+		out.append(
+			{
+				"url": "/montessori-appraisals",
+				"title": "Staff appraisals",
+				"hint": "Self-reviews, ratings, goals for next year",
+			}
+		)
 	from greendot.montessori_analytics import can_open as can_open_reports
 	from greendot.montessori_enquiries import can_open as can_open_enquiries
 	from greendot.montessori_fees import can_view as can_view_fees

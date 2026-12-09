@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Staff appraisals · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 720px; }
+	.wrap { max-width: 688px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block; }
+	.bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+	.bar select { width: auto; }
+	.counts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+	.counts span { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: var(--bg); color: var(--muted); }
+	.counts b { color: var(--ink); font-weight: 650; }
+	.row { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid var(--line); }
+	.row:first-of-type { border-top: 0; }
+	.row .who { flex: 1; min-width: 0; }
+	.row .who b { font-weight: 600; display: block; overflow-wrap: anywhere; }
+	.row .who small { color: var(--muted); font-size: 12.5px; display: block; }
+	.row button.open { all: unset; cursor: pointer; flex: 1; min-width: 0; }
+	.row button.open:focus-visible { outline: 2px solid var(--green-700); outline-offset: 2px; border-radius: 6px; }
+	.stage { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; background: #eef1ef; color: var(--muted); }
+	.stage.s-self { background: var(--amber-50); color: var(--amber); }
+	.stage.s-review { background: #e8eefc; color: #2d4a9a; }
+	.stage.s-shared { background: var(--green-50); color: var(--green-800); }
+	.stage.s-signed { background: var(--green-700); color: #fff; }
+	.back { font: inherit; font-size: 14px; color: var(--green-700); background: none; border: 0; padding: 0 0 10px; cursor: pointer; }
+	.title { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+	.title h2 { margin: 0; font-size: 20px; }
+	.title small { display: block; color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+	.area { padding: 14px 0; border-top: 1px solid var(--line); }
+	.area:first-of-type { border-top: 0; padding-top: 4px; }
+	.area .name { font-weight: 650; }
+	.area .hint { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+	.area .line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+	.area .said { font-size: 12.5px; color: var(--muted); }
+	.area input { margin-top: 8px; }
+	.seg5 { display: grid; grid-template-columns: repeat(5, 40px); border: 1px solid #cfd8d3; border-radius: 10px; overflow: hidden; flex: none; }
+	.seg5 button { font: inherit; font-size: 14px; font-weight: 650; height: 38px; border: 0; background: #fff; color: var(--muted); cursor: pointer; }
+	.seg5 button + button { border-left: 1px solid #cfd8d3; }
+	.seg5 button[aria-pressed=true] { background: var(--green-700); color: #fff; }
+	.seg5 button:focus-visible { outline: 2px solid var(--green-900); outline-offset: -3px; }
+	.scale-word { font-size: 13px; font-weight: 600; color: var(--green-800); min-width: 90px; }
+	.dots { display: inline-flex; gap: 3px; vertical-align: middle; }
+	.dots i { width: 10px; height: 10px; border-radius: 50%; background: #dfe6e2; }
+	.dots i.on { background: var(--green-700); }
+	.ro { padding: 10px 0; border-top: 1px solid var(--line); }
+	.ro:first-of-type { border-top: 0; }
+	.ro .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+	.ro .top b { font-weight: 600; }
+	.ro p { margin: 4px 0 0; font-size: 14.5px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+	.ro small { font-size: 12.5px; color: var(--muted); }
+	label.q { display: block; font-weight: 600; font-size: 14.5px; margin: 14px 0 6px; }
+	textarea { min-height: 84px; }
+	.overall { display: flex; align-items: baseline; gap: 10px; padding: 12px 14px; border-radius: 12px; background: var(--green-50); margin: 14px 0 0; }
+	.overall b { font-size: 22px; color: var(--green-800); font-variant-numeric: tabular-nums; }
+	.overall span { color: var(--green-800); font-weight: 600; }
+	.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+	.facts div { background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+	.facts b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+	.facts small { color: var(--muted); font-size: 12.5px; }
+	.acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
+	.acts .btn { width: auto; flex: 1; min-width: 160px; }
+	.btn.ghost { background: #fff; color: var(--green-800); border: 1px solid #cfd8d3; }
+	.link-red { font: inherit; font-size: 13px; background: none; border: 0; padding: 0; color: var(--red); cursor: pointer; }
+	.link-plain { font: inherit; font-size: 13.5px; background: none; border: 0; padding: 0; color: var(--green-700); cursor: pointer; text-decoration: underline; }
+	.meter { display: grid; grid-template-columns: minmax(110px, 190px) 1fr 34px; gap: 10px; align-items: center; padding: 5px 0; font-size: 14px; }
+	.meter .track { height: 8px; border-radius: 4px; background: #e6ece8; overflow: hidden; }
+	.meter .fill { height: 100%; border-radius: 0 4px 4px 0; background: var(--green-700); }
+	.meter b { font-weight: 650; text-align: right; font-variant-numeric: tabular-nums; }
+	@media (max-width: 420px) { .meter { grid-template-columns: 110px 1fr 30px; font-size: 13px; } .seg5 { grid-template-columns: repeat(5, 36px); } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-staff">Staff</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1 id="h1">Staff appraisals</h1>
+		</div>
+	</div>
+</header>
+<main id="root">
+	<section class="card first"><p class="quiet">Loading…</p></section>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_appraisals.";
+	const root = document.getElementById("root");
+	const STAGE_CLASS = { "Not started": "", "Self-review": "s-self", "Head's review": "s-review", "Shared": "s-shared", "Acknowledged": "s-signed" };
+	const STAGE_LABEL = { "Acknowledged": "Signed" };
+	let page = null, one = null, draft = null, msg = null, state = { year: null, branch: null }, busy = false;
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
+			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
+		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-appraisals"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) {}
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const note = () => msg ? el("div", { class: "note " + (msg.kind || "ok"), role: msg.kind === "err" ? "alert" : "status" }, msg.text) : null;
+	const stage = (s) => el("span", { class: "stage " + (STAGE_CLASS[s] || "") }, STAGE_LABEL[s] || s);
+	const footer = () => el("footer", {}, "Green Dot Montessori, Bengaluru");
+	const card = (first, ...body) => el("section", { class: "card" + (first ? " first" : "") }, ...body);
+	const head = (title, side) => el("div", { class: "head" }, el("h3", {}, title), side || null);
+
+	// --- the list -------------------------------------------------------------------------------
+	async function load() {
+		try { page = await call("get_page", { year: state.year, branch: state.branch }); }
+		catch (e) { return root.replaceChildren(card(true, el("div", { class: "note err", style: "margin:0" }, e.message)), footer()); }
+		document.getElementById("dashboard").hidden = !page.dashboard;
+		state.year = page.year;
+		state.branch = page.branch;
+		drawList();
+	}
+
+	function drawList() {
+		one = null;
+		history.replaceState(null, "", "/montessori-appraisals");
+		const cards = [];
+		if (page.reviewer) cards.push(reviewCard());
+		if (page.reviewer && page.averages.length) cards.push(averagesCard());
+		if (page.me) cards.push(mineCard(!page.reviewer));
+		if (!page.reviewer && !page.me) cards.push(card(true, el("p", { class: "quiet" }, "Appraisals are for Green Dot Montessori's staff. Your login isn't linked to a staff profile yet; ask your head.")));
+		root.replaceChildren(...cards, footer());
+	}
+
+	function reviewCard() {
+		const c = page.counts;
+		const waiting = c["Not started"];
+		return card(true,
+			el("div", { class: "bar" },
+				el("select", { "aria-label": "School year", onchange: (e) => { state.year = e.target.value; msg = null; load(); } },
+					page.years.map((y) => el("option", { value: y, selected: y === page.year }, y))),
+				page.branches.length > 1 ? el("select", { "aria-label": "Branch", onchange: (e) => { state.branch = e.target.value; msg = null; load(); } },
+					[["all", "All branches"], ...page.branches.map((b) => [b, b])].map(([v, l]) => el("option", { value: v, selected: v === page.branch }, l))) : null),
+			note(),
+			el("div", { class: "counts" }, ["Not started", "Self-review", "Head's review", "Shared", "Acknowledged"].map((k) =>
+				el("span", {}, el("b", {}, String(c[k])), " " + (STAGE_LABEL[k] || k).toLowerCase()))),
+			waiting ? el("button", { type: "button", class: "btn", style: "margin-bottom:12px", disabled: busy, onclick: startAll },
+				`Start appraisals for the ${waiting} not started`) : null,
+			page.staff.length ? page.staff.map(staffRow) : el("p", { class: "quiet" }, "No staff here yet. Add them on the Staff page."),
+			el("p", { class: "quiet", style: "margin-top:12px;font-size:13px" },
+				"Staff with a login rate themselves first; the rest go straight to your review. They see your ratings only once you share them."));
+	}
+
+	function staffRow(s) {
+		const sub = [s.job, page.branch === "all" ? s.branch : null, s.overall_label].filter(Boolean).join(" · ");
+		const who = el("div", { class: "who" }, el("b", {}, s.name), el("small", {}, sub || " "));
+		if (!s.appraisal) return el("div", { class: "row" }, who, stage("Not started"),
+			el("button", { type: "button", class: "small-btn", disabled: busy, onclick: () => startOne(s) }, "Start"));
+		return el("div", { class: "row" },
+			el("button", { type: "button", class: "open", onclick: () => open(s.appraisal) }, who), stage(s.stage));
+	}
+
+	function averagesCard() {
+		return card(false, head("Across the shared appraisals"),
+			el("p", { class: "quiet", style: "margin:0 0 10px;font-size:13px" }, "Average rating in each area, out of 5. The lowest are the best places for training."),
+			page.averages.map((a) => el("div", { class: "meter", title: `${a.area}: ${a.average} (${a.people} ${a.people === 1 ? "person" : "people"})` },
+				el("span", {}, a.area),
+				el("div", { class: "track" }, el("div", { class: "fill", style: `width:${(a.average / 5) * 100}%` })),
+				el("b", {}, a.average.toFixed(1)))));
+	}
+
+	function mineCard(first) {
+		const list = page.mine;
+		return card(first, head(page.reviewer ? "My own appraisal" : "My appraisal"),
+			list.length ? list.map((a) => el("div", { class: "row" },
+				el("button", { type: "button", class: "open", onclick: () => open(a.name) },
+					el("div", { class: "who" }, el("b", {}, a.year), el("small", {}, a.overall_label || (a.stage === "Self-review" ? "Your self-review is waiting for you" : " ")))),
+				stage(a.stage)))
+			: el("p", { class: "quiet" }, `Your appraisal for ${page.year} hasn't been started yet. Your head starts it.`));
+	}
+
+	async function startAll() {
+		if (!confirm(`Start appraisals for the ${page.counts["Not started"]} staff not started in ${page.year}? Staff with a login will be asked for their self-review.`)) return;
+		busy = true; drawList();
+		try { const out = await call("start", { year: page.year, branch: page.branch }, true); page = out.page; msg = { text: `Started ${out.made}.` }; }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		busy = false; drawList();
+	}
+	async function startOne(s) {
+		busy = true; drawList();
+		try {
+			const out = await call("start", { year: page.year, branch: page.branch, employees: [s.employee] }, true);
+			page = out.page;
+			const row = page.staff.find((r) => r.employee === s.employee);
+			busy = false;
+			if (row && row.appraisal) return open(row.appraisal);
+		} catch (e) { msg = { text: e.message, kind: "err" }; }
+		busy = false; drawList();
+	}
+
+	// --- one appraisal ---------------------------------------------------------------------------
+	async function open(name) {
+		msg = null;
+		try { one = await call("get_appraisal", { name }); }
+		catch (e) { msg = { text: e.message, kind: "err" }; return page ? drawList() : root.replaceChildren(card(true, note()), footer()); }
+		history.replaceState(null, "", "/montessori-appraisals?name=" + encodeURIComponent(name));
+		resetDraft();
+		drawOne();
+		window.scrollTo(0, 0);
+	}
+	function resetDraft() {
+		draft = {
+			self: { went_well: one.self ? one.self.went_well : "", improve: one.self ? one.self.improve : "", support: one.self ? one.self.support : "",
+				ratings: Object.fromEntries(one.ratings.map((r) => [r.idx, r.self_rating || 0])) },
+			review: { strengths: one.review ? one.review.strengths : "", to_work_on: one.review ? one.review.to_work_on : "", goals: one.review ? one.review.goals : "",
+				ratings: Object.fromEntries(one.ratings.map((r) => [r.idx, { rating: r.rating || 0, comment: r.comment || "" }])) },
+			comment: one.reply.comment || "",
+		};
+	}
+
+	function seg(value, onpick, label) {
+		return el("div", { class: "seg5", role: "group", "aria-label": label },
+			[1, 2, 3, 4, 5].map((n) => el("button", { type: "button", title: one.scale[n], "aria-label": `${n}: ${one.scale[n]}`, "aria-pressed": String(value === n),
+				onclick: () => { onpick(value === n ? 0 : n); msg = null; drawOne(); } }, String(n))));
+	}
+	const dots = (n) => el("span", { class: "dots", "aria-label": n ? `${n} of 5` : "Not rated" }, [1, 2, 3, 4, 5].map((i) => el("i", { class: i <= (n || 0) ? "on" : null })));
+	const area = (value) => el("textarea", value);
+
+	function drawOne() {
+		const a = one;
+		const intro = card(true,
+			el("button", { type: "button", class: "back", onclick: () => { msg = null; load(); } }, "‹ All appraisals"),
+			el("div", { class: "title" },
+				el("div", {}, el("h2", {}, a.employee_name), el("small", {}, [a.job, a.branch, a.year, a.service].filter(Boolean).join(" · "))),
+				stage(a.stage)),
+			el("p", { class: "quiet", style: "margin:10px 0 0" }, guidance(a)),
+			note());
+		root.replaceChildren(intro, ...[factsCard(), selfCard(), reviewPart(), replyCard()].filter(Boolean), footer());
+	}
+
+	function guidance(a) {
+		if (a.subject) {
+			if (a.stage === "Self-review") return "Rate yourself in each area and answer the three questions, then send it to your head. You can save and come back.";
+			if (a.stage === "Head's review") return "Your self-review is with your head. You'll see their review here once they share it.";
+			if (a.stage === "Shared") return "Your head has shared your appraisal. Please read it, add a comment if you wish, and sign it.";
+			return "You signed this appraisal" + (a.reply.signed ? " on " + a.reply.signed : "") + ".";
+		}
+		if (a.stage === "Self-review") return `Waiting for ${a.first_name}'s self-review. You can start rating now, or go ahead without it.`;
+		if (a.stage === "Head's review") return a.self && a.self.sent ? `${a.first_name} sent their self-review on ${a.self.sent}. Rate each area, then share it.`
+			: `Rate each area and write their strengths, then share it with ${a.first_name}.`;
+		if (a.stage === "Shared") return `Shared on ${a.review.shared}. Waiting for ${a.first_name} to read and sign it` + (a.has_login ? "." : " (they have no login: print it for them to sign).");
+		return `${a.first_name} signed it on ${a.reply.signed}.`;
+	}
+
+	function factsCard() {
+		const f = one.facts;
+		if (!f) return null;
+		const at = f.attendance;
+		return card(false, head("The year in numbers"),
+			el("p", { class: "quiet", style: "margin:0 0 10px;font-size:13px" }, f.period + (one.stage === "Shared" || one.stage === "Acknowledged" ? ", as on the day it was shared" : "")),
+			el("div", { class: "facts" },
+				el("div", {}, el("b", {}, f.attendance_pct == null ? "–" : f.attendance_pct + "%"), el("small", {}, f.marked ? `attendance, ${f.marked} days marked` : "attendance not marked yet")),
+				el("div", {}, el("b", {}, String(at.Absent)), el("small", {}, `absent · ${at["Half Day"]} half days`)),
+				el("div", {}, el("b", {}, String(f.leave_days)), el("small", {}, "days of approved leave")),
+				el("div", {}, el("b", {}, String(f.training.length)), el("small", {}, f.training_hours ? `trainings, ${f.training_hours} hours` : "trainings"))),
+			f.training.length ? el("p", { class: "quiet", style: "margin:10px 0 0;font-size:13px" }, "Training: " + f.training.join(", ")) : null);
+	}
+
+	function selfCard() {
+		const a = one;
+		if (a.can_self) {
+			const d = draft.self;
+			return card(false, head("My self-review"),
+				a.ratings.map((r) => el("div", { class: "area" },
+					el("div", { class: "name" }, r.area), el("div", { class: "hint" }, r.hint),
+					el("div", { class: "line" }, seg(d.ratings[r.idx], (n) => (d.ratings[r.idx] = n), r.area),
+						el("span", { class: "scale-word" }, d.ratings[r.idx] ? a.scale[d.ratings[r.idx]] : "")))),
+				el("label", { class: "q", for: "q1" }, "What went well this year?"),
+				area({ id: "q1", value: d.went_well, oninput: (e) => (d.went_well = e.target.value) }),
+				el("label", { class: "q", for: "q2" }, "What would you like to get better at?"),
+				area({ id: "q2", value: d.improve, oninput: (e) => (d.improve = e.target.value) }),
+				el("label", { class: "q", for: "q3" }, "What support or training would help you?"),
+				area({ id: "q3", value: d.support, oninput: (e) => (d.support = e.target.value) }),
+				el("div", { class: "acts" },
+					el("button", { type: "button", class: "btn ghost", disabled: busy, onclick: () => saveSelf(0) }, "Save for later"),
+					el("button", { type: "button", class: "btn", disabled: busy, onclick: () => saveSelf(1) }, "Send to my head")));
+		}
+		if (!a.self || !(a.self.sent || a.subject)) return null;
+		const s = a.self;
+		if (!s.sent && !s.went_well && !s.improve && !s.support) return null;
+		const title = a.subject ? "My self-review" : `${a.first_name}'s self-review`;
+		return card(false, head(title, s.sent ? el("small", { class: "quiet" }, "Sent " + s.sent) : null),
+			(a.subject ? [["What went well this year", s.went_well], ["What I'd like to get better at", s.improve], ["Support or training I'd like", s.support]]
+				: [["What went well this year", s.went_well], ["What they'd like to get better at", s.improve], ["Support or training they'd like", s.support]])
+				.filter(([, v]) => v).map(([q, v]) => el("div", { class: "ro" }, el("small", {}, q), el("p", {}, v))),
+			a.subject || a.stage === "Shared" || a.stage === "Acknowledged" || !a.can_review ? el("div", { style: "margin-top:6px" },
+				a.ratings.filter((r) => r.self_rating).map((r) => el("div", { class: "ro" }, el("div", { class: "top" }, el("span", {}, r.area), dots(r.self_rating))))) : null);
+	}
+
+	function reviewPart() {
+		const a = one;
+		if (a.can_review) return reviewForm();
+		if (!a.review) return null;
+		const rv = a.review;
+		return card(false, head(a.subject ? "Your head's review" : "The review", rv.reviewer ? el("small", { class: "quiet" }, rv.reviewer) : null),
+			a.ratings.map((r) => el("div", { class: "ro" },
+				el("div", { class: "top" }, el("b", {}, r.area), el("span", {}, dots(r.rating), " ", el("small", {}, r.rating ? a.scale[r.rating] : "Not rated"))),
+				r.comment ? el("p", {}, r.comment) : null)),
+			rv.overall ? el("div", { class: "overall" }, el("b", {}, rv.overall.toFixed(1)), el("span", {}, rv.overall_label), el("small", { class: "quiet" }, "overall, out of 5")) : null,
+			[["Strengths", rv.strengths], ["To work on", rv.to_work_on], ["Goals and support for next year", rv.goals]].filter(([, v]) => v)
+				.map(([q, v]) => el("div", { class: "ro", style: "margin-top:6px" }, el("small", {}, q), el("p", {}, v))),
+			el("div", { class: "acts" },
+				a.can_print ? el("a", { class: "small-btn", href: "/montessori-appraisal-print?name=" + encodeURIComponent(a.name), target: "_blank", rel: "noopener" }, "Print") : null,
+				a.can_take_back ? el("button", { type: "button", class: "link-plain", disabled: busy, onclick: takeBack }, "Take it back to change it") : null));
+	}
+
+	function reviewForm() {
+		const a = one, d = draft.review;
+		const rated = Object.values(d.ratings).map((r) => r.rating).filter(Boolean);
+		const avg = rated.length ? rated.reduce((x, y) => x + y, 0) / rated.length : 0;
+		const word = avg ? a.scale[Math.min(5, Math.max(1, Math.floor(avg + 0.5)))] : "";
+		return card(false, head("Your review"),
+			a.ratings.map((r) => el("div", { class: "area" },
+				el("div", { class: "name" }, r.area), el("div", { class: "hint" }, r.hint),
+				el("div", { class: "line" }, seg(d.ratings[r.idx].rating, (n) => (d.ratings[r.idx].rating = n), r.area),
+					el("span", { class: "scale-word" }, d.ratings[r.idx].rating ? a.scale[d.ratings[r.idx].rating] : ""),
+					r.self_rating ? el("span", { class: "said" }, `${a.first_name} said ${r.self_rating}`) : null),
+				el("input", { type: "text", maxlength: 500, placeholder: "Comment (optional)", "aria-label": r.area + " comment", value: d.ratings[r.idx].comment,
+					oninput: (e) => (d.ratings[r.idx].comment = e.target.value) }))),
+			el("div", { class: "overall", "aria-live": "polite" }, el("b", {}, avg ? avg.toFixed(1) : "–"), el("span", {}, word),
+				el("small", { class: "quiet" }, `${rated.length} of ${a.ratings.length} areas rated`)),
+			el("label", { class: "q", for: "r1" }, "Strengths"),
+			area({ id: "r1", value: d.strengths, oninput: (e) => (d.strengths = e.target.value) }),
+			el("label", { class: "q", for: "r2" }, "To work on"),
+			area({ id: "r2", value: d.to_work_on, oninput: (e) => (d.to_work_on = e.target.value) }),
+			el("label", { class: "q", for: "r3" }, "Goals and support for next year"),
+			area({ id: "r3", value: d.goals, oninput: (e) => (d.goals = e.target.value) }),
+			el("div", { class: "acts" },
+				el("button", { type: "button", class: "btn ghost", disabled: busy, onclick: () => saveReview(0) }, "Save for later"),
+				el("button", { type: "button", class: "btn", disabled: busy, onclick: () => saveReview(1) }, `Share with ${a.first_name}`)),
+			el("div", { class: "acts", style: "margin-top:12px;gap:16px" },
+				a.stage === "Self-review" ? el("button", { type: "button", class: "link-plain", disabled: busy, onclick: () => saveReview(0, 1) }, "Go ahead without their self-review") : null,
+				a.can_remove ? el("button", { type: "button", class: "link-red", disabled: busy, onclick: removeIt }, "Remove this appraisal") : null));
+	}
+
+	function replyCard() {
+		const a = one;
+		if (a.can_sign) return card(false, head("Read and sign"),
+			el("label", { class: "q", for: "c1", style: "margin-top:0" }, "Your comment (optional)"),
+			area({ id: "c1", value: draft.comment, oninput: (e) => (draft.comment = e.target.value) }),
+			el("div", { class: "acts" }, el("button", { type: "button", class: "btn", disabled: busy, onclick: signIt }, "I have read my appraisal")));
+		if (a.stage !== "Acknowledged") return null;
+		return card(false, head(a.subject ? "Your reply" : `${a.first_name}'s reply`, el("small", { class: "quiet" }, "Signed " + a.reply.signed)),
+			el("p", { class: "text", style: "margin:0" }, a.reply.comment || "No comment."));
+	}
+
+	async function act(method, args, done) {
+		busy = true; drawOne();
+		try { one = await call(method, Object.assign({ name: one.name }, args), true); resetDraft(); msg = done ? { text: done } : null; }
+		catch (e) { msg = { text: e.message, kind: "err" }; }
+		busy = false; drawOne();
+		if (msg) window.scrollTo({ top: 0, behavior: "smooth" });
+	}
+	function saveSelf(send) {
+		if (send && !confirm("Send your self-review to your head? You can't change it after sending.")) return;
+		act("save_self", { values: draft.self, send }, send ? "Sent to your head. Thank you." : "Saved. You can come back to it.");
+	}
+	function saveReview(share, skip) {
+		if (share && !confirm(`Share this appraisal with ${one.first_name}? They will see your ratings and comments.`)) return;
+		act("save_review", { values: Object.assign({}, draft.review, skip ? { skip_self: 1 } : {}), share },
+			share ? `Shared with ${one.first_name}.` : skip ? "Going ahead without the self-review." : "Saved.");
+	}
+	function takeBack() {
+		if (!confirm(`Take it back? ${one.first_name} won't see it until you share it again.`)) return;
+		act("take_back", {}, "Taken back. Change it and share it again.");
+	}
+	function signIt() {
+		if (!confirm("Sign your appraisal? You can't change your comment afterwards.")) return;
+		act("sign", { comment: draft.comment }, "Signed. Thank you.");
+	}
+	async function removeIt() {
+		if (!confirm(`Remove ${one.employee_name}'s appraisal for ${one.year}? What's been written in it is lost.`)) return;
+		try { await call("remove", { name: one.name }, true); msg = { text: "Removed." }; }
+		catch (e) { msg = { text: e.message, kind: "err" }; return drawOne(); }
+		load();
+	}
+
+	document.getElementById("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", async () => {
+		const name = new URLSearchParams(location.search).get("name");
+		if (name) {
+			try { page = await call("get_page", {}); document.getElementById("dashboard").hidden = !page.dashboard; } catch (e) { page = null; }
+			return open(name);
+		}
+		load();
+	});
+})();
+</script>
+</body>
+</html>

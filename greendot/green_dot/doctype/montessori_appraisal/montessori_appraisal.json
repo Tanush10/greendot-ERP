@@ -1,0 +1,252 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "employee",
+  "employee_name",
+  "designation",
+  "classroom",
+  "column_break_1",
+  "year",
+  "branch",
+  "status",
+  "kind",
+  "self_section",
+  "self_went_well",
+  "self_improve",
+  "self_support",
+  "self_sent_on",
+  "ratings_section",
+  "ratings",
+  "overall",
+  "overall_label",
+  "review_section",
+  "strengths",
+  "to_work_on",
+  "goals",
+  "column_break_2",
+  "reviewer",
+  "reviewer_name",
+  "shared_on",
+  "staff_section",
+  "staff_comment",
+  "acknowledged_on",
+  "facts"
+ ],
+ "fields": [
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "Member of staff",
+   "options": "Employee",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "designation",
+   "fieldtype": "Data",
+   "label": "Designation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "classroom",
+   "fieldtype": "Data",
+   "label": "Class",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "year",
+   "fieldtype": "Data",
+   "label": "School year",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Link",
+   "label": "Branch",
+   "options": "Branch",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Stage",
+   "options": "Self-review\nHead's review\nShared\nAcknowledged",
+   "default": "Self-review",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Data",
+   "label": "Form",
+   "read_only": 1,
+   "description": "Teaching, Heads or Support: which areas are rated."
+  },
+  {
+   "fieldname": "self_section",
+   "fieldtype": "Section Break",
+   "label": "Their self-review"
+  },
+  {
+   "fieldname": "self_went_well",
+   "fieldtype": "Small Text",
+   "label": "What went well this year"
+  },
+  {
+   "fieldname": "self_improve",
+   "fieldtype": "Small Text",
+   "label": "What I'd like to get better at"
+  },
+  {
+   "fieldname": "self_support",
+   "fieldtype": "Small Text",
+   "label": "Support or training I'd like"
+  },
+  {
+   "fieldname": "self_sent_on",
+   "fieldtype": "Datetime",
+   "label": "Self-review sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ratings_section",
+   "fieldtype": "Section Break",
+   "label": "Ratings"
+  },
+  {
+   "fieldname": "ratings",
+   "fieldtype": "Table",
+   "label": "Ratings",
+   "options": "Montessori Appraisal Rating"
+  },
+  {
+   "fieldname": "overall",
+   "fieldtype": "Float",
+   "label": "Overall (1 to 5)",
+   "read_only": 1,
+   "precision": "1"
+  },
+  {
+   "fieldname": "overall_label",
+   "fieldtype": "Data",
+   "label": "Overall",
+   "read_only": 1
+  },
+  {
+   "fieldname": "review_section",
+   "fieldtype": "Section Break",
+   "label": "The head's review"
+  },
+  {
+   "fieldname": "strengths",
+   "fieldtype": "Small Text",
+   "label": "Strengths"
+  },
+  {
+   "fieldname": "to_work_on",
+   "fieldtype": "Small Text",
+   "label": "To work on"
+  },
+  {
+   "fieldname": "goals",
+   "fieldtype": "Small Text",
+   "label": "Goals and support for next year"
+  },
+  {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reviewer",
+   "fieldtype": "Link",
+   "label": "Reviewed by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewer_name",
+   "fieldtype": "Data",
+   "label": "Reviewer's name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "shared_on",
+   "fieldtype": "Datetime",
+   "label": "Shared with them",
+   "read_only": 1
+  },
+  {
+   "fieldname": "staff_section",
+   "fieldtype": "Section Break",
+   "label": "Their reply"
+  },
+  {
+   "fieldname": "staff_comment",
+   "fieldtype": "Small Text",
+   "label": "Their comment"
+  },
+  {
+   "fieldname": "acknowledged_on",
+   "fieldtype": "Datetime",
+   "label": "Read and signed",
+   "read_only": 1
+  },
+  {
+   "fieldname": "facts",
+   "fieldtype": "Long Text",
+   "label": "The year in numbers (JSON)",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Montessori Appraisal",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "Montessori Director",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "title_field": "employee_name",
+ "description": "A Green Dot Montessori staff appraisal, one per person per school year (/montessori-appraisals).",
+ "track_changes": 1
+}
