@@ -408,6 +408,41 @@ account (an expired token, a payment problem) shows at the top of /whatsapp.
 For testing without Meta, `whatsapp_graph_url` in `site_config.json` points the sending at a stand-in
 server.
 
+### ERP health checks
+
+`/health` (System Manager only; linked from the overview as **ERP checks**) answers "is everything
+running?". Every hour the ERP checks itself and keeps the result for 60 days:
+
+| Check | Problem when | Needs attention when |
+| --- | --- | --- |
+| Scheduled jobs | switched off, or nothing has run for 20 minutes | |
+| Background workers | none running | over 300 jobs waiting |
+| Errors | | real faults in the Error Log in the last day ("you can't open this" refusals don't count) |
+| Failed scheduled jobs | | any in the last day |
+| Backups (live site only) | | no database backup in 26 hours |
+| Disk space | under 10% or 2 GB free | under 20% |
+| WhatsApp messages | Meta refused the token, or messages stuck for 30 minutes | failures in the last day |
+| Lead Manager | | the last check failed, or none for an hour |
+| Attendance | | classes not marked on the last school day |
+| Unfinished payments | | draft payments older than a day |
+| Live-site safety | the Administrator password is still the default, or developer mode is on | |
+| School year and holidays | no school year for today | a holiday list ends within 45 days |
+
+The overview and the Montessori dashboard show a banner to the System Manager when the last check
+wasn't OK, or when the hourly checks themselves stopped.
+
+**Alerts.** In Desk, **Health Check Settings**: tick alerts on and add mobiles and/or emails. A new
+problem is sent at once (each problem once a day); a summary goes at 8 am if anything still needs
+attention. WhatsApp alerts need the `gd_health_alert` template (Utility) approved and added in
+WhatsApp Settings as "Health alert"; email alerts need an outgoing Email Account. "Send a test
+alert" on /health tries both.
+
+**Outside monitor.** If the server itself stops, it can't warn anyone. /health shows a private
+address (`/api/method/greendot.health.ping?key=…`) that answers `OK`, or `PROBLEM: …` with status
+503 when scheduled jobs, workers or the disk are in trouble. Add it to a free uptime monitor
+(UptimeRobot or Better Stack) as a keyword check for `OK` every 5 minutes. Without the key it only
+answers `ok`, so nothing about the school is shown to strangers.
+
 ### Students
 
 `/students` (`greendot/students.py`) is the office's page for looking after one child at a time,

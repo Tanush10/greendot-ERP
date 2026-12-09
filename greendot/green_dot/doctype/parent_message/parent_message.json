@@ -39,7 +39,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "label": "Kind",
-   "options": "Absence\nFee reminder\nBirthday\nFee receipt\nNotice\nParent wrote\nOffice reply\nTest",
+   "options": "Absence\nFee reminder\nBirthday\nFee receipt\nNotice\nHealth alert\nParent wrote\nOffice reply\nTest",
    "reqd": 1
   },
   {

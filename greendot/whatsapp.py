@@ -50,6 +50,7 @@ ABSENCE, FEE_REMINDER, BIRTHDAY, RECEIPT, NOTICE = (
 	"Notice",
 )
 WROTE, REPLY, TEST = "Parent wrote", "Office reply", "Test"
+HEALTH = "Health alert"  # to the people in Health Check Settings (greendot.health)
 
 OPENED, QUEUED, SENT, DELIVERED, READ, FAILED, RECEIVED = (
 	"Opened in WhatsApp",
@@ -112,6 +113,12 @@ TEMPLATES = {
 		"full of learning and fun.",
 		"sample": ["Asha", "Green Dot International School"],
 	},
+}
+TEMPLATES[HEALTH] = {
+	"name": "gd_health_alert",
+	"category": "Utility",
+	"body": "Green Dot ERP check: {{1}}. Please open {{2}} for the details. Thank you.",
+	"sample": ["1 problem: Scheduled jobs", "https://erp.example.com/health"],
 }
 TEST_TEMPLATE = ("hello_world", "en_US")  # Meta's sample template, in every new WhatsApp account
 

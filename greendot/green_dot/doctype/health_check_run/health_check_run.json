@@ -1,0 +1,81 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "ran_at",
+  "status",
+  "summary",
+  "column_break_1",
+  "problems",
+  "warnings",
+  "results"
+ ],
+ "fields": [
+  {
+   "fieldname": "ran_at",
+   "fieldtype": "Datetime",
+   "label": "Ran at",
+   "in_list_view": 1,
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "OK\nNeeds attention\nProblem",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Small Text",
+   "label": "Summary",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "problems",
+   "fieldtype": "Int",
+   "label": "Problems"
+  },
+  {
+   "fieldname": "warnings",
+   "fieldtype": "Int",
+   "label": "To look at"
+  },
+  {
+   "fieldname": "results",
+   "fieldtype": "Long Text",
+   "label": "Results (JSON)",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Health Check Run",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "delete": 1
+  }
+ ],
+ "sort_field": "ran_at",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "hash",
+ "in_create": 1,
+ "description": "One hourly run of the ERP's health checks (greendot.health). Kept for 60 days.",
+ "title_field": "summary"
+}

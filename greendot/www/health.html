@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>ERP checks · Green Dot</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 820px; }
+	.wrap { max-width: 788px; }
+	h3 { margin: 0 0 4px; font-size: 17px; }
+	.quiet { color: var(--muted); font-size: 13.5px; }
+	.verdict { display: flex; align-items: center; gap: 12px; }
+	.dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+	.dot.ok { background: var(--green-700); }
+	.dot.warn { background: #d08a14; }
+	.dot.bad { background: var(--red); }
+	.dot.skip, .dot.none { background: #cfd8d3; }
+	.verdict b { font-size: 18px; }
+	.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0;
+		border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+	.small-btn:disabled { opacity: .5; cursor: default; }
+	.checks { list-style: none; margin: 0; padding: 0; }
+	.checks li { display: grid; grid-template-columns: 14px 1fr; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+	.checks li:first-child { border-top: 0; padding-top: 2px; }
+	.checks .dot { margin-top: 4px; }
+	.checks b { font-size: 15px; }
+	.checks .detail { font-size: 14px; margin-top: 2px; overflow-wrap: anywhere; }
+	.checks .fix { font-size: 13px; color: var(--muted); margin-top: 3px; }
+	.checks li.skip b, .checks li.skip .detail { color: var(--muted); font-weight: 400; }
+	.strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 4px; margin-top: 10px; }
+	.strip div { text-align: center; font-size: 11px; color: var(--muted); }
+	.strip i { display: block; height: 22px; border-radius: 5px; margin-bottom: 3px; }
+	.strip i.ok { background: var(--green-700); }
+	.strip i.warn { background: #d08a14; }
+	.strip i.bad { background: var(--red); }
+	.strip i.none { background: #e4eae6; }
+	.list { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+	.list li { padding: 6px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+	.list li:first-child { border-top: 0; }
+	.copy { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+	.copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; background: var(--bg); border-radius: 8px; padding: 7px 9px; font-size: 12.5px; }
+	.label { font-size: 12.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; margin: 16px 0 2px; }
+	.empty { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/">Home</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot</p>
+			<h1>ERP checks</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<div id="root"><section class="card first"><p class="empty">Running the checks…</p></section></div>
+	<footer>Green Dot International School and Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.health.";
+	const $ = (id) => document.getElementById(id);
+	let page = null;
+
+	async function call(method, args, post) {
+		const options = post
+			? { method: "POST", body: JSON.stringify(args || {}), headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }
+			: { headers: { Accept: "application/json" } };
+		const res = await fetch(API + method, options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/health"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) {
+			let text = "";
+			try { text = JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); } catch (e) { /* none */ }
+			throw new Error(text || "Something went wrong. Please try again.");
+		}
+		return body.message;
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	function copyButton(text) {
+		return el("button", { type: "button", class: "small-btn", onclick: async (e) => {
+			const b = e.currentTarget;
+			try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch (err) { b.textContent = "Select and copy"; }
+			setTimeout(() => { b.textContent = "Copy"; }, 1500);
+		} }, "Copy");
+	}
+	const HEADLINE = { ok: "Everything is running", warn: "Something needs attention", bad: "There is a problem" };
+	const RANK = { bad: 0, warn: 1, ok: 2, skip: 3 };
+	const WORST = { "OK": "ok", "Needs attention": "warn", "Problem": "bad" };
+
+	async function load() {
+		try { page = await call("get_page"); }
+		catch (e) { $("root").replaceChildren(el("section", { class: "card first" }, el("p", { class: "empty" }, e.message))); return; }
+		draw();
+	}
+
+	function draw() {
+		const p = page;
+		const results = [...p.results].sort((a, b) => RANK[a.status] - RANK[b.status]);
+		const top = el("section", { class: "card first" },
+			el("div", { class: "verdict" }, el("span", { class: "dot " + p.overall }), el("b", {}, HEADLINE[p.overall])),
+			el("p", { class: "quiet", style: "margin:6px 0 0" }, `Checked just now (${p.checked_at}). ` +
+				(p.last_run ? `The hourly check last ran ${p.last_run}.` : "The hourly check hasn't run yet: scheduled jobs may not be running.")),
+			el("div", { class: "row" }, el("button", { type: "button", class: "small-btn", onclick: (e) => { e.currentTarget.disabled = true; load(); } }, "Check again")));
+		const list = el("section", { class: "card" }, el("h3", {}, "The checks"),
+			el("ul", { class: "checks" }, results.map((r) => el("li", { class: r.status },
+				el("span", { class: "dot " + r.status, title: r.status }),
+				el("div", {}, el("b", {}, r.label), el("div", { class: "detail" }, r.detail), r.fix ? el("div", { class: "fix" }, "What to do: " + r.fix) : null)))));
+		const history = el("section", { class: "card" }, el("h3", {}, "The last two weeks"),
+			el("p", { class: "quiet", style: "margin:0" }, "Each day's worst hourly result. Grey: no check ran that day."),
+			el("div", { class: "strip" }, p.history.map((d) => {
+				const cls = d.worst ? WORST[d.worst] : "none";
+				return el("div", { title: `${d.label}: ${d.runs ? d.runs + " checks" : "no checks"}${d.summary ? " · " + d.summary : ""}` }, el("i", { class: cls }), d.short);
+			})));
+		const a = p.alerts;
+		const alerts = el("section", { class: "card" }, el("h3", {}, "Alerts"),
+			el("p", { class: "quiet", style: "margin:0" }, a.on
+				? `A new problem is sent at once; a summary at ${a.digest_time} if anything still needs attention.`
+				: "Alerts are off."),
+			el("ul", { class: "list" },
+				el("li", {}, el("span", {}, "WhatsApp"), el("span", { class: "quiet" }, a.mobiles.length
+					? a.mobiles.join(", ") + (a.whatsapp ? "" : " (waiting for WhatsApp set-up and the gd_health_alert template)") : "nobody")),
+				el("li", {}, el("span", {}, "Email"), el("span", { class: "quiet" }, a.emails.length
+					? a.emails.join(", ") + (a.email ? "" : " (needs an outgoing Email Account in Desk)") : "nobody"))),
+			el("div", { class: "row" },
+				el("a", { class: "small-btn", href: "/desk/health-check-settings" }, "Change who gets alerts ›"),
+				a.mobiles.length || a.emails.length ? el("button", { type: "button", class: "small-btn", onclick: async (e) => {
+					const b = e.currentTarget;
+					b.disabled = true;
+					try { await call("send_test_alert", {}, true); alert("Test alert sent. A WhatsApp test also shows on /whatsapp."); }
+					catch (err) { alert(err.message); }
+					b.disabled = false;
+				} }, "Send a test alert") : null),
+			el("p", { class: "label" }, "Outside monitor"),
+			el("p", { class: "quiet", style: "margin:0" }, "If the server stops, it can't warn anyone itself. Give this address to a free uptime monitor " +
+				"(UptimeRobot or Better Stack) with a keyword check for OK, checked every 5 minutes. It alerts you if the site is down or scheduled jobs have stopped. Keep the address private."),
+			p.monitor_url ? el("div", { class: "copy" }, el("code", {}, p.monitor_url), copyButton(p.monitor_url))
+				: el("p", { class: "empty", style: "margin-top:6px" }, "Save Health Check Settings once to make the address."));
+		$("root").replaceChildren(top, list, history, alerts);
+	}
+
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", load);
+})();
+</script>
+</body>
+</html>

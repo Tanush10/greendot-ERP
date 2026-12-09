@@ -105,7 +105,14 @@ def get_overview(day: str | None = None):
 		"activity": activity(),
 		"links": links(roles),
 		"whatsapp": whatsapp_flags(),
+		"health": health_banner(),
 	}
+
+
+def health_banner() -> dict | None:
+	from greendot.health import banner
+
+	return banner()
 
 
 def whatsapp_flags() -> dict:
@@ -519,6 +526,7 @@ def links(roles) -> list[dict]:
 		(office, "/enquiries", "Admissions", "Enquiries and new admissions"),
 		(office, "/notices", "Notices", "Post to parents"),
 		(whatsapp_page(), "/whatsapp", "WhatsApp", "Messages sent, replies, setup"),
+		("System Manager" in roles, "/health", "ERP checks", "Is everything running?"),
 		(office, "/homework", "Homework", "See or post homework"),
 		(office, "/attendance", "Attendance", "Mark or correct a class"),
 		(office, "/report-cards", "Report cards", "Results, printing, exams"),

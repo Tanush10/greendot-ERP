@@ -26,6 +26,10 @@
 	.loading { opacity: .55; transition: opacity .15s; }
 
 	/* the day filter */
+	.health { display: block; margin: 14px 16px 0; padding: 12px 16px; border-radius: 12px; font-weight: 600; text-decoration: none; background: var(--amber-50); color: var(--amber); }
+	.health.bad { background: var(--red-50); color: var(--red); }
+	.health span { font-weight: 400; }
+	.health[hidden] { display: none; }
 	.filter { display: flex; align-items: center; justify-content: space-between; gap: 10px 14px; flex-wrap: wrap; }
 	.filter .day { font-size: 18px; font-weight: 650; }
 	.filter .day small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
@@ -198,6 +202,7 @@
 </header>
 <main>
 	<section class="card first filter" id="filter"><p class="quiet">Loading…</p></section>
+	<a id="health" class="health" href="/health" hidden></a>
 	<div class="grid" id="grid"></div>
 	<footer>Green Dot International School, Bengaluru</footer>
 </main>
@@ -303,7 +308,16 @@
 		render();
 	}
 
+	function healthBanner(h) {
+		const b = $("health");
+		b.hidden = !h;
+		if (!h) return;
+		b.className = "health" + (h.level === "bad" ? " bad" : "");
+		b.replaceChildren(h.text, el("span", {}, " · Open the ERP checks →"));
+	}
+
 	function render() {
+		healthBanner(data.health);
 		$("filter").replaceChildren(
 			el("div", { class: "day" }, data.is_today ? "Today" : data.day_label.split(",")[0], el("small", {}, data.day_label)),
 			el("div", { class: "controls" },

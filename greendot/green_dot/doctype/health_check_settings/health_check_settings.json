@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "creation": "2026-12-09 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "alerts_on",
+  "alert_mobiles",
+  "alert_emails",
+  "column_break_1",
+  "digest_time",
+  "monitor_key",
+  "last_digest",
+  "alerted"
+ ],
+ "fields": [
+  {
+   "fieldname": "alerts_on",
+   "fieldtype": "Check",
+   "label": "Send alerts",
+   "default": "1",
+   "description": "A new problem is sent at once; a summary once a day if anything still needs attention. See /health."
+  },
+  {
+   "fieldname": "alert_mobiles",
+   "fieldtype": "Small Text",
+   "label": "WhatsApp alerts to",
+   "description": "Mobile numbers, one per line. Needs WhatsApp sending and its gd_health_alert template (see /whatsapp)."
+  },
+  {
+   "fieldname": "alert_emails",
+   "fieldtype": "Small Text",
+   "label": "Email alerts to",
+   "description": "Email addresses, one per line. Needs an outgoing Email Account in Desk."
+  },
+  {
+   "fieldname": "column_break_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "digest_time",
+   "fieldtype": "Time",
+   "label": "Daily summary at",
+   "default": "08:00:00"
+  },
+  {
+   "fieldname": "monitor_key",
+   "fieldtype": "Data",
+   "label": "Outside monitor key",
+   "read_only": 1,
+   "description": "Made by the ERP. /health shows the address to give an outside uptime monitor."
+  },
+  {
+   "fieldname": "last_digest",
+   "fieldtype": "Date",
+   "label": "Daily summary last sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "alerted",
+   "fieldtype": "Long Text",
+   "label": "Alerted today",
+   "read_only": 1,
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-09 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Green Dot",
+ "name": "Health Check Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "description": "Who hears about problems found by the ERP's hourly checks (greendot.health, /health).",
+ "track_changes": 1
+}

@@ -186,11 +186,14 @@ scheduler_events = {
 		# automatic absence messages, birthday wishes and fee reminders once their time comes
 		"* * * * *": ["greendot.whatsapp.send_queued"],
 		"*/5 * * * *": ["greendot.whatsapp_auto.run"],
+		# the ERP's own health checks, alerts and daily summary (greendot.health)
+		"23 * * * *": ["greendot.health.run_checks"],
 	},
 }
 
 doc_events = {
 	"WhatsApp Settings": {"validate": "greendot.whatsapp.on_settings_save"},
+	"Health Check Settings": {"validate": "greendot.health.on_settings_save"},
 	"School Notice": {"after_insert": "greendot.whatsapp_auto.notice_posted_hook"},
 	"Montessori Circular": {"after_insert": "greendot.whatsapp_auto.circular_posted_hook"},
 }

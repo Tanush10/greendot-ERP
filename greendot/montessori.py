@@ -178,7 +178,14 @@ def get_dashboard(branch=None, day=None):
 		"links": links(),
 		"can_set_up": bool({"System Manager", DIRECTOR} & set(frappe.get_roles())),
 		"has_international": international_access(),
+		"health": health_banner(),
 	}
+
+
+def health_banner() -> dict | None:
+	from greendot.health import banner
+
+	return banner()
 
 
 def staff_today(shown, day) -> dict:
