@@ -175,7 +175,7 @@
 					b.wish ? el("a", { href: b.wish, target: "_blank", rel: "noopener", style: "color:var(--green-700);font-weight:600;font-size:13px" }, "Wish on WhatsApp ›") : null))));
 		const quick = el("div", { class: "quick" },
 			d.links.map((l) => el("a", { href: l.url }, el("b", {}, l.title + " ›"), el("small", {}, l.hint))),
-			el("div", { class: "soon" }, "Coming next: documents and reports."));
+			el("div", { class: "soon" }, "Coming next: reports."));
 
 		$("grid").replaceChildren(...[tiles,
 			card(state.branch === "all" && many ? "Branch overview" : "This branch", {}, table),

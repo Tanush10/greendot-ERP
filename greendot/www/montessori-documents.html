@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#00663a">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<link rel="apple-touch-icon" href="/assets/greendot/images/icon-180.png">
+<meta name="color-scheme" content="light">
+<title>Documents · Green Dot Montessori</title>
+{% include "greendot/templates/includes/greendot_style.html" %}
+<style>
+	main { max-width: 720px; }
+	.wrap { max-width: 688px; }
+	input[type=search], input[type=file] { width: 100%; font: inherit; color: var(--ink);
+		background: #fff; border: 1px solid #cfd8d3; border-radius: 12px; padding: 11px 12px; -webkit-appearance: none; }
+	input[type=file] { padding: 9px 10px; font-size: 14px; }
+	input:focus { outline: 2px solid var(--green-700); outline-offset: 1px; border-color: transparent; }
+	textarea { min-height: 70px; }
+	.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+	.tabs button { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 14px; border-radius: 999px; border: 1px solid #cfd8d3; background: #fff; color: var(--green-800); cursor: pointer; }
+	.tabs button[aria-pressed=true] { background: var(--green-700); border-color: var(--green-700); color: #fff; }
+	.top-line { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+	.top-line a { color: var(--green-700); font-weight: 600; text-decoration: none; }
+	.bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+	.bar input[type=search] { flex: 1; min-width: 160px; }
+	.bar select { width: auto; flex: 0 0 auto; }
+	.sec { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 15px; border-radius: 999px; border: 1px solid #cfd8d3;
+		background: #fff; color: var(--green-800); cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+	.sec:hover { background: var(--green-50); }
+	.sec.danger { color: var(--red); }
+	.chips { margin-bottom: 12px; }
+	.doc { display: flex; gap: 12px; align-items: flex-start; padding: 12px 2px; border-top: 1px solid var(--line); }
+	.doc:first-of-type { border-top: 0; }
+	.doc .type { flex: 0 0 44px; height: 52px; border-radius: 8px; background: var(--green-50); color: var(--green-800);
+		font-size: 11px; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 7px; letter-spacing: .03em; }
+	.doc .type.pdf { background: #fdeceb; color: #9b2c1f; }
+	.doc .type.doc, .doc .type.docx { background: #e7effb; color: #1d4ed8; }
+	.doc .type.xls, .doc .type.xlsx, .doc .type.csv { background: #e6f4ea; color: #166534; }
+	.doc .what { flex: 1; min-width: 0; }
+	.doc a.title { color: var(--ink); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+	.doc a.title:hover { color: var(--green-700); }
+	.doc small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+	.doc p { margin: 4px 0 0; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+	.doc .tag { display: inline-block; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 999px; background: #f0f2f1; color: var(--muted); margin-right: 4px; }
+	.doc .tag.heads { background: var(--amber-50); color: var(--amber); }
+	.doc button.x { font: inherit; font-size: 13px; color: var(--red); background: none; border: 0; cursor: pointer; padding: 2px 0; }
+	.form { margin-top: 4px; }
+	.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+	.row-btns { display: flex; gap: 10px; align-items: center; }
+	.row-btns .btn { width: auto; flex: 1; font-size: 16px; padding: 12px; }
+	.check { display: flex; gap: 8px; align-items: center; font-size: 15px; margin: 0 0 14px; cursor: pointer; }
+	.check input { width: 18px; height: 18px; accent-color: var(--green-700); }
+	.scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+	table.grid { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+	.grid th { font-size: 12px; font-weight: 600; color: var(--muted); text-align: right; padding: 0 8px 8px; vertical-align: bottom; }
+	.grid th:first-child, .grid td:first-child { text-align: left; padding-left: 0; }
+	.grid td { padding: 9px 8px; border-top: 1px solid var(--line); text-align: right; white-space: nowrap; }
+	.grid td small { display: block; font-size: 11.5px; color: var(--muted); }
+	.grid td.low { color: var(--red); font-weight: 600; }
+	.grid th button { font: inherit; color: var(--green-700); font-weight: 650; background: none; border: 0; padding: 0; cursor: pointer; text-align: right; }
+	.grid th button[aria-pressed=true] { text-decoration: underline; text-underline-offset: 3px; }
+	.missing { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 20px; }
+	.missing li { break-inside: avoid; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
+	.missing a { color: var(--ink); text-decoration: none; font-weight: 600; }
+	.missing a:hover { color: var(--green-700); }
+	.missing small { color: var(--muted); font-weight: 400; }
+	.results { margin-top: 10px; }
+	.result { display: flex; width: 100%; justify-content: space-between; gap: 10px; text-align: left; font: inherit; background: none; border: 0;
+		border-top: 1px solid var(--line); padding: 10px 2px; cursor: pointer; color: var(--ink); }
+	.result:first-child { border-top: 0; }
+	.result small { color: var(--muted); font-size: 13px; }
+	.facts { margin: 0 0 14px; display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; font-size: 15px; }
+	.facts dt { color: var(--muted); font-size: 14px; }
+	.facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+	.cert { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 10px 2px; border-top: 1px solid var(--line); }
+	.cert:first-of-type { border-top: 0; }
+	.cert small { display: block; color: var(--muted); font-size: 13px; }
+	.cert a { color: var(--green-700); font-weight: 600; text-decoration: none; white-space: nowrap; font-size: 14px; }
+	[hidden] { display: none !important; }
+	@media (max-width: 520px) { .two { grid-template-columns: 1fr; } .missing { columns: 1; } }
+</style>
+</head>
+<body>
+<header class="top">
+	<div class="wrap">
+		<div class="brand">
+			<a href="/"><img class="logo" src="/assets/greendot/images/logo.png" alt="Green Dot"></a>
+			<nav class="top-links">
+				<a href="/montessori" id="dashboard" hidden>Dashboard</a>
+				<a href="/montessori-children">Children</a>
+				<button type="button" id="logout">Log out</button>
+			</nav>
+		</div>
+		<div class="hello">
+			<p>Green Dot Montessori</p>
+			<h1>Documents</h1>
+		</div>
+	</div>
+</header>
+<main>
+	<section class="card first">
+		<div class="tabs" id="tabs" role="group" aria-label="Show"></div>
+		<p class="top-line">Each child's and each member of staff's own papers are on their page. Past circulars: <a href="/montessori-circulars">Circulars ›</a></p>
+	</section>
+	<div id="body"></div>
+	<footer>Green Dot Montessori, Bengaluru</footer>
+</main>
+
+<script>window.frappe = window.frappe || {};</script>
+<!-- csrf_token -->
+<script>
+(() => {
+	const API = "/api/method/greendot.montessori_documents.";
+	const $ = (id) => document.getElementById(id);
+	let page = null;
+	let tab = "library";
+	const state = { category: "", branch: "all", query: "", who: "children", kind: "", adding: false, child: null, kindCert: "", form: null };
+	let message = null; // {card, text, kind}
+
+	async function call(method, args, post) {
+		let options = { headers: { Accept: "application/json" } };
+		if (post) {
+			const body = new FormData();
+			for (const [k, v] of Object.entries(args || {})) body.append(k, v == null ? "" : v);
+			options = { method: "POST", body, headers: { Accept: "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
+		}
+		const url = (method.startsWith("greendot.") ? "/api/method/" : API) + method + (post || !args ? "" : "?" + new URLSearchParams(args));
+		const res = await fetch(url, options);
+		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-documents"; return; }
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(serverMessage(body) || "Something went wrong. Please try again.");
+		return body.message;
+	}
+	function serverMessage(body) {
+		try { return JSON.parse(body._server_messages).map((m) => JSON.parse(m).message).join(" ").replace(/<[^>]+>/g, ""); }
+		catch (e) { return ""; }
+	}
+	function el(tag, attrs, ...children) {
+		const node = document.createElement(tag);
+		for (const [key, value] of Object.entries(attrs || {})) {
+			if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+			else if (key === "value") node.value = value;
+			else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
+		}
+		node.append(...children.flat(Infinity).filter((c) => c != null && c !== false));
+		return node;
+	}
+	const field = (label, input, hint) => el("label", { class: "field" }, el("span", {}, label, hint ? el("small", {}, " " + hint) : null), input);
+	const options = (values, chosen, blank) => [blank != null ? el("option", { value: "" }, blank) : null,
+		values.map((v) => el("option", { value: v.value ?? v, selected: (v.value ?? v) === chosen }, v.label ?? v))];
+	const note = (key) => message && message.card === key ? el("div", { class: "note " + (message.kind || "ok") }, message.text) : null;
+	// append, leaving out the parts that aren't there (the DOM's own append would write "null")
+	const put = (node, ...kids) => node.append(...kids.flat().filter((k) => k != null && k !== false));
+	const fail = (e) => el("div", { class: "note err" }, e.message);
+	const date = (iso) => iso ? new Date(iso + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
+	const branchChips = (onpick) => page.branches.length < 2 ? null : el("div", { class: "chips" },
+		[["all", "All branches"], ...page.branches.map((b) => [b, b])].map(([key, label]) =>
+			el("button", { type: "button", "aria-pressed": String(state.branch === key), onclick: () => { state.branch = key; onpick(); } }, label)));
+
+	function drawTabs() {
+		const tabs = [["library", "School documents"], ["checklist", "Checklist"]];
+		if (page.is_head) tabs.push(["certificates", "Certificates"]);
+		$("tabs").replaceChildren(...tabs.map(([key, label]) => el("button", { type: "button", "aria-pressed": String(tab === key),
+			onclick: () => { tab = key; message = null; show(); } }, label)));
+	}
+	function show() {
+		drawTabs();
+		const url = new URL(location.href);
+		url.search = tab === "library" ? "" : "?tab=" + tab;
+		history.replaceState(null, "", url);
+		({ library: showLibrary, checklist: showChecklist, certificates: showCertificates })[tab]();
+	}
+
+	// --- school documents -------------------------------------------------------------------
+	let timer = null;
+	async function showLibrary() {
+		const card = el("section", { class: "card", id: "library" });
+		$("body").replaceChildren(card);
+		const search = el("input", { type: "search", placeholder: "Find a document", value: state.query, "aria-label": "Find a document",
+			oninput: () => { clearTimeout(timer); timer = setTimeout(() => { state.query = search.value.trim(); load(); }, 250); } });
+		const kind = el("select", { "aria-label": "Kind", onchange: () => { state.category = kind.value; load(); } }, options(page.categories, state.category, "All kinds"));
+		const list = el("div", {}, el("p", { class: "quiet" }, "Loading…"));
+		put(card, el("div", { class: "head" }, el("h3", {}, "School documents"),
+			page.is_head ? el("button", { type: "button", class: "sec", onclick: () => { state.adding = !state.adding; message = null; showLibrary(); } }, state.adding ? "Close" : "+ Add a document") : null),
+			note("library"), state.adding ? addForm() : null, branchChips(showLibrary), el("div", { class: "bar" }, search, kind), list);
+		async function load() {
+			try {
+				const r = await call("list_documents", { category: state.category, branch: state.branch, query: state.query });
+				list.replaceChildren(...(r.rows.length ? r.rows.map(docRow) : [el("p", { class: "quiet" }, state.query || state.category
+					? "No documents match." : page.is_head ? "No documents yet. Add the school's policies, forms and templates with “+ Add a document”." : "No documents yet.")]));
+			} catch (e) { list.replaceChildren(fail(e)); }
+		}
+		load();
+	}
+
+	function docRow(d) {
+		const href = API + "download?" + new URLSearchParams({ name: d.name });
+		return el("div", { class: "doc" },
+			el("div", { class: "type " + d.type.toLowerCase() }, d.type || "FILE"),
+			el("div", { class: "what" },
+				el("a", { class: "title", href, target: "_blank", rel: "noopener" }, d.title),
+				el("small", {}, el("span", { class: "tag" }, d.category), el("span", { class: "tag" }, d.branch || "All branches"),
+					d.heads_only ? el("span", { class: "tag heads" }, "Heads only") : null),
+				d.description ? el("p", {}, d.description) : null,
+				el("small", {}, `Added ${d.when}` + (d.by ? ` by ${d.by}` : ""))),
+			d.can_remove ? el("button", { type: "button", class: "x", onclick: async () => {
+				if (!confirm(`Remove “${d.title}”?`)) return;
+				try { await call("remove", { name: d.name }, true); message = { card: "library", text: `Removed “${d.title}”.` }; }
+				catch (e) { message = { card: "library", text: e.message, kind: "err" }; }
+				showLibrary();
+			} }, "Remove") : null);
+	}
+
+	function addForm() {
+		const file = el("input", { type: "file", name: "file", required: true, accept: page.types.map((t) => "." + t).join(",") });
+		const branches = page.all_branches ? [{ value: "all", label: "All branches" }, ...page.branches] : page.branches;
+		const f = el("form", { class: "form", onsubmit: (ev) => {
+			ev.preventDefault();
+			const chosen = file.files[0];
+			if (!chosen) return;
+			if (chosen.size > page.max_mb * 1024 * 1024) { alert(`Files can be at most ${page.max_mb} MB.`); return; }
+			const d = Object.fromEntries(new FormData(f).entries());
+			const button = f.querySelector(".btn");
+			button.disabled = true; button.textContent = "Uploading…";
+			const reader = new FileReader();
+			reader.onload = async () => {
+				try {
+					await call("upload", { title: d.title, category: d.category, branch: d.branch, heads_only: d.heads_only ? 1 : 0, description: d.description,
+						filename: chosen.name, data: reader.result }, true);
+					state.adding = false; message = { card: "library", text: `Added “${d.title}”.` }; showLibrary();
+				} catch (e) { button.disabled = false; button.textContent = "Add"; f.before(fail(e)); }
+			};
+			reader.readAsDataURL(chosen);
+		} },
+			field("Title", el("input", { type: "text", name: "title", required: true, maxlength: 140, placeholder: "e.g. Child safety policy" })),
+			el("div", { class: "two" },
+				field("Kind", el("select", { name: "category", required: true }, options(page.categories, null, "Choose…"))),
+				field("For", el("select", { name: "branch", required: true }, options(branches, page.all_branches ? "all" : state.branch !== "all" ? state.branch : null, branches.length === 1 ? null : "Choose…")))),
+			field("About it", el("textarea", { name: "description", maxlength: 500, placeholder: "Optional: what it is, when to use it" })),
+			field("File", file, `(PDF, Word, Excel, PowerPoint or a photo, up to ${page.max_mb} MB)`),
+			el("label", { class: "check" }, el("input", { type: "checkbox", name: "heads_only", value: "1" }), "Heads only (teachers and the accountant won't see it)"),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, "Add")));
+		return f;
+	}
+
+	// --- checklist --------------------------------------------------------------------------
+	async function showChecklist() {
+		const card = el("section", { class: "card", id: "checklist" }, el("p", { class: "quiet" }, "Loading…"));
+		$("body").replaceChildren(card);
+		let r;
+		try { r = await call("checklist", { who: state.who, branch: state.branch, kind: state.kind }); }
+		catch (e) { card.replaceChildren(fail(e)); return; }
+		if (state.kind && !r.kind) state.kind = "";
+		const who = page.sees_staff ? el("div", { class: "chips" }, [["children", "Children"], ["staff", "Staff"]].map(([key, label]) =>
+			el("button", { type: "button", "aria-pressed": String(state.who === key), onclick: () => { state.who = key; state.kind = ""; showChecklist(); } }, label))) : null;
+		const total = r.rows.reduce((n, row) => n + row.people, 0);
+		const sum = (k) => r.rows.reduce((n, row) => n + row.have[k], 0);
+		const cell = (have, people) => el("td", { class: people && have / people < 0.5 ? "low" : "" }, `${have}`, el("small", {}, people ? Math.round(100 * have / people) + "%" : "—"));
+		const table = el("table", { class: "grid" },
+			el("thead", {}, el("tr", {}, el("th", {}, "Branch"), el("th", {}, state.who === "staff" ? "Staff" : "Children"),
+				r.kinds.map((k) => el("th", {}, el("button", { type: "button", "aria-pressed": String(state.kind === k), title: "Who doesn't have it",
+					onclick: () => { state.kind = state.kind === k ? "" : k; showChecklist(); } }, k))))),
+			el("tbody", {}, r.rows.map((row) => el("tr", {}, el("td", {}, row.branch), el("td", {}, String(row.people)), r.kinds.map((k) => cell(row.have[k], row.people)))),
+				r.rows.length > 1 ? el("tr", {}, el("td", {}, el("b", {}, "All")), el("td", {}, el("b", {}, String(total))), r.kinds.map((k) => cell(sum(k), total))) : null));
+		card.replaceChildren(); put(card, el("div", { class: "head" }, el("h3", {}, state.who === "staff" ? "Staff documents" : "Children's documents"),
+			el("span", { class: "quiet" }, "Tap a document to see who doesn't have it")), who, branchChips(showChecklist),
+			r.rows.length ? el("div", { class: "scroll" }, table) : el("p", { class: "quiet" }, "No branches yet."));
+		if (r.kind) {
+			const missing = r.missing;
+			$("body").append(el("section", { class: "card", id: "missing" },
+				el("div", { class: "head" }, el("h3", {}, `No ${r.kind.toLowerCase()}`), el("span", { class: "quiet" }, missing.length === 1 ? "1 " + (state.who === "staff" ? "person" : "child") : `${missing.length} ${state.who === "staff" ? "people" : "children"}`)),
+				missing.length ? el("ul", { class: "missing" }, missing.map((m) => el("li", {}, el("a", { href: m.link }, m.name),
+					el("small", {}, " · " + [m.detail, page.branches.length > 1 ? m.branch : null].filter(Boolean).join(" · ")))))
+					: el("p", { class: "quiet" }, "Everyone has one.")));
+		}
+	}
+
+	// --- certificates -----------------------------------------------------------------------
+	async function showCertificates() {
+		const find = el("section", { class: "card", id: "certs" });
+		$("body").replaceChildren(find);
+		if (state.form) return drawForm();
+		const q = el("input", { type: "search", placeholder: "Child's name, Reg. No. or a parent's mobile", "aria-label": "Find a child", autocomplete: "off" });
+		const results = el("div", { class: "results" });
+		q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(async () => {
+			const text = q.value.trim();
+			if (text.length < 2) { results.replaceChildren(); return; }
+			try {
+				const rows = await call("greendot.montessori_children.search", { query: text });
+				if (q.value.trim() !== text) return;
+				results.replaceChildren(...(rows.length ? rows.slice(0, 12).map((c) => el("button", { type: "button", class: "result", onclick: () => pick(c) },
+					el("span", {}, el("b", {}, c.name), el("small", {}, " · " + (c.class_label || ""))),
+					el("small", {}, c.reg || ""))) : [el("p", { class: "quiet" }, "No child found.")]));
+			} catch (e) { results.replaceChildren(fail(e)); }
+		}, 250); });
+		put(find, el("div", { class: "head" }, el("h3", {}, "Give a certificate")), note("certs"),
+			el("p", { class: "quiet", style: "margin-bottom:12px" }, "A bonafide (study) certificate for a current child, or a leaving certificate. Each is numbered and kept, so it can be printed again."),
+			q, results);
+		const list = el("section", { class: "card" }, el("div", { class: "head" }, el("h3", {}, "Given recently")), el("p", { class: "quiet" }, "Loading…"));
+		$("body").append(list);
+		try {
+			const rows = await call("list_certificates", { branch: state.branch });
+			list.replaceChildren(list.firstChild, ...(rows.length ? rows.map((c) => el("div", { class: "cert" },
+				el("div", {}, el("b", {}, c.child_name), el("small", {}, `${c.kind} ${c.name} · ${c.when}` + (page.branches.length > 1 ? ` · ${c.branch}` : "") + (c.purpose ? ` · ${c.purpose}` : ""))),
+				el("a", { href: "/montessori-certificate?name=" + encodeURIComponent(c.name), target: "_blank", rel: "noopener" }, "Print ›")))
+				: [el("p", { class: "quiet" }, "None yet.")]));
+		} catch (e) { list.replaceChildren(list.firstChild, fail(e)); }
+	}
+
+	async function pick(c, kind) {
+		kind = kind || (c.enabled ? "Bonafide certificate" : "Leaving certificate");
+		try { state.form = await call("certificate_form", { student: c.student, kind }); state.form.kind = kind; state.child = c; }
+		catch (e) { message = { card: "certs", text: e.message, kind: "err" }; state.form = null; }
+		message = message && message.kind === "err" ? message : null;
+		showCertificates();
+	}
+
+	function drawForm() {
+		const f = state.form;
+		const card = $("certs");
+		const leaving = f.kind === "Leaving certificate";
+		const kindChips = el("div", { class: "chips" }, page.kinds.map((k) => el("button", { type: "button", "aria-pressed": String(f.kind === k),
+			onclick: () => pick(state.child, k) }, k)));
+		const form = el("form", { class: "form", onsubmit: async (ev) => {
+			ev.preventDefault();
+			const d = Object.fromEntries(new FormData(form).entries());
+			if (d.purpose === "Other") d.purpose = d.purpose_other || "";
+			const button = form.querySelector(".btn"); button.disabled = true;
+			try {
+				const r = await call("issue", { student: f.student, kind: f.kind, ...d }, true);
+				state.form = null;
+				message = { card: "certs", text: `${f.kind} ${r.name} for ${f.child_name} is ready.` };
+				window.open("/montessori-certificate?name=" + encodeURIComponent(r.name), "_blank");
+				showCertificates();
+			} catch (e) { button.disabled = false; form.before(fail(e)); }
+		} },
+			el("dl", { class: "facts" },
+				el("dt", {}, "Child"), el("dd", {}, f.child_name),
+				el("dt", {}, "Branch and class"), el("dd", {}, [f.branch, f.class_name, f.academic_year].filter(Boolean).join(" · ")),
+				el("dt", {}, "Reg. No."), el("dd", {}, f.reg_no || "—"),
+				el("dt", {}, "Date of birth"), el("dd", {}, f.date_of_birth ? date(f.date_of_birth) : el("span", { style: "color:var(--red);font-weight:600" }, "Missing: add it on the Children page")),
+				el("dt", {}, "Joined"), el("dd", {}, date(f.joined_on))),
+			el("div", { class: "two" },
+				field("Father's name", el("input", { type: "text", name: "father_name", value: f.father_name, maxlength: 140 })),
+				field("Mother's name", el("input", { type: "text", name: "mother_name", value: f.mother_name, maxlength: 140 }))),
+			leaving ? field("Left on", el("input", { type: "date", name: "left_on", value: f.left_on || page.today, required: true })) : null,
+			el("div", { class: "two" },
+				field("For", el("select", { name: "purpose", required: !leaving, onchange: (e) => { other.hidden = e.target.value !== "Other"; } }, options(page.purposes, null, leaving ? "—" : "Choose…"))),
+				el("div", {})),
+			field("Remarks", el("textarea", { name: "remarks", maxlength: 300, placeholder: "Optional, printed on the certificate" })),
+			el("div", { class: "row-btns" }, el("button", { class: "btn" }, "Give and print"),
+				el("button", { type: "button", class: "sec", onclick: () => { state.form = null; message = null; showCertificates(); } }, "Cancel")));
+		const other = field("What for", el("input", { type: "text", name: "purpose_other", maxlength: 140 }));
+		other.hidden = true;
+		form.querySelector("select[name=purpose]").closest(".two").after(other);
+		card.replaceChildren(); put(card, el("div", { class: "head" }, el("h3", {}, f.child_name)), kindChips,
+			f.due > 0 ? el("div", { class: "note warn", style: "margin-top:12px" }, `₹${Math.round(f.due).toLocaleString("en-IN")} in fees is still due.`) : null,
+			!f.current && !leaving ? el("div", { class: "note warn", style: "margin-top:12px" }, `${f.child_name} has left; give a leaving certificate instead.`) : null,
+			f.earlier.length ? el("p", { class: "quiet", style: "margin-top:12px" }, `Given before: ` + f.earlier.map((e) => `${e.name} on ${e.when}`).join(", ")) : null,
+			el("div", { style: "height:12px" }), form);
+	}
+
+	async function start() {
+		try { page = await call("get_page"); }
+		catch (e) { $("body").replaceChildren(el("section", { class: "card" }, fail(e))); return; }
+		$("dashboard").hidden = !page.dashboard;
+		if (!page.branches.length) { $("body").replaceChildren(el("section", { class: "card" }, el("p", { class: "quiet" }, "Your login isn't linked to a branch yet."))); return; }
+		const wanted = new URLSearchParams(location.search).get("tab");
+		if (wanted === "checklist" || (wanted === "certificates" && page.is_head)) tab = wanted;
+		show();
+	}
+	$("logout").addEventListener("click", async () => {
+		try { await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } }); }
+		finally { location.href = "/login"; }
+	});
+	document.addEventListener("DOMContentLoaded", start);
+})();
+</script>
+</body>
+</html>

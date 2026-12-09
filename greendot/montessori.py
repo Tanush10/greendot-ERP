@@ -297,6 +297,11 @@ def links() -> list[dict]:
 			"hint": "To parents and staff, who has read them",
 		},
 		{
+			"url": "/montessori-documents",
+			"title": "Documents",
+			"hint": "Policies, forms, certificates, who's missing papers",
+		},
+		{
 			"url": "/montessori-staff",
 			"title": "Staff",
 			"hint": "Profiles, qualifications, training, documents",

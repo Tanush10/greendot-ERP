@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/assets/greendot/images/favicon.png">
+<title>{% if c %}{{ c.kind }} {{ c.name }}{% else %}Certificate{% endif %} · Green Dot Montessori</title>
+{#- One A4 page on the school's own header and footer (the progress report's). Print it, or save it
+    as a PDF from the print window. -#}
+<style>
+	@page { size: A4; margin: 0; }
+	:root { --paper: #FFFDF6; --green: #04773C; --deep: #035A2E; --ink: #1F2D24; --soft: #3A4A40; --muted: #7d8c82; --gold: #F5BE1E; }
+	* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	body { margin: 0; background: #d9ded9; color: var(--ink); font-family: "Lato", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+	.bar { position: sticky; top: 0; z-index: 10; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap;
+		padding: 10px 16px; background: #00663a; color: #fff; font: 15px system-ui, sans-serif; }
+	.bar button, .bar a { font: inherit; font-weight: 700; border: 0; border-radius: 999px; padding: 9px 18px; background: #fff; color: #00663a; cursor: pointer; text-decoration: none; }
+	.bar a { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); font-weight: 600; }
+	.msg { max-width: 560px; margin: 40px auto; padding: 16px; border-radius: 12px; background: #fdeceb; color: #7a1a12; font: 16px system-ui, sans-serif; }
+	.page { position: relative; width: 210mm; height: 297mm; margin: 8mm auto; background: var(--paper); overflow: hidden; box-shadow: 0 2px 14px rgba(0,0,0,.18); }
+	.page > .head { position: absolute; top: 0; left: 0; width: 210mm; height: 33.5mm; }
+	.page > .foot { position: absolute; bottom: 0; left: 0; width: 210mm; height: 24.1mm; }
+	.border { position: absolute; top: 38mm; bottom: 29mm; left: 12mm; right: 12mm; border: .5mm solid var(--green); border-radius: 4mm; }
+	.border::after { content: ""; position: absolute; inset: 1.4mm; border: .25mm solid var(--gold); border-radius: 3mm; }
+	.content { position: absolute; top: 44mm; bottom: 34mm; left: 22mm; right: 22mm; display: flex; flex-direction: column; }
+	.meta { display: flex; justify-content: space-between; font-size: 9.5pt; color: var(--soft); }
+	.meta b { color: var(--ink); }
+	.branch { text-align: center; margin-top: 7mm; font-size: 9.5pt; color: var(--soft); line-height: 1.5; }
+	.branch b { display: block; font-size: 11pt; color: var(--deep); letter-spacing: .06em; text-transform: uppercase; }
+	h1 { text-align: center; margin: 9mm 0 0; font-size: 25pt; color: var(--green); font-weight: 800; letter-spacing: .01em; }
+	img.dots { width: 44mm; height: 2.6mm; display: block; margin: 2.5mm auto 0; }
+	.body { margin-top: 10mm; font-size: 12.5pt; line-height: 1.85; text-align: justify; hyphens: auto; }
+	.body p { margin: 0 0 4mm; }
+	.body b { color: var(--deep); }
+	table.facts { margin-top: 5mm; border-collapse: collapse; width: 100%; font-size: 11pt; }
+	.facts td { padding: 2.3mm 3mm; border-bottom: .25mm solid #dfe6e1; }
+	.facts td:first-child { width: 48mm; color: var(--muted); font-size: 8.5pt; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
+	.remarks { margin-top: 5mm; font-size: 10.5pt; color: var(--soft); }
+	.signs { margin-top: auto; display: flex; justify-content: space-between; align-items: flex-end; gap: 10mm; }
+	.sign { flex: 0 0 52mm; text-align: center; font-size: 9.5pt; color: var(--soft); }
+	.sign::before { content: ""; display: block; border-top: .3mm solid var(--soft); margin-bottom: 2mm; }
+	.seal { flex: 0 0 30mm; height: 30mm; border: .3mm dashed #b9c6bd; border-radius: 50%; display: grid; place-items: center; font-size: 8pt; color: var(--muted); text-align: center; }
+	@media print { body { background: none; } .bar { display: none; } .page { margin: 0; box-shadow: none; } }
+</style>
+</head>
+<body>
+{% if error %}
+	<div class="msg">{{ error }}</div>
+{% else %}
+	<div class="bar">
+		<span>{{ c.kind }} {{ c.name }} · {{ c.child_name }}</span>
+		<button type="button" onclick="window.print()">Print</button>
+		<a href="/montessori-documents?tab=certificates">Back to documents</a>
+	</div>
+	<div class="page">
+		<img class="head" src="/assets/greendot/images/report/header_band.png" alt="Green Dot Montessori School">
+		<div class="border"></div>
+		<div class="content">
+			<div class="meta"><span>No. <b>{{ c.name }}</b></span><span>Date: <b>{{ issued }}</b></span></div>
+			<div class="branch"><b>{{ c.branch }} branch</b>{% if address %}{{ address }}{% endif %}{% if phone %}{% if address %} · {% endif %}Phone {{ phone }}{% endif %}</div>
+			<h1>{% if c.kind == "Leaving certificate" %}Leaving Certificate{% else %}Bonafide Certificate{% endif %}</h1>
+			<img class="dots" src="/assets/greendot/images/report/dots.png" alt="">
+			<div class="body">
+			{% if c.kind == "Leaving certificate" %}
+				<p>This is to certify that <b>{{ c.child_name }}</b>{% if relation %}, {{ relation }},{% endif %} was a student of
+				Green Dot Montessori School, {{ c.branch }} branch{% if joined %}, from <b>{{ joined }}</b>{% endif %} to <b>{{ left }}</b>{% if c.class_name %},
+				and was last in <b>{{ c.class_name }}</b>{% if c.academic_year %} in the school year {{ c.academic_year }}{% endif %}{% endif %}.</p>
+				<p>{{ he }} has left the school{% if c.purpose %} for {{ c.purpose | lower }}{% endif %}. We wish {{ "him" if he == "He" else "her" if he == "She" else "the child" }} every success.</p>
+			{% else %}
+				<p>This is to certify that <b>{{ c.child_name }}</b>{% if relation %}, {{ relation }},{% endif %} is a bonafide student of
+				Green Dot Montessori School, {{ c.branch }} branch, studying in <b>{{ c.class_name or "the school" }}</b>{% if c.academic_year %} in the school year
+				{{ c.academic_year }}{% endif %}.</p>
+				<p>{{ his | capitalize }} date of birth, as entered in the school's records, is <b>{{ dob }}</b>.
+				This certificate is issued at the request of the parent{% if c.purpose %} for the purpose of {{ c.purpose | lower }}{% endif %}.</p>
+			{% endif %}
+			</div>
+			<table class="facts">
+				<tr><td>Name</td><td>{{ c.child_name }}</td></tr>
+				{% if c.reg_no %}<tr><td>Reg. No.</td><td>{{ c.reg_no }}</td></tr>{% endif %}
+				<tr><td>Date of birth</td><td>{{ dob }}</td></tr>
+				{% if c.father_name %}<tr><td>Father</td><td>{{ c.father_name }}</td></tr>{% endif %}
+				{% if c.mother_name %}<tr><td>Mother</td><td>{{ c.mother_name }}</td></tr>{% endif %}
+				{% if joined %}<tr><td>Date of joining</td><td>{{ joined }}</td></tr>{% endif %}
+				{% if c.kind == "Leaving certificate" %}<tr><td>Date of leaving</td><td>{{ left }}</td></tr>{% endif %}
+			</table>
+			{% if c.remarks %}<div class="remarks"><b>Remarks:</b> {{ c.remarks }}</div>{% endif %}
+			<div class="signs">
+				<div class="sign">Centre Head / Branch Head</div>
+				<div class="seal">School seal</div>
+				<div class="sign">Director</div>
+			</div>
+		</div>
+		<img class="foot" src="/assets/greendot/images/report/footer_band.png" alt="Our Montessori branches">
+	</div>
+	<script>
+	// on a phone, shrink the A4 page to fit the screen (printing is unchanged)
+	(function fit() {
+		const page = document.querySelector(".page");
+		const scale = Math.min(1, (window.innerWidth - 16) / page.offsetWidth);
+		page.style.zoom = scale < 1 ? scale : "";
+		window.addEventListener("resize", () => { page.style.zoom = ""; const s = Math.min(1, (window.innerWidth - 16) / page.offsetWidth); page.style.zoom = s < 1 ? s : ""; }, { once: true });
+	})();
+	window.addEventListener("beforeprint", () => { document.querySelector(".page").style.zoom = ""; });
+	</script>
+{% endif %}
+</body>
+</html>

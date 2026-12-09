@@ -598,6 +598,18 @@ plan; this is the first part.
   page suggests the next one after the branch's highest) and the place on the class list; next
   year's classes are made on the first admission into them. Teachers and the accountant don't see
   enquiries. The dashboard's "New enquiries" tile opens the page and counts follow-ups due.
+- **Documents** (`/montessori-documents`, `greendot/montessori_documents.py`):
+  - *School documents*: policies and guidelines, forms and templates, certificates and letters, for
+    every branch or one (Montessori Document; the file is private to the school and opened only
+    through the page). The director and central admin add them for any branch; branch and centre
+    heads for their own. Everyone sees their branches' documents, except "heads only" ones, which
+    teachers and the accountant don't.
+  - *Checklist*: for each branch, how many children (and, for heads and the accountant, staff) have
+    each kind of document on their page, and who is missing one.
+  - *Certificates* (heads): a bonafide (study) certificate or a leaving certificate for a child,
+    numbered `BC/2026-27/001` and `LC/2026-27/001` and printed on one A4 page with the progress
+    report's header and footer at `/montessori-certificate`. Montessori Certificate keeps what was
+    printed, so a reprint is the same certificate; the page warns if fees are still due.
 - **Sample children** (laptop copy only, in developer mode): the setup page puts six made-up children
   in each class this year, and removes them again.
 
@@ -735,7 +747,7 @@ plan; this is the first part.
   it went. Full account numbers are not in the code: add them on the Bank Account records in Desk if
   wanted.
 
-Still to come, in this order: enquiries, documents and reports. Staff appraisals are in the
+Still to come: reports. Staff appraisals are in the
 plan's third level.
 
 ### Frappe Cloud

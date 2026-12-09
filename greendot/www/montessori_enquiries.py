@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Green Dot International School
 # For license information, please see license.txt
-"""The /montessori-enquiries page (admissions). The data comes from greendot.montessori_enquiries; this only makes sure someone is logged in."""
+"""The /montessori-enquiries page. The data comes from greendot.montessori_enquiries; this only makes sure someone is logged in."""
 
 import frappe
 
