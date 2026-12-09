@@ -17,6 +17,12 @@
 	input[type=search] { font-size: 17px; padding: 12px 14px; }
 	.small-btn { font: inherit; font-size: 13px; font-weight: 600; color: var(--green-700); background: var(--green-50); border: 0; border-radius: 999px; padding: 7px 13px; cursor: pointer; white-space: nowrap; }
 	.small-btn.red { color: var(--red); background: var(--red-50); }
+	.head .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+	.gd-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+	.gd-table th, .gd-table td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+	.gd-table td.n, .gd-table th.n { text-align: right; font-variant-numeric: tabular-nums; }
+	.gd-table th { font-size: 12px; color: var(--muted); font-weight: 600; }
+	.upload input[type=file] { max-width: 100%; margin: 6px 0 4px; }
 	.tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 	.toggle { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); cursor: pointer; }
 	.toggle input { accent-color: var(--green-700); width: 16px; height: 16px; }
@@ -107,12 +113,12 @@
 	const root = document.getElementById("root");
 	let page = null, person = null, view = "list", msg = null, query = "", showLeft = false, editing = null, branch = "all";
 
-	async function call(method, args, post) {
+	async function call(method, args, post, api) {
 		let options = { headers: { Accept: "application/json" } };
 		if (post) options = { method: "POST", body: JSON.stringify(args || {}),
 			headers: { Accept: "application/json", "Content-Type": "application/json", "X-Frappe-CSRF-Token": window.frappe.csrf_token || "" } };
 		const clean = Object.fromEntries(Object.entries(args || {}).filter(([, v]) => v != null && v !== ""));
-		const res = await fetch(API + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
+		const res = await fetch((api || API) + method + (post ? "" : "?" + new URLSearchParams(clean)), options);
 		if (res.status === 401) { location.href = "/login?redirect-to=/montessori-staff"; return; }
 		const body = await res.json().catch(() => ({}));
 		if (!res.ok) {
@@ -154,6 +160,7 @@
 	function draw() {
 		document.getElementById("h1").textContent = view === "list" ? "Staff" : person ? person.name : "Staff";
 		if (view === "add") return root.replaceChildren(detailsForm(null));
+		if (view === "import") return root.replaceChildren(importView());
 		if (view === "person" && person) return root.replaceChildren(...personView());
 		if (!page.viewer) return root.replaceChildren(el("section", { class: "card first" },
 			el("p", { class: "quiet", style: "margin:0" }, "Your staff record isn't set up yet. Ask your branch head to add you, with this login's mobile number.")));
@@ -177,7 +184,9 @@
 			el("section", { class: "card" + (page.birthdays.length ? "" : " first") },
 				note(),
 				el("div", { class: "head" }, el("h3", {}, `${rows.length} ${showLeft ? "people" : "on the staff"}`),
-					page.can_edit ? el("button", { type: "button", class: "small-btn", onclick: () => { view = "add"; msg = null; draw(); } }, "+ Add staff") : null),
+					el("div", { class: "btns" },
+						page.every ? el("button", { type: "button", class: "small-btn", onclick: () => { view = "import"; msg = null; listFile = null; listPreview = null; draw(); } }, "Bring in a staff list") : null,
+						page.can_edit ? el("button", { type: "button", class: "small-btn", onclick: () => { view = "add"; msg = null; draw(); } }, "+ Add staff") : null)),
 				page.branches.length > 1 ? el("div", { class: "chips", style: "margin-bottom:10px" },
 					[["all", "All branches"], ...page.branches.map((b) => [b, b])].map(([v, label]) =>
 						el("button", { type: "button", "aria-pressed": String(branch === v), onclick: () => { branch = v; load(); } }, label))) : null,
@@ -193,6 +202,46 @@
 						s.left ? el("span", { class: "tag off" }, "Left") : s.login ? el("span", { class: "tag", title: "Has a login" }, s.login) : null))])
 					: el("p", { class: "quiet", style: "margin-top:14px" }, page.staff.length ? "No one matches." : "No staff added yet.")),
 		];
+	}
+
+	// --- bringing in the school's branch-wise staff list ---------------------------------------------
+	let listFile = null, listPreview = null, listBusy = false;
+	function importView() {
+		const p = listPreview;
+		const back = el("button", { type: "button", class: "sec", onclick: () => { view = "list"; msg = null; load(); } }, "Back to the staff");
+		return el("section", { class: "card first upload" },
+			el("div", { class: "head" }, el("h3", {}, "Bring in a staff list")),
+			el("p", { class: "quiet", style: "margin-top:0" }, "Upload the branch-wise staff list (Excel): a column for each branch with its name at the top, " +
+				"the centre head under \"Centre head\", then everyone else. Each person is added to their branch; fill in their " +
+				"gender, joining date, role and mobile on their page afterwards. People already on the staff are skipped."),
+			note(),
+			el("input", { type: "file", accept: ".xlsx", "aria-label": "Staff list", onchange: (e) => {
+				const f = e.target.files[0]; if (!f) return;
+				const reader = new FileReader();
+				reader.onload = async () => { listFile = reader.result; listPreview = null; msg = null; await check("preview"); };
+				reader.readAsDataURL(f);
+			} }),
+			listBusy ? el("p", { class: "quiet" }, listBusy === "start" ? "Adding them to the staff… this takes about a minute for a long list." : "Reading the list…") : null,
+			p ? [
+				el("table", { class: "gd-table" },
+					el("tr", {}, el("th", {}, "In the list"), el("th", {}, "Branch here"), el("th", { class: "n" }, "People"), el("th", { class: "n" }, "New"), el("th", { class: "n" }, "Already")),
+					p.groups.map((g) => el("tr", {}, el("td", {}, g.title), el("td", {}, g.branch || el("b", { style: "color:var(--red)" }, "Not found")),
+						el("td", { class: "n" }, String(g.people)), el("td", { class: "n" }, String(g.add)), el("td", { class: "n" }, g.already ? String(g.already) : "")))),
+				p.unknown.length ? el("div", { class: "note err" }, `No branch here matches ${p.unknown.join(", ")}. ` +
+					`Add the branch on Montessori setup first, or rename the column to one of: ${p.branches.join(", ")}.`) : null,
+				el("div", { class: "row-btns", style: "display:flex;gap:10px;flex-wrap:wrap" },
+					p.add ? el("button", { type: "button", class: "btn", disabled: listBusy, onclick: () => check("start") }, `Add ${p.add} ${p.add === 1 ? "person" : "people"}`) : null,
+					back),
+			] : el("div", { style: "margin-top:12px" }, back));
+	}
+	async function check(method) {
+		listBusy = method; draw();
+		try {
+			listPreview = await call(method, { file: listFile }, true, "/api/method/greendot.montessori_staff_import.");
+			if (method === "start") msg = { text: `Added ${listPreview.added} ${listPreview.added === 1 ? "person" : "people"} to the staff.` };
+		} catch (e) { msg = { text: e.message, kind: "err" }; }
+		listBusy = false; draw();
+		window.scrollTo({ top: 0 });
 	}
 
 	// --- one person ----------------------------------------------------------------------------

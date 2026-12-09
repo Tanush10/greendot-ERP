@@ -290,6 +290,32 @@ otherwise the card lists the whole month.
   holidays, up to eight, with "Today" or "Tomorrow" where it fits.
 - Everyone who can see the overview sees the calendar; accounts staff can't change it. Events are
   kept as **School Event** in Desk.
+- An event can be for **every class** or for **Grades 1-3**, **Grades 4-10** or the **Montessori
+  classes** (M-0 to M-4) only, the way the school's printed calendars are split. Parents see a
+  child's own classes' events, and a break (the Christmas holidays) as one line with its dates.
+
+#### The school calendars
+
+The school's printed 2026-27 calendars (the International School's Grade 1-3 and Grade 4-10
+calendars, and Green Dot Montessori's) are in `greendot/calendars/2026-27.json`, and every migrate
+brings in what hasn't been brought in yet (`greendot/calendar_load.py`), once:
+
+- **Holidays**: each school's red days (the days of a break named after it, "Dussehra holidays"),
+  with Saturdays and Sundays as the weekly offs. The International School's become its holiday list
+  **Green Dot 2026-27** (April 2026 to May 2027, as its calendars run), replacing what was there;
+  Green Dot Montessori's become **Green Dot Montessori 2026-27** on its own company. Their holidays
+  differ a little (Montessori's Holi is 23 March, the International School's 22 March; Montessori
+  reopens after Dussehra a day later), so each school's attendance is checked against its own list
+  (a Montessori child's Student Attendance through `greendot/overrides.py`).
+- **Events**: the International School's for every class or for Grades 1-3 or Grades 4-10, plus the
+  Montessori calendar's events for its Montessori classes ("GDIS" on that calendar); Green Dot
+  Montessori's for every branch, or one event per branch where the calendar names branches (Reopening
+  Day, Field Trip, Rhymes Day). Montessori's events wait for its branches, so the Montessori import
+  brings them in when it makes them. Staff-only days (teachers return to school) aren't shown to
+  parents.
+- Each part is brought in once, so events the office changes or removes stay that way; an event
+  already on the calendar that day under the same name isn't added twice. Next year's calendars go
+  in as `greendot/calendars/2027-28.json` the same way.
 
 ### Birthdays
 
@@ -540,8 +566,8 @@ plan; this is the first part.
   holidays for one branch or all. The director and central admin add events for every branch or
   one; branch and centre heads for their own branch; the director also for both schools. Tick
   **Branch closed** for days with no school (a strike, a local holiday): no attendance is taken and
-  they aren't working days. The holiday list is the school's own (the same as the International
-  School's).
+  they aren't working days. Holidays come from Green Dot Montessori's own holiday list (see **The
+  school calendars** above), which a Montessori child's attendance is also checked against.
 - **Progress reports** (`/montessori-reports`, `greendot/montessori_reports.py`): the school's
   *Observational Progress Report* Word template, built in. The activities, in the template's
   sections and colours, are in `greendot/montessori_activities.py`. Each child has one report per
@@ -580,7 +606,14 @@ plan; this is the first part.
   central admin see and change every branch; branch and centre heads their branch; the accountant
   looks; a teacher sees only their own page. **Birthdays** this week show here and on the
   dashboard, with a WhatsApp wish on the day. Staff who leave are marked with their last day and
-  kept.
+  kept. **Bring in a staff list** (director, central admin; `greendot/montessori_staff_import.py`)
+  takes the school's branch-wise staff list (Excel: a column per branch with its name at the top,
+  "Centre head" and the head's name, then everyone else; a role on its own, like "Ayah:", names the
+  people under it up to a blank row). It matches each column to a branch ("Bellandur branch" is
+  Bellendur, "RK Township" is RK), shows who is new and who is already there, and adds the new ones
+  to their branch, the centre heads as Centre Head. The list has names only: gender, birthday,
+  joining date, role and mobile (which gives a login) are filled in on each person's page. Adding
+  takes about a minute for 80 people.
 - **Staff attendance and leave** (`/montessori-staff-attendance`,
   `greendot/montessori_staff_attendance.py`): the heads mark each branch's staff for the day (P
   present, A absent, H half day, L on leave; everyone starts present and approved leave is filled

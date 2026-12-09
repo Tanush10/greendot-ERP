@@ -20,7 +20,7 @@ import frappe
 from education.education.api import get_fees_print_format, get_guardians_for_user
 from frappe.utils import flt, formatdate, getdate, now_datetime, today
 
-from greendot.attendance import TEACHER_ROLE, current_year, holidays_between, short_label
+from greendot.attendance import TEACHER_ROLE, current_year, holidays_between, short_label, student_company
 from greendot.fee_import import ENTAB_MARK
 from greendot.homework import homework_for_class
 from greendot.logins import parse_mobile
@@ -206,7 +206,7 @@ def today_status(student) -> dict:
 	label = formatdate(day, "EEEE, d MMMM")
 	if status:
 		return {"label": label, "status": status, "kind": status.lower()}
-	holiday = holidays_between(day, day).get(day)
+	holiday = holidays_between(day, day, student_company(student)).get(day)
 	if holiday:
 		return {"label": label, "status": holiday["description"], "kind": "off"}
 	return {"label": label, "status": "Not marked yet", "kind": "unmarked"}
@@ -228,7 +228,7 @@ def month_attendance(student, month=None) -> dict:
 		)
 	)
 	marked = {getdate(d): status for d, status in marked.items()}
-	holidays = holidays_between(first, last)
+	holidays = holidays_between(first, last, student_company(student))
 	now = getdate(today())
 
 	weeks = []

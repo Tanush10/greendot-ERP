@@ -103,6 +103,16 @@
 		}
 		return body.message;
 	}
+	// days in a row with the same holiday (a break) as one row of the month's list: 26 – 31 Dec
+	function holidayRuns(list) {
+		const next = (iso) => new Date(Date.parse(iso + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+		return list.reduce((out, h) => {
+			const last = out[out.length - 1];
+			if (last && last.title === h.title && next(last.ends_on) === h.date) last.ends_on = h.date;
+			else out.push({ ...h, holiday: true, starts_on: h.date, ends_on: h.date });
+			return out;
+		}, []);
+	}
 	function el(tag, attrs, ...children) {
 		const node = document.createElement(tag);
 		for (const [key, value] of Object.entries(attrs || {})) {
@@ -144,7 +154,7 @@
 				el("span", { class: "dots" }, things.slice(0, 3).map((x) => el("i", { class: x.holiday ? "hol" : x.closed ? "closed" : null })))));
 		}
 		const items = picked ? onDay(picked)
-			: [...cal.holidays.map((h) => ({ ...h, holiday: true, starts_on: h.date, ends_on: h.date })), ...cal.events]
+			: [...holidayRuns(cal.holidays), ...cal.events]
 				.sort((a, b) => (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : 0));
 		body.replaceChildren(...[
 			el("div", { class: "head", style: "margin-bottom:6px" },

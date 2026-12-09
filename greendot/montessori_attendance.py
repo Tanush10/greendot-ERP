@@ -8,7 +8,8 @@ present; they tap the absent children (or leave) and can tick who came late and 
 early. Branch heads, centre heads, the central admin and the director mark any class in their
 branches, any day of the school year, and set each class's two teachers.
 
-A day is closed when it is on the school's holiday list, or on the Montessori calendar ticked
+A day is closed when it is on Green Dot Montessori's holiday list (its company's; the school's until
+that company is made), or on the Montessori calendar ticked
 "Branches closed" (for every branch or one). No attendance is taken then.
 
 Each class has a month register (one column a day, downloadable as a spreadsheet), and the heads
@@ -33,6 +34,7 @@ from greendot.attendance import (
 	as_list,
 	class_students,
 	holidays_between,
+	montessori_company,
 	set_status,
 	short_label,
 )
@@ -135,7 +137,7 @@ def closed_between(branch, start, end) -> dict:
 	"""{date: why} for the days a branch is closed: the holiday list, and Montessori calendar
 	events ticked "Branches closed" for every branch or this one."""
 	start, end = getdate(start), getdate(end)
-	out = {day: h["description"] for day, h in holidays_between(start, end).items()}
+	out = {day: h["description"] for day, h in holidays_between(start, end, montessori_company()).items()}
 	events = frappe.get_all(
 		"School Event",
 		filters={"school": "Green Dot Montessori", "closed": 1, "starts_on": ["<=", end]},

@@ -468,6 +468,9 @@ def run_import(children, academic_year):
 			for group, students in placed.items():
 				add_to_group(group, students)
 			frappe.db.commit()
+		from greendot.calendar_load import load_all
+
+		load_all()  # the Montessori calendar's branch events, now that the branches exist
 		set_progress(
 			state="done", done=done, total=len(children), current="", failures=failures, created=created
 		)

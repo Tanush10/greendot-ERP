@@ -12,6 +12,7 @@
   "notes",
   "for_parents",
   "school",
+  "grades",
   "branch",
   "closed"
  ],
@@ -62,6 +63,15 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "grades",
+   "fieldtype": "Select",
+   "label": "Grades",
+   "options": "\nGrades 1-3\nGrades 4-10\nMontessori classes",
+   "depends_on": "eval:doc.school!='Green Dot Montessori'",
+   "in_list_view": 1,
+   "description": "International School: empty for every class, or only these (parents see an event for their child's classes only)."
+  },
+  {
    "fieldname": "branch",
    "fieldtype": "Link",
    "label": "Montessori branch",
@@ -79,7 +89,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-10 09:00:00.000000",
+ "modified": "2026-12-09 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "School Event",

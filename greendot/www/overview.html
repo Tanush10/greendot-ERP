@@ -236,6 +236,16 @@
 		}
 		return body.message;
 	}
+	// days in a row with the same holiday (a break) as one row of the month's list: 26 – 31 Dec
+	function holidayRuns(list) {
+		const next = (iso) => new Date(Date.parse(iso + "T00:00:00Z") + 864e5).toISOString().slice(0, 10);
+		return list.reduce((out, h) => {
+			const last = out[out.length - 1];
+			if (last && last.title === h.title && next(last.ends_on) === h.date) last.ends_on = h.date;
+			else out.push({ ...h, holiday: true, starts_on: h.date, ends_on: h.date });
+			return out;
+		}, []);
+	}
 	function el(tag, attrs, ...children) {
 		const node = document.createElement(tag);
 		for (const [key, value] of Object.entries(attrs || {})) {
@@ -635,13 +645,13 @@
 			card.append(el("div", { class: "cal-list" }, eventForm()));
 		} else {
 			const items = calDay ? onDay(calDay)
-				: [...cal.holidays.map((h) => ({ ...h, holiday: true, starts_on: h.date, ends_on: h.date })), ...cal.events]
+				: [...holidayRuns(cal.holidays), ...cal.events]
 					.sort((a, b) => (a.starts_on < b.starts_on ? -1 : a.starts_on > b.starts_on ? 1 : 0));
 			card.append(el("div", { class: "cal-list" }, el("div", { class: "section-title" },
 				el("span", {}, calDay ? dayLabel(calDay, { weekday: "long", day: "numeric", month: "long" }) : "This month"),
 				cal.can_edit ? el("button", { type: "button", class: "small-btn", onclick: () => {
 					calMsg = null;
-					calEdit = { title: "", starts_on: calDay || (cal.today.startsWith(cal.month) ? cal.today : cal.month + "-01"), ends_on: "", notes: "", for_parents: 1 };
+					calEdit = { title: "", starts_on: calDay || (cal.today.startsWith(cal.month) ? cal.today : cal.month + "-01"), ends_on: "", notes: "", for_parents: 1, grades: "" };
 					drawCalendar();
 				} }, "+ Add event") : null),
 				calMsg ? el("div", { class: "note " + (calMsg.kind || "ok") }, calMsg.text) : null,
@@ -656,7 +666,7 @@
 		return el("div", { class: "ev" + (x.holiday ? " hol" : "") },
 			el("div", { class: "when" }, el("b", {}, String(asDate(start).getDate())), el("small", {}, dayLabel(start, { weekday: "short" }))),
 			el("div", { class: "what" }, el("b", {}, x.title),
-				el("small", {}, [x.holiday ? "Holiday" : null, span, !x.holiday && !x.for_parents ? "Not shown to parents" : null].filter(Boolean).join(" · ") || null),
+				el("small", {}, [x.holiday ? "Holiday" : null, span, x.grades || null, !x.holiday && !x.for_parents ? "Not shown to parents" : null].filter(Boolean).join(" · ") || null),
 				x.notes ? el("small", {}, x.notes) : null,
 				cal.can_edit && !x.holiday ? el("div", { class: "tools" },
 					el("button", { type: "button", onclick: () => { calMsg = null; calEdit = { ...x, ends_on: x.ends_on !== x.starts_on ? x.ends_on : "" }; drawCalendar(); } }, "Edit"),
@@ -686,6 +696,9 @@
 				el("label", { class: "field" }, el("span", {}, "To ", el("small", {}, "(if more than a day)")), el("input", { type: "date", name: "ends_on", value: e.ends_on || "" }))),
 			el("label", { class: "field" }, el("span", {}, "Note ", el("small", {}, "(optional)")),
 				el("textarea", { name: "notes", rows: 2, maxlength: 1000, placeholder: "e.g. Parents welcome from 9 am" }, e.notes || "")),
+			el("label", { class: "field" }, el("span", {}, "For"),
+				el("select", { name: "grades" }, el("option", { value: "" }, "Every class"),
+					cal.grade_options.map((g) => el("option", { value: g, selected: g === e.grades }, g)))),
 			el("label", { class: "check" }, el("input", { type: "checkbox", name: "for_parents", checked: !!e.for_parents }),
 				el("span", {}, "Show to parents", el("small", {}, " (on their page, from a few weeks before)"))),
 			el("div", { class: "row-btns" }, el("button", { class: "btn" }, e.name ? "Save" : "Add event"),

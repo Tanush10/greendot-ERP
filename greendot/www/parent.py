@@ -18,4 +18,6 @@ def get_context(context):
 	form = frappe.form_dict
 	context.update(parent_home(frappe.session.user, form.get("student"), form.get("month")))
 	if context.child:
-		context.events = upcoming_for_parents()  # here, not in parent_home: the calendar imports the overview
+		# here, not in parent_home: the calendar imports the overview. The child's own school, branch
+		# and classes decide which events and holidays they see.
+		context.events = upcoming_for_parents(context.child["name"], context.child["class_label"])

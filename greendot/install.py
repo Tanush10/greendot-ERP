@@ -36,6 +36,9 @@ def setup_site():
 	from greendot import montessori_company
 
 	montessori_company.setup()  # Green Dot Montessori's own books
+	from greendot import calendar_load
+
+	calendar_load.load_all()  # the school's printed calendars: holidays and events, once each
 	brand_site()
 	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
 	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)

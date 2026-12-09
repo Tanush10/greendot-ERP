@@ -24,6 +24,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, formatdate, getdate, today
 
+from greendot.attendance import MONTESSORI_COMPANY
 from greendot.montessori import (
 	ACCOUNTANT,
 	ALL_BRANCHES,
@@ -45,7 +46,6 @@ LOGIN_FIELD = "gd_login"
 EDIT_ROLES = HEAD_ROLES  # System Manager, director, central admin, branch and centre heads
 VIEW_ROLES = EDIT_ROLES | {ACCOUNTANT}
 EVERY_BRANCH_EDIT = {"System Manager", "Montessori Director", "Montessori Central Admin"}
-MONTESSORI_COMPANY = "Green Dot Montessori"
 DESIGNATIONS = (
 	"Branch Head",
 	"Centre Head",

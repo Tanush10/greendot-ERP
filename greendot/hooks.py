@@ -219,6 +219,11 @@ scheduler_events = {
 # Overriding Methods
 # ------------------------------
 #
+# A Montessori child's attendance follows Green Dot Montessori's own holiday list (overrides.py).
+override_doctype_class = {
+	"Student Attendance": "greendot.overrides.GreenDotStudentAttendance",
+}
+
 # override_whitelisted_methods = {
 # 	"frappe.desk.doctype.event.event.get_events": "greendot.event.get_events"
 # }

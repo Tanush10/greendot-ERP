@@ -1,0 +1,1436 @@
+{
+ "year": "2026-27",
+ "source": "The school's 2026-27 calendars: Grade 1-3 and Grade 4-10 (07-04-26), Montessori (03-02-26)",
+ "weekly_off": [
+  "Saturday",
+  "Sunday"
+ ],
+ "international": {
+  "from": "2026-04-01",
+  "to": "2027-05-31",
+  "holidays": [
+   {
+    "date": "2026-04-03",
+    "name": "Good Friday"
+   },
+   {
+    "date": "2026-04-14",
+    "name": "Ambedkar Jayanthi"
+   },
+   {
+    "date": "2026-04-20",
+    "name": "Basava Jayanthi"
+   },
+   {
+    "date": "2026-05-01",
+    "name": "Labour Day"
+   },
+   {
+    "date": "2026-06-26",
+    "name": "Muharram"
+   },
+   {
+    "date": "2026-08-15",
+    "name": "Independence Day"
+   },
+   {
+    "date": "2026-08-26",
+    "name": "Eid-e-Milad"
+   },
+   {
+    "date": "2026-08-28",
+    "name": "Varamahalakshmi Vratha"
+   },
+   {
+    "date": "2026-09-05",
+    "name": "Teachers Day"
+   },
+   {
+    "date": "2026-09-14",
+    "name": "Ganesha Chathurthi"
+   },
+   {
+    "date": "2026-10-02",
+    "name": "Gandhi Jayanthi"
+   },
+   {
+    "date": "2026-10-10",
+    "name": "Dussehra holidays begin (Mahalaya Amavasya)"
+   },
+   {
+    "date": "2026-10-11",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-12",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-13",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-14",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-15",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-16",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-17",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-18",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-19",
+    "name": "Mahanavami Ayudha Pooja"
+   },
+   {
+    "date": "2026-10-20",
+    "name": "Dussehra"
+   },
+   {
+    "date": "2026-11-01",
+    "name": "Kannada Rajyotsava"
+   },
+   {
+    "date": "2026-11-08",
+    "name": "Diwali holidays begin"
+   },
+   {
+    "date": "2026-11-09",
+    "name": "Diwali holidays"
+   },
+   {
+    "date": "2026-11-10",
+    "name": "Diwali holidays"
+   },
+   {
+    "date": "2026-11-27",
+    "name": "Kanakadasa Jayanthi"
+   },
+   {
+    "date": "2026-12-25",
+    "name": "Christmas holidays begin"
+   },
+   {
+    "date": "2026-12-26",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-27",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-28",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-29",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-30",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-31",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2027-01-01",
+    "name": "New Year"
+   },
+   {
+    "date": "2027-01-02",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2027-01-03",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2027-01-14",
+    "name": "Makara Sankranthi"
+   },
+   {
+    "date": "2027-01-26",
+    "name": "Republic Day"
+   },
+   {
+    "date": "2027-03-06",
+    "name": "Maha Shivarathri"
+   },
+   {
+    "date": "2027-03-10",
+    "name": "Eid-ul-Fitar"
+   },
+   {
+    "date": "2027-03-22",
+    "name": "Holi"
+   },
+   {
+    "date": "2027-03-26",
+    "name": "Good Friday"
+   },
+   {
+    "date": "2027-04-08",
+    "name": "Ugadi"
+   },
+   {
+    "date": "2027-04-14",
+    "name": "Ambedkar Jayanthi"
+   },
+   {
+    "date": "2027-04-19",
+    "name": "Mahavir Jayanti"
+   },
+   {
+    "date": "2027-05-01",
+    "name": "May Day"
+   },
+   {
+    "date": "2027-05-09",
+    "name": "Basava Jayanti"
+   },
+   {
+    "date": "2027-05-17",
+    "name": "Bakrid"
+   }
+  ],
+  "events": [
+   {
+    "date": "2026-04-04",
+    "title": "Result Day",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-05-04",
+    "title": "All teachers return back to school",
+    "grades": "",
+    "for_parents": 0
+   },
+   {
+    "date": "2026-05-06",
+    "title": "School reopens for Students (Grade 8-10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-05-18",
+    "title": "New Mother Teachers to report to School",
+    "grades": "Grades 1-3",
+    "for_parents": 0
+   },
+   {
+    "date": "2026-05-25",
+    "title": "School re-opens for new admission children (all branches)",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-05-28",
+    "title": "School reopens for Students (Grade 3-7)",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-01",
+    "title": "Reopening Day (Grade 1 & 2)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-04",
+    "title": "Reopening Day",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-05",
+    "title": "Environmental Day",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-06",
+    "title": "Open House meet (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-08",
+    "title": "UT 1 starts (Grade 8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-19",
+    "title": "Yoga Day Celebration",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-19",
+    "title": "UT 1 ends (Grade 8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-20",
+    "title": "Yoga Day",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-04",
+    "title": "Field trip (Grade 4, 5 and 8-10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-11",
+    "title": "Field trip (Grade 6 & 7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-15",
+    "title": "MA 1 starts (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-17",
+    "title": "UT 2 starts (Grade 8-10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-17",
+    "title": "UT 1 starts (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-18",
+    "title": "PTM",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-24",
+    "title": "MA 1 ends (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-24",
+    "title": "Cooking without Fire",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-30",
+    "title": "Pick & Speak (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-30",
+    "title": "UT 2 ends (Grade 8-10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-30",
+    "title": "UT 1 ends (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-31",
+    "title": "Essay Writing Competition (Grade 4-8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-01",
+    "title": "PTM 1 (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-08",
+    "title": "PTM 1 (Grade 8-10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-10",
+    "title": "Field trip Grade 3",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-11",
+    "title": "Field trip Grade 2",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-12",
+    "title": "Field trip Grade 1",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-14",
+    "title": "Talent Show (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-14",
+    "title": "Tri-Colour Day",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-15",
+    "title": "Independence Day Celebration",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-21",
+    "title": "Talent show (Grade 4-8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-22",
+    "title": "PTM 1 (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-24",
+    "title": "Term 1 starts (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-25",
+    "title": "Onam Celebration",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-31",
+    "title": "Show and Tell (Our Country for M1 & M2, Unity in Diversity for M3 and M4)",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-01",
+    "title": "MA 2 starts (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-04",
+    "title": "Janmastami Celebration",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-08",
+    "title": "Term 1 ends (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-10",
+    "title": "MA 2 ends (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-11",
+    "title": "Ganesha Chathurthi Celebration",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-18",
+    "title": "Drawing Competition (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-18",
+    "title": "Art & Craft Competition (Grade 4-8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-19",
+    "title": "PTM 2 (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-19",
+    "title": "PTM: observation of child's work",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-24",
+    "title": "Term 1 starts (Grade 4-9)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-30",
+    "title": "Show and Tell (Fruits and Vegetables for M1 & M2, Means of Communication for M3 and M4)",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-09",
+    "title": "Dussehra Celebration",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-09",
+    "title": "Term 1 ends (Grade 4-9)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-21",
+    "title": "School reopens after Dussehra",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-21",
+    "title": "Mock 1 starts (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-22",
+    "title": "School reopens after Dussehra",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-23",
+    "title": "Diya Decoration Competition (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-24",
+    "title": "PTM 2 (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-24",
+    "title": "Field Trip",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-27",
+    "title": "IEO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-28",
+    "title": "MA 3 starts (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-30",
+    "title": "Show and Tell (Festivals for M1 & M2, Solar System for M3 and M4)",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-31",
+    "title": "PTM 2 (Grade 8 & 9)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-31",
+    "title": "Orientation M3 and M4",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-02",
+    "title": "Kannada Rajyotsava Celebration",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-03",
+    "title": "IGKO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-06",
+    "title": "MA 3 ends (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-06",
+    "title": "Diya Decoration (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-06",
+    "title": "Diya Decoration Activity",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-11",
+    "title": "School reopens after Diwali",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-13",
+    "title": "Children's Day Celebration",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-14",
+    "title": "Children's Day",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-22",
+    "title": "Annual Day",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-26",
+    "title": "IMO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-28",
+    "title": "PTM 3 (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-01",
+    "title": "Mock 2 starts (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-03",
+    "title": "NSO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-05",
+    "title": "PTM 2 (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-10",
+    "title": "Class Test starts (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-12",
+    "title": "PTM: observation of child's work",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-14",
+    "title": "Term 2 starts (Grade 8-9)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-17",
+    "title": "ICSO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-18",
+    "title": "Christmas Tree Decorating Items making competition (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-19",
+    "title": "Carnival",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-24",
+    "title": "Christmas Celebration (Snowman Activity) (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-24",
+    "title": "Class Test and Term 2 end (Grade 4-9)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-24",
+    "title": "Christmas Celebration",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-04",
+    "title": "School reopens",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-06",
+    "title": "Mock 3 starts (Grade 10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-13",
+    "title": "Makara Sankranthi Celebration",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-18",
+    "title": "MA 4 starts (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-19",
+    "title": "ISSO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-20",
+    "title": "Spell Bee",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-22",
+    "title": "IHO SOF Exam",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-23",
+    "title": "Sports Day",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-27",
+    "title": "UT 2 starts (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-28",
+    "title": "MA 4 ends (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-30",
+    "title": "Sports Day",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-03",
+    "title": "Rhymes Day Celebration",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-04",
+    "title": "Rhymes Day Celebration",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-06",
+    "title": "PTM 3 (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-09",
+    "title": "UT 2 ends (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-12",
+    "title": "Spell Well 1st Round (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-12",
+    "title": "Spell Well 1st Round (Grade 4-8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-15",
+    "title": "Fancy Dress",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-19",
+    "title": "Spell Well 2nd Round (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-19",
+    "title": "Spell Well 2nd Round (Grade 4-8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-20",
+    "title": "PTM 3 (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-26",
+    "title": "Spell Well final Round (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-26",
+    "title": "Spell Well final Round (Grade 4-8)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-26",
+    "title": "Show and Tell (Community Helpers for M1 & M2, Inventions and discoveries for M3 and M4)",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-27",
+    "title": "Graduation M3 and M4",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-13",
+    "title": "School Expo",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-15",
+    "title": "Term 2 starts (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-17",
+    "title": "MA 5 starts (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-17",
+    "title": "Talents Day Celebration",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-25",
+    "title": "Last Working Day",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-27",
+    "title": "Report Card Day",
+    "grades": "Montessori classes",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-29",
+    "title": "MA 5 ends (Grade 1-3)",
+    "grades": "Grades 1-3",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-29",
+    "title": "Term 2 ends (Grade 4-7)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-04-05",
+    "title": "Result Day",
+    "grades": "",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-04-10",
+    "title": "Teachers last Working day",
+    "grades": "",
+    "for_parents": 0
+   },
+   {
+    "date": "2027-05-03",
+    "title": "All teachers return to school",
+    "grades": "",
+    "for_parents": 0
+   },
+   {
+    "date": "2027-05-05",
+    "title": "School reopens (Grade 8-10)",
+    "grades": "Grades 4-10",
+    "for_parents": 1
+   },
+   {
+    "date": "2027-05-26",
+    "title": "School reopens (Grade 3-7)",
+    "grades": "",
+    "for_parents": 1
+   }
+  ]
+ },
+ "montessori": {
+  "from": "2026-04-01",
+  "to": "2027-03-31",
+  "holidays": [
+   {
+    "date": "2026-04-03",
+    "name": "Good Friday"
+   },
+   {
+    "date": "2026-04-14",
+    "name": "Ambedkar Jayanthi"
+   },
+   {
+    "date": "2026-04-20",
+    "name": "Basava Jayanthi"
+   },
+   {
+    "date": "2026-05-01",
+    "name": "Labour Day"
+   },
+   {
+    "date": "2026-06-26",
+    "name": "Muharram"
+   },
+   {
+    "date": "2026-08-15",
+    "name": "Independence Day"
+   },
+   {
+    "date": "2026-08-26",
+    "name": "Eid-e-Milad"
+   },
+   {
+    "date": "2026-08-28",
+    "name": "Varamahalakshmi Vratha"
+   },
+   {
+    "date": "2026-09-14",
+    "name": "Ganesha Chathurthi"
+   },
+   {
+    "date": "2026-10-02",
+    "name": "Gandhi Jayanthi"
+   },
+   {
+    "date": "2026-10-10",
+    "name": "Dussehra holidays begin (Mahalaya Amavasya)"
+   },
+   {
+    "date": "2026-10-11",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-12",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-13",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-14",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-15",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-16",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-17",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-18",
+    "name": "Dussehra holidays"
+   },
+   {
+    "date": "2026-10-19",
+    "name": "Mahanavami Ayudha Pooja"
+   },
+   {
+    "date": "2026-10-20",
+    "name": "Dussehra"
+   },
+   {
+    "date": "2026-10-21",
+    "name": "Vijayadashmi"
+   },
+   {
+    "date": "2026-11-01",
+    "name": "Kannada Rajyotsava"
+   },
+   {
+    "date": "2026-11-08",
+    "name": "Diwali holidays begin"
+   },
+   {
+    "date": "2026-11-09",
+    "name": "Diwali holidays"
+   },
+   {
+    "date": "2026-11-10",
+    "name": "Diwali holidays"
+   },
+   {
+    "date": "2026-11-27",
+    "name": "Kanakadasa Jayanthi"
+   },
+   {
+    "date": "2026-12-25",
+    "name": "Christmas holidays begin"
+   },
+   {
+    "date": "2026-12-26",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-27",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-28",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-29",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-30",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2026-12-31",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2027-01-01",
+    "name": "New Year"
+   },
+   {
+    "date": "2027-01-02",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2027-01-03",
+    "name": "Christmas holidays"
+   },
+   {
+    "date": "2027-01-14",
+    "name": "Makara Sankranthi"
+   },
+   {
+    "date": "2027-01-26",
+    "name": "Republic Day"
+   },
+   {
+    "date": "2027-03-06",
+    "name": "Maha Shivarathri"
+   },
+   {
+    "date": "2027-03-10",
+    "name": "Eid-ul-Fitar"
+   },
+   {
+    "date": "2027-03-23",
+    "name": "Holi"
+   },
+   {
+    "date": "2027-03-26",
+    "name": "Good Friday"
+   }
+  ],
+  "events": [
+   {
+    "date": "2026-05-18",
+    "title": "All teachers return back to school",
+    "branches": [],
+    "for_parents": 0
+   },
+   {
+    "date": "2026-05-25",
+    "title": "School re-opens for new admission children (all branches)",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-01",
+    "title": "Reopening Day",
+    "branches": [
+     "AECS",
+     "Bidaraguppe",
+     "RK",
+     "Anekal"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-03",
+    "title": "Reopening Day",
+    "branches": [
+     "Chandapura",
+     "Marsur",
+     "Bellandur"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-06-19",
+    "title": "Yoga Day Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-18",
+    "title": "PTM",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-07-24",
+    "title": "Cooking without Fire",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-14",
+    "title": "Tri-Colour Day",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-25",
+    "title": "Onam Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-08-31",
+    "title": "Show and Tell (Our Country for M1 & M2, Unity in Diversity for M3 and M4)",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-04",
+    "title": "Janmastami Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-11",
+    "title": "Ganesha Chathurthi Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-19",
+    "title": "PTM: observation of child's work",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-09-30",
+    "title": "Show and Tell (Fruits and Vegetables for M1 & M2, Means of Communication for M3 and M4)",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-09",
+    "title": "Dussehra Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-22",
+    "title": "School reopens after Dussehra",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-24",
+    "title": "Field Trip",
+    "branches": [
+     "Bidaraguppe",
+     "Anekal",
+     "Marsur"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-30",
+    "title": "Show and Tell (Festivals for M1 & M2, Solar System for M3 and M4)",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-31",
+    "title": "Field Trip",
+    "branches": [
+     "Bellandur",
+     "AECS",
+     "RK",
+     "Chandapura"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-10-31",
+    "title": "Orientation M3 and M4",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-02",
+    "title": "Kannada Rajyotsava Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-06",
+    "title": "Diya Decoration Activity",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-11",
+    "title": "School reopens after Diwali",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-13",
+    "title": "Children's Day Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-11-22",
+    "title": "Annual Day",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-12",
+    "title": "PTM: observation of child's work",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-19",
+    "title": "Carnival",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2026-12-24",
+    "title": "Christmas Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-04",
+    "title": "School reopens",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-13",
+    "title": "Makara Sankranthi Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-20",
+    "title": "Spell Bee",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-01-30",
+    "title": "Sports Day",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-01",
+    "title": "Rhymes Day Celebration",
+    "branches": [
+     "RK",
+     "Bidaraguppe"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-02",
+    "title": "Rhymes Day Celebration",
+    "branches": [
+     "RK",
+     "Bidaraguppe",
+     "Anekal"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-03",
+    "title": "Rhymes Day Celebration",
+    "branches": [
+     "Bellandur",
+     "Anekal"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-04",
+    "title": "Rhymes Day Celebration",
+    "branches": [
+     "Bellandur",
+     "AECS",
+     "Chandapura"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-05",
+    "title": "Rhymes Day Celebration",
+    "branches": [
+     "AECS",
+     "Chandapura",
+     "Marsur"
+    ],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-15",
+    "title": "Fancy Dress",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-26",
+    "title": "Show and Tell (Community Helpers for M1 & M2, Inventions and discoveries for M3 and M4)",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-02-27",
+    "title": "Graduation M3 and M4",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-13",
+    "title": "School Expo",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-17",
+    "title": "Talents Day Celebration",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-25",
+    "title": "Last Working Day",
+    "branches": [],
+    "for_parents": 1
+   },
+   {
+    "date": "2027-03-27",
+    "title": "Report Card Day",
+    "branches": [],
+    "for_parents": 1
+   }
+  ]
+ }
+}

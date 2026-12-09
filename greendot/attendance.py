@@ -26,6 +26,7 @@ TEACHER_DAYS_BACK = 7
 STATUSES = ("Present", "Absent", "Leave")
 # Green Dot Montessori's classes and children have a branch; the International School's pages leave them out.
 INTERNATIONAL = {"gd_branch": ["is", "not set"]}
+MONTESSORI_COMPANY = "Green Dot Montessori"  # its own books and holiday list (montessori_company.py)
 
 
 @frappe.whitelist()
@@ -208,9 +209,23 @@ def holiday_on(date) -> str | None:
 	return strip_html(description or "").strip() or ("Holiday" if description is not None else None)
 
 
-def holidays_between(start, end) -> dict:
-	"""{date: {description, weekly_off}} from the school's holiday list; none if it isn't set up."""
-	company = frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
+def montessori_company() -> str | None:
+	"""Green Dot Montessori's company, once it is made (it has its own holiday list)."""
+	return MONTESSORI_COMPANY if frappe.db.exists("Company", MONTESSORI_COMPANY) else None
+
+
+def student_company(student) -> str | None:
+	"""The company whose holiday list a child follows: Montessori's for a Montessori branch's child,
+	else None (the school's)."""
+	return montessori_company() if frappe.db.get_value("Student", student, "gd_branch") else None
+
+
+def holidays_between(start, end, company=None) -> dict:
+	"""{date: {description, weekly_off}} from a company's holiday list (the school's if none is given;
+	Green Dot Montessori has its own); none if it isn't set up."""
+	company = (
+		company or frappe.defaults.get_global_default("company") or frappe.db.get_value("Company", {}, "name")
+	)
 	holiday_list = company and frappe.get_cached_value("Company", company, "default_holiday_list")
 	if not holiday_list:
 		return {}

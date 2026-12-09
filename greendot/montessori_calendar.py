@@ -16,7 +16,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_months, cint, get_first_day, get_last_day, getdate, today
 
-from greendot.attendance import holidays_between
+from greendot.attendance import holidays_between, montessori_company
 from greendot.montessori import (
 	ALL_BRANCHES,
 	BRANCH_HEAD,
@@ -119,7 +119,7 @@ def get_month(month=None, branch=None):
 		],
 		"holidays": [
 			{"date": str(day), "title": h["description"]}
-			for day, h in sorted(holidays_between(first, last).items())
+			for day, h in sorted(holidays_between(first, last, montessori_company()).items())
 			if not h["weekly_off"]
 		],
 		"previous": str(add_months(first, -1))[:7],
