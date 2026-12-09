@@ -608,12 +608,17 @@ plan; this is the first part.
   dashboard, with a WhatsApp wish on the day. Staff who leave are marked with their last day and
   kept. **Bring in a staff list** (director, central admin; `greendot/montessori_staff_import.py`)
   takes the school's branch-wise staff list (Excel: a column per branch with its name at the top,
-  "Centre head" and the head's name, then everyone else; a role on its own, like "Ayah:", names the
-  people under it up to a blank row). It matches each column to a branch ("Bellandur branch" is
-  Bellendur, "RK Township" is RK), shows who is new and who is already there, and adds the new ones
-  to their branch, the centre heads as Centre Head. The list has names only: gender, birthday,
-  joining date, role and mobile (which gives a login) are filled in on each person's page. Adding
-  takes about a minute for 80 people.
+  "Centre head" and the head's name, then each class's name, like "Daisy:", with its teachers under
+  it; a role on its own, like "Ayah:", names the people under it instead). Blank cells or blank rows
+  split the groups. It matches each column to a branch ("Bellandur branch" is Bellendur, "RK
+  Township" is RK), shows the classes, who is new and who is already there, and adds the new ones to
+  their branch: centre heads as Centre Head, a class's people as Teacher with the class on their page
+  (**Class**, also editable there). People already on the staff with no role or class get them from
+  the list. Staff entries named after one of the list's classes, with no mobile or login, are taken
+  off: the first version of this upload took the class headings for people. The list has names only:
+  gender, birthday, joining date and mobile (which gives a login) are filled in on each person's
+  page. The school's list of December 2026 gives 51 people in 7 branches: 7 centre heads and 44
+  teachers in 25 classes. Adding takes about a minute for 80 people.
 - **Staff attendance and leave** (`/montessori-staff-attendance`,
   `greendot/montessori_staff_attendance.py`): the heads mark each branch's staff for the day (P
   present, A absent, H half day, L on leave; everyone starts present and approved leave is filled

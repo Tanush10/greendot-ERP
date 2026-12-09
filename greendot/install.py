@@ -12,7 +12,7 @@ from greendot.logins import configure_phone_login
 from greendot.montessori import BRANCH_FIELD, BRANCH_FLAG, REG_FIELD, SECOND_TEACHER_FIELD
 from greendot.montessori import ROLES as MONTESSORI_ROLES
 from greendot.montessori_attendance import EARLY_FIELD, LATE_FIELD
-from greendot.montessori_staff import LOGIN_FIELD, STAFF_FLAG, TRAINING, TRAINING_FIELD
+from greendot.montessori_staff import CLASS_FIELD, LOGIN_FIELD, STAFF_FLAG, TRAINING, TRAINING_FIELD
 from greendot.parent_portal import HOMEWORK, INVOICE, NOTICE, PARENT_ROLE
 from greendot.student_import import ADMISSION_FIELD
 
@@ -240,6 +240,14 @@ def make_custom_fields():
 					"insert_after": STAFF_FLAG,
 					"depends_on": STAFF_FLAG,
 					"description": "Linked by mobile number. Used for their own page and leave requests.",
+				},
+				{
+					"fieldname": CLASS_FIELD,
+					"label": "Class",
+					"fieldtype": "Data",
+					"insert_after": LOGIN_FIELD,
+					"depends_on": STAFF_FLAG,
+					"description": "The class they teach, by the branch's own name for it (e.g. Daisy).",
 				},
 				{
 					"fieldname": TRAINING_FIELD,

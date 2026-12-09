@@ -43,6 +43,7 @@ TRAINING = "Montessori Staff Training"
 # Employee: their Montessori login. Not HRMS's user_id, whose every save gives the login the
 # Employee role and Desk.
 LOGIN_FIELD = "gd_login"
+CLASS_FIELD = "gd_classroom"  # Employee: the class they teach (the branch's own class name, e.g. "Daisy")
 EDIT_ROLES = HEAD_ROLES  # System Manager, director, central admin, branch and centre heads
 VIEW_ROLES = EDIT_ROLES | {ACCOUNTANT}
 EVERY_BRANCH_EDIT = {"System Manager", "Montessori Director", "Montessori Central Admin"}
@@ -98,6 +99,7 @@ FIELDS = [
 	"reason_for_leaving",
 	"image",
 	LOGIN_FIELD,
+	CLASS_FIELD,
 ]
 
 
@@ -226,6 +228,7 @@ def staff_rows(branch_list, central=False, left=False) -> list[dict]:
 			"employee": r.name,
 			"name": r.employee_name,
 			"designation": r.designation,
+			"classroom": r.get(CLASS_FIELD),
 			"branch": r.branch or "Central office",
 			"mobile": r.cell_number,
 			"joined": formatdate(r.date_of_joining, "MMM yyyy") if r.date_of_joining else None,
@@ -333,6 +336,7 @@ def get_person(employee: str):
 			"date_of_birth": str(e.date_of_birth) if e.date_of_birth else "",
 			"date_of_joining": str(e.date_of_joining) if e.date_of_joining else "",
 			"designation": e.designation or "",
+			"classroom": e.get(CLASS_FIELD) or "",
 			"branch": e.branch or "",
 			"mobile": e.cell_number or "",
 			"email": e.personal_email or "",
@@ -492,6 +496,7 @@ def save_person(values, employee=None):
 			"date_of_joining": joined,
 			"designation": designation,
 			"branch": branch,
+			CLASS_FIELD: clean(values.get("classroom"), 60) or None,
 			"cell_number": mobile,
 			"personal_email": email or None,
 			"current_address": clean(values.get("address"), 300) or None,

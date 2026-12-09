@@ -170,7 +170,7 @@
 	// --- the list ------------------------------------------------------------------------------
 	function listView() {
 		const q = query.trim().toLowerCase();
-		const rows = page.staff.filter((s) => !q || [s.name, s.designation, s.mobile, s.branch].some((v) => (v || "").toLowerCase().includes(q)));
+		const rows = page.staff.filter((s) => !q || [s.name, s.designation, s.classroom, s.mobile, s.branch].some((v) => (v || "").toLowerCase().includes(q)));
 		const groups = {};
 		rows.forEach((s) => (groups[s.branch] = groups[s.branch] || []).push(s));
 		const search = el("input", { type: "search", placeholder: "Find by name, role or mobile", value: query, "aria-label": "Find staff",
@@ -198,7 +198,7 @@
 					list.map((s) => el("button", { type: "button", class: "person-row", onclick: () => open(s.employee) },
 						avatar(s),
 						el("span", { class: "who" }, el("b", {}, s.name),
-							el("small", {}, [s.designation, s.joined ? "since " + s.joined : null].filter(Boolean).join(" · "))),
+							el("small", {}, [s.designation, s.classroom, s.joined ? "since " + s.joined : null].filter(Boolean).join(" · "))),
 						s.left ? el("span", { class: "tag off" }, "Left") : s.login ? el("span", { class: "tag", title: "Has a login" }, s.login) : null))])
 					: el("p", { class: "quiet", style: "margin-top:14px" }, page.staff.length ? "No one matches." : "No staff added yet.")),
 		];
@@ -212,8 +212,9 @@
 		return el("section", { class: "card first upload" },
 			el("div", { class: "head" }, el("h3", {}, "Bring in a staff list")),
 			el("p", { class: "quiet", style: "margin-top:0" }, "Upload the branch-wise staff list (Excel): a column for each branch with its name at the top, " +
-				"the centre head under \"Centre head\", then everyone else. Each person is added to their branch; fill in their " +
-				"gender, joining date, role and mobile on their page afterwards. People already on the staff are skipped."),
+				"the centre head under \"Centre head\", then each class's name with its teachers under it. Each person is added to " +
+				"their branch with their role and class; fill in their gender, joining date and mobile on their page afterwards. " +
+				"People already on the staff are not added again."),
 			note(),
 			el("input", { type: "file", accept: ".xlsx", "aria-label": "Staff list", onchange: (e) => {
 				const f = e.target.files[0]; if (!f) return;
@@ -224,13 +225,18 @@
 			listBusy ? el("p", { class: "quiet" }, listBusy === "start" ? "Adding them to the staff… this takes about a minute for a long list." : "Reading the list…") : null,
 			p ? [
 				el("table", { class: "gd-table" },
-					el("tr", {}, el("th", {}, "In the list"), el("th", {}, "Branch here"), el("th", { class: "n" }, "People"), el("th", { class: "n" }, "New"), el("th", { class: "n" }, "Already")),
+					el("tr", {}, el("th", {}, "In the list"), el("th", {}, "Branch here"), el("th", { class: "n" }, "Classes"), el("th", { class: "n" }, "People"), el("th", { class: "n" }, "New"), el("th", { class: "n" }, "Already")),
 					p.groups.map((g) => el("tr", {}, el("td", {}, g.title), el("td", {}, g.branch || el("b", { style: "color:var(--red)" }, "Not found")),
-						el("td", { class: "n" }, String(g.people)), el("td", { class: "n" }, String(g.add)), el("td", { class: "n" }, g.already ? String(g.already) : "")))),
+						el("td", { class: "n" }, String(g.classes)), el("td", { class: "n" }, String(g.people)), el("td", { class: "n" }, String(g.add)), el("td", { class: "n" }, g.already ? String(g.already) : "")))),
 				p.unknown.length ? el("div", { class: "note err" }, `No branch here matches ${p.unknown.join(", ")}. ` +
 					`Add the branch on Montessori setup first, or rename the column to one of: ${p.branches.join(", ")}.`) : null,
+				p.update ? el("div", { class: "note ok" }, `${p.update} already on the staff will get their role and class from the list.`) : null,
+				p.remove ? el("div", { class: "note warn" }, `${p.remove} ${p.remove === 1 ? "entry is" : "entries are"} named after a class in the list ` +
+					"(added by an earlier version of this upload), with no mobile or login: " + (p.remove === 1 ? "it" : "they") + " will be taken off the staff.") : null,
 				el("div", { class: "row-btns", style: "display:flex;gap:10px;flex-wrap:wrap" },
-					p.add ? el("button", { type: "button", class: "btn", disabled: listBusy, onclick: () => check("start") }, `Add ${p.add} ${p.add === 1 ? "person" : "people"}`) : null,
+					p.add || p.update || p.remove ? el("button", { type: "button", class: "btn", disabled: listBusy, onclick: () => check("start") },
+						[p.add ? `Add ${p.add} ${p.add === 1 ? "person" : "people"}` : null, p.update ? `fix ${p.update}` : null, p.remove ? `take off ${p.remove}` : null]
+							.filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase())) : null,
 					back),
 			] : el("div", { style: "margin-top:12px" }, back));
 	}
@@ -238,7 +244,9 @@
 		listBusy = method; draw();
 		try {
 			listPreview = await call(method, { file: listFile }, true, "/api/method/greendot.montessori_staff_import.");
-			if (method === "start") msg = { text: `Added ${listPreview.added} ${listPreview.added === 1 ? "person" : "people"} to the staff.` };
+			if (method === "start") msg = { text: [`Added ${listPreview.added} ${listPreview.added === 1 ? "person" : "people"} to the staff`,
+				listPreview.updated ? `filled in the role and class of ${listPreview.updated}` : null,
+				listPreview.removed ? `took off ${listPreview.removed} class ${listPreview.removed === 1 ? "name" : "names"}` : null].filter(Boolean).join(", ") + "." };
 		} catch (e) { msg = { text: e.message, kind: "err" }; }
 		listBusy = false; draw();
 		window.scrollTo({ top: 0 });
@@ -255,7 +263,7 @@
 				page.viewer ? el("button", { type: "button", class: "back", onclick: () => { view = "list"; person = null; msg = null; load(); } }, "‹ All staff") : null,
 				note(),
 				el("div", { class: "top-person" }, avatar(p, true), el("div", {},
-					el("h2", {}, p.name), el("p", {}, [d.designation, p.facts.branch].filter(Boolean).join(" · ")),
+					el("h2", {}, p.name), el("p", {}, [d.designation, d.classroom, p.facts.branch].filter(Boolean).join(" · ")),
 					el("p", {}, p.left ? `Left on ${p.left.date || "?"}` + (p.left.reason ? ` (${p.left.reason})` : "") : p.facts.service || ""))),
 				p.login ? el("p", { class: "quiet", style: "margin:12px 0 0;font-size:13.5px" }, `Logs in with ${p.login.mobile} as ${p.login.role}.`) : null,
 				p.can_edit ? el("div", { class: "tools" },
@@ -307,7 +315,7 @@
 	}
 
 	function detailsForm(p) {
-		const d = p ? p.details : { first_name: "", last_name: "", gender: "Female", date_of_birth: "", date_of_joining: page.today, designation: "",
+		const d = p ? p.details : { first_name: "", last_name: "", gender: "Female", date_of_birth: "", date_of_joining: page.today, designation: "", classroom: "",
 			branch: branch !== "all" ? branch : (page.every ? "" : page.branches[0] || ""), mobile: "", email: "", address: "", blood_group: "", contact_name: "", contact_relation: "", contact_mobile: "" };
 		const f = el("form", { class: p ? "card" : "card first", onsubmit: async (e) => {
 			e.preventDefault();
@@ -331,6 +339,7 @@
 				field("Branch", el("select", { name: "branch" }, page.every ? el("option", { value: "" }, "Central office") : null,
 					page.branches.map((b) => el("option", { value: b, selected: b === d.branch }, b))))),
 			el("datalist", { id: "designations" }, page.designations.map((x) => el("option", { value: x }))),
+			field("Class", el("input", { type: "text", name: "classroom", value: d.classroom || "", maxlength: 60, autocomplete: "off", placeholder: "e.g. Daisy" }), "(the class they teach, if any)"),
 			el("div", { class: "two" },
 				field("Joined on", el("input", { type: "date", name: "date_of_joining", value: d.date_of_joining, required: true })),
 				field("Date of birth", el("input", { type: "date", name: "date_of_birth", value: d.date_of_birth, max: page.today }), "(for birthdays)")),
