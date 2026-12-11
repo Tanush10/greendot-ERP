@@ -615,9 +615,13 @@ works each enquiry from New to Admitted) is connected to Admissions here (`green
 Nothing in the Lead Manager is changed: the ERP signs in to it as one of its staff and uses its
 normal API, so its own security rules apply.
 
-- **Lead Manager → ERP.** Every 10 minutes, leads the team has marked **Applied** or **Admitted**
-  come into `/enquiries` as enquiries due for follow-up today, marked "from the Lead Manager", ready
-  to admit. Each lead comes in once; corrections made here aren't overwritten. A family the office
+- **Lead Manager → ERP.** Every 10 minutes, every lead except **Lost** comes into `/enquiries` as an
+  enquiry, marked "Lead Manager: <its status there>", due for follow-up on the lead's own follow-up
+  date (or today). Its status here follows the lead's — New → New, Contacted or Visit scheduled →
+  Follow up, Visited, Applied or Admitted there → Visited, Lost → Not joining — until the office
+  changes the status here; from then on the office's status stands. A lead the Lead Manager marks as
+  a repeat of an earlier one isn't brought in again for the same child. Each lead comes in once;
+  corrections made here aren't overwritten. A family the office
   had already typed in (same mobile and child's name) is linked, not doubled. The grade maps
   Playschool → M-0, Montessori 1–3 → M-1 to M-3, Grade 1–10 as they are. Leads for Grade 11–12, or
   with no 10-digit mobile, are listed on the page as "couldn't bring in". A lead without the child's

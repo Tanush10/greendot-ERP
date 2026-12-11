@@ -5,9 +5,11 @@
 The Lead Manager isn't changed: the ERP signs in to it as one of its staff (a counsellor login made
 for the ERP) and uses its normal API, so the Lead Manager's own security rules apply.
 
-- Leads the admissions team marks Applied or Admitted there come into Admissions (/enquiries) as
-  enquiries, due for follow-up today, ready to admit. Each comes in once: an enquiry remembers its
-  lead, and corrections made here aren't overwritten.
+- Every lead there except Lost (and except repeats of a family already here) comes into Admissions
+  (/enquiries) as an enquiry, once: an enquiry remembers its lead, and corrections made here aren't
+  overwritten. Its status follows the lead's (New → New, Contacted or Visit scheduled → Follow up,
+  Visited, Applied or Admitted there → Visited, Lost → Not joining) until the office changes the
+  status here; from then on the office's status stands.
 - When the office admits a child here, the lead is marked Admitted in the Lead Manager, with a note
   of the class and admission number.
 
@@ -29,8 +31,17 @@ from greendot.students import check_office
 
 SETTINGS = "Lead Manager Settings"
 ENQUIRY = "Admission Enquiry"
-READY = ("applied", "admitted")  # Lead Manager statuses that come over
-STATUS_LABEL = {"applied": "Applied", "admitted": "Admitted"}
+# Lead Manager status → (its label, the enquiry status here)
+STATUS = {
+	"new": ("New", "New"),
+	"contacted": ("Contacted", "Follow up"),
+	"visit_scheduled": ("Visit scheduled", "Follow up"),
+	"visited": ("Visited", "Visited"),
+	"applied": ("Applied", "Visited"),
+	"admitted": ("Admitted", "Visited"),
+	"lost": ("Lost", "Not joining"),
+}
+FOLLOWS = {label: ours for label, ours in STATUS.values()}  # label stored on the enquiry → status here
 SOURCE = {
 	"website": "Website",
 	"facebook_ad": "Facebook / Instagram",
@@ -53,7 +64,7 @@ SOURCE_LABEL = {
 }
 FIELDS = (
 	"id,created_at,parent_name,student_name,grade,campus,academic_year,phone,email,location,"
-	"source,source_detail,status"
+	"source,source_detail,status,next_follow_up,lost_reason,duplicate_of"
 )
 PAGE = 500
 TIMEOUT = 20
@@ -106,9 +117,9 @@ def sync(raise_errors=False) -> dict:
 	frappe.cache.set_value(LOCK_KEY, 1, expires_in_sec=300)
 	try:
 		client = Client.from_settings()
-		brought, skipped = bring_in(client)
+		brought, skipped, moved = bring_in(client)
 		reported = report_admitted(client)
-		message = summary(brought, skipped, reported)
+		message = summary(brought, skipped, reported, moved)
 		ok = True
 	except LeadManagerError as e:
 		frappe.db.rollback()
@@ -124,12 +135,22 @@ def sync(raise_errors=False) -> dict:
 	return {"ok": ok, "message": message, "brought": brought, "skipped": skipped, "reported": reported}
 
 
-def bring_in(client) -> tuple[int, list[str]]:
+def bring_in(client) -> tuple[int, list[str], int]:
 	campuses = wanted_campuses()
-	known = set(frappe.get_all(ENQUIRY, filters={"lead_id": ["is", "set"]}, pluck="lead_id"))
-	brought, skipped = 0, []
-	for lead in client.ready_leads():
+	known = {
+		r.lead_id: r
+		for r in frappe.get_all(
+			ENQUIRY,
+			filters={"lead_id": ["is", "set"]},
+			fields=["name", "lead_id", "status", "lead_status", "notes"],
+		)
+	}
+	brought, skipped, moved = 0, [], 0
+	for lead in client.all_leads():
 		if lead["id"] in known:
+			moved += follow(known[lead["id"]], lead)
+			continue
+		if lead.get("status") == "lost":
 			continue
 		if campuses and lead.get("campus") and lead["campus"].strip().lower() not in campuses:
 			continue
@@ -137,6 +158,10 @@ def bring_in(client) -> tuple[int, list[str]]:
 		if problem:
 			skipped.append(f"{who(lead)}: {problem}")
 			continue
+		if lead.get("duplicate_of") and frappe.db.exists(
+			ENQUIRY, {"mobile": values["mobile"], "child_name": values["child_name"]}
+		):
+			continue  # the same family asking again: the enquiry from their first lead is enough
 		# an enquiry the office already typed in for the same child: link it rather than make another
 		same = frappe.db.get_value(
 			ENQUIRY,
@@ -151,15 +176,38 @@ def bring_in(client) -> tuple[int, list[str]]:
 		doc = frappe.get_doc(ENQUIRY, same) if same else frappe.new_doc(ENQUIRY)
 		if same:
 			doc.lead_id = lead["id"]
+			doc.lead_status = values["lead_status"]
 			doc.notes = add_line(doc.notes, lead_note(lead, linked=True))
 		else:
 			doc.update(values)
 		doc.flags.ignore_permissions = True
 		doc.save() if same else doc.insert()
-		known.add(lead["id"])
+		known[lead["id"]] = frappe._dict(name=doc.name, lead_id=lead["id"], status=doc.status)
 		brought += 1
 	frappe.db.commit()
-	return brought, skipped
+	return brought, skipped, moved
+
+
+def follow(enquiry, lead) -> int:
+	"""Move an enquiry along with its lead, unless the office has set the status here itself."""
+	label, ours = STATUS.get(lead.get("status"), (None, None))
+	if not label or label == enquiry.lead_status:
+		return 0
+	if enquiry.status == "Admitted":
+		return 0
+	# untouched here: still the status its last Lead Manager status gave it ("New" for leads brought
+	# in before statuses were followed)
+	untouched = enquiry.status == FOLLOWS.get(enquiry.lead_status, "New")
+	values = {"lead_status": label}
+	if untouched and ours != enquiry.status:
+		values["status"] = ours
+		text = _("now {0} there").format(label)
+		if lead.get("status") == "lost" and lead.get("lost_reason"):
+			text += f" ({tidy(lead['lost_reason'], 120)})"
+		values["notes"] = add_line(enquiry.notes, line(text + "."))
+	frappe.db.set_value(ENQUIRY, enquiry.name, values)
+	enquiry.update(values)
+	return 1 if "status" in values else 0
 
 
 def enquiry_values(lead) -> tuple[dict, str | None]:
@@ -185,10 +233,11 @@ def enquiry_values(lead) -> tuple[dict, str | None]:
 		"mobile": mobile,
 		"email": email if email and validate_email_address(email) else None,
 		"source": SOURCE.get(lead.get("source"), "Other"),
-		"status": "New",
-		"next_follow_up": today(),
+		"status": STATUS.get(lead.get("status"), (None, "New"))[1],
+		"next_follow_up": (lead.get("next_follow_up") or "")[:10] or today(),
 		"notes": notes,
 		"lead_id": lead["id"],
+		"lead_status": STATUS.get(lead.get("status"), (None, None))[0],
 	}, None
 
 
@@ -307,7 +356,7 @@ class Client:
 				).format(self.email)
 			)
 
-	def ready_leads(self):
+	def all_leads(self):
 		self.sign_in()
 		offset = 0
 		while True:
@@ -317,7 +366,6 @@ class Client:
 					"/rest/v1/leads",
 					params={
 						"select": FIELDS,
-						"status": f"in.({','.join(READY)})",
 						"order": "created_at.asc,id.asc",
 						"limit": PAGE,
 						"offset": offset,
@@ -390,7 +438,7 @@ def wanted_campuses() -> set[str]:
 
 def lead_note(lead, linked=False) -> str:
 	parts = [
-		_("{0} there").format(STATUS_LABEL.get(lead.get("status"), lead.get("status") or "")),
+		_("{0} there").format(STATUS.get(lead.get("status"), (lead.get("status") or "",))[0]),
 		_("from {0}").format(SOURCE_LABEL.get(lead.get("source"), lead.get("source") or _("another source")))
 		+ (f" ({tidy(lead.get('source_detail'), 80)})" if lead.get("source_detail") else ""),
 	]
@@ -427,12 +475,14 @@ def admitted_class(student) -> str | None:
 	return short_label(group) if group else None
 
 
-def summary(brought, skipped, reported) -> str:
+def summary(brought, skipped, reported, moved=0) -> str:
 	parts = [
 		_("{0} new from the Lead Manager").format(brought)
 		if brought
 		else _("Nothing new from the Lead Manager"),
 	]
+	if moved:
+		parts.append(_("{0} moved on to match it").format(moved))
 	if reported:
 		parts.append(_("{0} marked Admitted there").format(reported))
 	text = "; ".join(parts) + "."

@@ -27,6 +27,7 @@
   "student",
   "admission_number",
   "lead_id",
+  "lead_status",
   "lead_reported",
   "branch"
  ],
@@ -166,6 +167,14 @@
    "description": "The lead in the Lead Manager this enquiry came from."
   },
   {
+   "fieldname": "lead_status",
+   "fieldtype": "Data",
+   "label": "Lead Manager status",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "The lead's status in the Lead Manager at the last check."
+  },
+  {
    "fieldname": "lead_reported",
    "fieldtype": "Check",
    "label": "Admission sent to the Lead Manager",
@@ -181,7 +190,7 @@
    "description": "For Green Dot Montessori enquiries."
   }
  ],
- "modified": "2026-12-09 12:00:00.000000",
+ "modified": "2026-12-11 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Green Dot",
  "name": "Admission Enquiry",

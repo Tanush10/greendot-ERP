@@ -192,7 +192,7 @@
 		const sub = r.status === "Admitted" ? `Admitted · ${r.admission_number || ""}` : r.follow_up_label || `Asked ${r.asked}`;
 		return el("button", { type: "button", class: "row", onclick: () => openEnquiry(r.name) },
 			el("span", { class: "what" }, el("b", {}, r.child_name),
-				el("small", {}, `${r.class_label} · ${r.year} · ${r.parent_name}` + (r.from_lead_manager ? " · from the Lead Manager" : "")),
+				el("small", {}, `${r.class_label} · ${r.year} · ${r.parent_name}` + (r.from_lead_manager ? " · Lead Manager" + (r.lead_status ? ": " + r.lead_status : "") : "")),
 				el("small", { class: r.due ? "due" : "" }, sub)),
 			pill(r.status));
 	}

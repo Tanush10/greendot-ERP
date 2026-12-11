@@ -138,6 +138,7 @@ def enquiry_row(r) -> dict:
 		"student": r.student,
 		"admission_number": r.admission_number,
 		"from_lead_manager": bool(r.get("lead_id")),
+		"lead_status": r.get("lead_status") or "",
 	}
 
 
