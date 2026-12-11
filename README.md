@@ -443,6 +443,22 @@ address (`/api/method/greendot.health.ping?key=…`) that answers `OK`, or `PROB
 (UptimeRobot or Better Stack) as a keyword check for `OK` every 5 minutes. Without the key it only
 answers `ok`, so nothing about the school is shown to strangers.
 
+### Keeping it light
+
+- **Photos are made smaller as they are saved.** Every upload (homework, notices, circulars,
+  Montessori children's and staff documents, the progress report's pictures) goes through
+  `greendot.uploads.shrink_image`: at most 2,000 pixels on the long side (1,200 for a profile
+  photo, 2,400 for a report picture), turned the right way up, as a compressed JPEG. A 10 MB phone
+  photo is saved at about 0.3 to 0.7 MB and stays easy to read. The phone pages also shrink photos
+  before sending them, so uploads are quick on mobile data. PDFs and other files are kept as they are.
+- **Old message records are cleared.** The record of each WhatsApp message to parents
+  (Parent Message) is deleted after a year by Frappe's daily log clean-up; change the days in
+  **Log Settings**. Frappe already clears its own logs (errors after 14 days, scheduler runs after 7),
+  and the health checks keep 60 days of runs.
+- **Indexes** on the columns the pages look things up by (a parent's login and mobile, a child's
+  branch, class, enrolments and marks, circular reads) are added on every migrate
+  (`greendot.install.INDEXES`), so pages stay quick as the years add rows.
+
 ### Students
 
 `/students` (`greendot/students.py`) is the office's page for looking after one child at a time,

@@ -32,7 +32,7 @@ from datetime import datetime, time, timedelta
 import frappe
 import requests
 from frappe import _
-from frappe.utils import add_days, cint, cstr, get_datetime, get_fullname, getdate, now_datetime, today
+from frappe.utils import add_days, cint, cstr, get_datetime, getdate, now_datetime, today
 
 SETTINGS = "WhatsApp Settings"
 MESSAGE = "Parent Message"
@@ -648,7 +648,7 @@ def message_text(msg) -> str:
 def from_timestamp(value):
 	try:
 		return datetime.fromtimestamp(int(value)).replace(microsecond=0) if value else now_datetime()
-	except TypeError, ValueError, OSError:
+	except (TypeError, ValueError, OSError):
 		return now_datetime()
 
 

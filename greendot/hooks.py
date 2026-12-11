@@ -179,6 +179,12 @@ after_migrate = ["greendot.install.after_migrate"]
 # Scheduled Tasks
 # ---------------
 
+# Frappe's daily log clean-up (Log Settings) deletes these after the days given: the record of
+# each message sent to parents is kept for a school year.
+default_log_clearing_doctypes = {
+	"Parent Message": 365,
+}
+
 scheduler_events = {
 	"cron": {
 		"*/10 * * * *": ["greendot.leads.scheduled"],

@@ -43,8 +43,29 @@ def setup_site():
 
 	report_cards.setup_year()  # the year's usual exams, for the report cards
 	brand_site()
+	add_indexes()
 	# Students don't log in; parents and staff do, with their mobile numbers (logins.py).
 	frappe.db.set_single_value("Education Settings", "user_creation_skip", 1)
+
+
+# Columns the pages look rows up by, on tables that grow every year. Without an index the database
+# reads the whole table for each lookup (a parent's page, a child's class, a child's marks).
+INDEXES = [
+	("Guardian", ["user"]),  # a parent's own page
+	("Guardian", ["mobile_number"]),  # finding a parent by mobile (logins, imports)
+	("Student", ["gd_branch"]),  # every Montessori page, by branch
+	("Student Group Student", ["student"]),  # a child's class
+	("Program Enrollment", ["student"]),  # a child's enrolments
+	("Exam Mark", ["student"]),  # a child's marks on the report card
+	("Montessori Circular Read", ["reader"]),  # what a parent has read
+	("Montessori Circular Read", ["student"]),
+]
+
+
+def add_indexes():
+	for doctype, fields in INDEXES:
+		if frappe.db.table_exists(doctype) and all(frappe.db.has_column(doctype, f) for f in fields):
+			frappe.db.add_index(doctype, fields)
 
 
 def brand_site():

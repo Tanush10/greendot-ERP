@@ -25,15 +25,57 @@ def read_upload(field: str = "file") -> tuple[str, bytes] | None:
 	if Path(name).suffix.lower() not in ALLOWED:
 		frappe.throw(_("Please attach a photo or a PDF."))
 	content = upload.stream.read()
+	name = re.sub(r"[^\w.\- ]+", "", name).strip() or "attachment" + Path(name).suffix.lower()
+	if len(content) <= 4 * MAX_BYTES:  # a big phone photo is made smaller first
+		name, content = shrink_image(name, content)
 	if len(content) > MAX_BYTES:
 		frappe.throw(_("The file is too big. Please attach one under 10 MB."))
-	name = re.sub(r"[^\w.\- ]+", "", name).strip() or "attachment" + Path(name).suffix.lower()
 	return name, content
+
+
+SHRINK_TYPES = {".jpg", ".jpeg", ".png", ".webp"}
+SMALL_ENOUGH = 600 * 1024  # a photo under this size and within max_side is kept as it is
+
+
+def shrink_image(file_name: str, content: bytes, max_side: int = 2000) -> tuple[str, bytes]:
+	"""A phone photo made smaller before it is saved: at most max_side pixels on its longest side,
+	turned the right way up, and saved as a compressed JPEG (or PNG/WebP when it has see-through
+	parts). A 4 MB worksheet photo becomes about 300 KB and stays easy to read. Anything that isn't
+	a photo, or can't be read, is returned unchanged."""
+	suffix = Path(file_name).suffix.lower()
+	if suffix not in SHRINK_TYPES:
+		return file_name, content
+	try:
+		from io import BytesIO
+
+		from PIL import Image, ImageOps
+
+		image = Image.open(BytesIO(content))
+		if getattr(image, "is_animated", False):
+			return file_name, content
+		if max(image.size) <= max_side and len(content) <= SMALL_ENOUGH:
+			return file_name, content
+		image = ImageOps.exif_transpose(image)
+		image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+		new_name = file_name
+		see_through = image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info)
+		out = BytesIO()
+		if suffix == ".webp":
+			image.save(out, format="WEBP", quality=80, method=4)
+		elif see_through:
+			image.save(out, format="PNG", optimize=True)
+		else:
+			image.convert("RGB").save(out, format="JPEG", quality=80, optimize=True, progressive=True)
+			new_name = str(Path(file_name).with_suffix(".jpg"))
+	except Exception:
+		return file_name, content
+	smaller = out.getvalue()
+	return (new_name, smaller) if len(smaller) < len(content) else (file_name, content)
 
 
 def attach(upload: tuple[str, bytes], doctype: str, name: str, fieldname: str = "attachment") -> str:
 	"""Save the upload as a private file on the record, fill the record's field, return the file URL."""
-	file_name, content = upload
+	file_name, content = shrink_image(*upload)
 	file = frappe.get_doc(
 		{
 			"doctype": "File",

@@ -46,6 +46,7 @@ from greendot.montessori import (
 from greendot.montessori import can_open as can_open_dashboard
 from greendot.parent_home import current_classes, display_name
 from greendot.parent_import import fold
+from greendot.uploads import shrink_image
 
 EDIT_ROLES = {"System Manager", DIRECTOR, CENTRAL_ADMIN, BRANCH_HEAD, CENTRE_HEAD}
 VIEW_ROLES = EDIT_ROLES | {TEACHER, ACCOUNTANT}
@@ -791,6 +792,7 @@ def upload_document(student: str, kind: str, filename: str, data: str):
 		frappe.throw(_("That file couldn't be read. Try again."))
 	if not content:
 		frappe.throw(_("That file is empty."))
+	filename, content = shrink_image(filename, content, 1200 if kind == "Photo" else 2000)
 	if len(content) > MAX_DOCUMENT_MB * 1024 * 1024:
 		frappe.throw(_("Files can be at most {0} MB.").format(MAX_DOCUMENT_MB))
 	if kind == "Photo":

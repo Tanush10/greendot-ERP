@@ -37,6 +37,7 @@ from greendot.montessori import (
 from greendot.montessori import can_open as can_open_dashboard
 from greendot.montessori_attendance import HEAD_ROLES
 from greendot.parent_home import display_name
+from greendot.uploads import shrink_image
 
 DOC = "Montessori Document"
 CERT = "Montessori Certificate"
@@ -207,6 +208,7 @@ def upload(title: str, category: str, filename: str, data: str, branch=None, hea
 		frappe.throw(_("That file couldn't be read. Try again."))
 	if not content:
 		frappe.throw(_("That file is empty."))
+	filename, content = shrink_image(filename, content)
 	if len(content) > MAX_MB * 1024 * 1024:
 		frappe.throw(_("Files can be at most {0} MB.").format(MAX_MB))
 	doc = frappe.get_doc(

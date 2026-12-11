@@ -48,7 +48,6 @@ from greendot.montessori import (
 	PROGRAMS,
 	SECOND_TEACHER_FIELD,
 	TEACHER,
-	branch_classes,
 	branches,
 	people,
 	pick_branches,

@@ -437,12 +437,28 @@
 		else if (can()) card.append(el("div", { class: "actions" }, el("button", { type: "button", class: "sec", onclick: edit("doc") }, "+ Add a document or photo")));
 		return card;
 	}
+	// photos: shrink before sending, so it is quick on mobile data (the server shrinks them too)
+	async function shrink(file) {
+		if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) return file;
+		try {
+			const bitmap = await createImageBitmap(file);
+			const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+			const canvas = Object.assign(document.createElement("canvas"),
+				{ width: Math.round(bitmap.width * scale), height: Math.round(bitmap.height * scale) });
+			canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.82));
+			if (!blob || blob.size >= file.size) return file;
+			return new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+		} catch (e) {
+			return file;
+		}
+	}
 	function uploadForm(s) {
 		const kind = el("select", { name: "kind", required: true }, options(page.kinds, "", "Choose…"));
 		const file = el("input", { type: "file", name: "file", required: true, accept: ".pdf,.jpg,.jpeg,.png,.webp,.heic" });
-		const f = el("form", { class: "form", onsubmit: (e) => {
+		const f = el("form", { class: "form", onsubmit: async (e) => {
 			e.preventDefault();
-			const chosen = file.files[0];
+			const chosen = await shrink(file.files[0]);
 			if (!chosen) return;
 			if (chosen.size > page.max_mb * 1024 * 1024) { message = { card: "doc", text: `Files can be at most ${page.max_mb} MB.`, kind: "err" }; drawChild(); return; }
 			const button = f.querySelector(".btn");

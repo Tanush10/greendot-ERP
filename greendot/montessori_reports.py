@@ -48,6 +48,7 @@ from greendot.montessori_attendance import (
 	is_head,
 	teachers_of,
 )
+from greendot.uploads import shrink_image
 
 DOCTYPE = "Montessori Progress Report"
 SETTINGS = "Montessori Report Settings"
@@ -427,6 +428,7 @@ def upload_picture(kind, filename, data):
 		content = base64.b64decode((data or "").split(",", 1)[-1], validate=True)
 	except Exception:
 		frappe.throw(_("That file couldn't be read. Try again."))
+	filename, content = shrink_image(filename, content, 2400)  # printed across an A4 page
 	if not content or len(content) > MAX_PICTURE_MB * 1024 * 1024:
 		frappe.throw(_("Pictures can be at most {0} MB.").format(MAX_PICTURE_MB))
 	remove(kind)

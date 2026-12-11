@@ -514,7 +514,6 @@ def whatsapp_page() -> bool:
 
 
 def links(roles) -> list[dict]:
-	from greendot.montessori import TEACHER as MONTESSORI_TEACHER
 	from greendot.montessori import can_open as can_open_montessori
 
 	office = bool(roles & OFFICE_ROLES)
